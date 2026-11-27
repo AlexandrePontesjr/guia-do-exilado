@@ -28,6 +28,9 @@ e reescrito em **Angular + Electron**. Créditos completos em [NOTICE.md](NOTICE
   - Mostra prefixos/sufixos livres, tier de cada modificador, faixa (min–max) e quanto a rolagem está perto do máximo.
   - Some quando você afasta o mouse. Nenhuma tecla é enviada ao jogo.
   - **Omnikey** (padrão: **CapsLock**, pode ser trocada ou desligada): com o PoE2 em primeiro plano, a tecla vira um Ctrl+Alt+C, como no Exile-UI. Fora do jogo o CapsLock funciona normalmente.
+- **Map-info**
+  - Copie um waystone (omnikey ou Ctrl+Alt+C): o painel mostra o resumo do mapa e os modificadores agrupados (jogador, monstros, área).
+  - Cada modificador tem uma nota de 0 a 4 (neutro → evitar) que define a cor; clique para mudar ou ajuste tudo na página **Mapas**.
 - **Regex**
   - **Gemas**: escolha gemas (filtro por tipo e atributo) e gere buscas de até 250 caracteres, divididas em partes. Dá para salvar listas.
   - **Strings salvas**: biblioteca de buscas suas, com variações e categorias.

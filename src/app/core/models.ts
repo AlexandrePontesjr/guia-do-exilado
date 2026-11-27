@@ -80,6 +80,7 @@ export interface AppConfig {
   };
   hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string };
   itemInfo: { enabled: boolean; omnikey: boolean };
+  mapInfo: { enabled: boolean; ranks: Record<string, number>; hidden: Record<string, boolean> };
   regex: { gemLists: GemList[]; saved: SavedString[]; exactGemNames: boolean; seeded: boolean };
 }
 

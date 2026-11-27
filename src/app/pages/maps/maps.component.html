@@ -1,0 +1,43 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h2>{{ 'map.title' | t }}</h2>
+      <p class="sub">{{ 'map.subtitle' | t }}</p>
+    </div>
+    <button class="btn small danger" (click)="reset()">{{ 'map.reset' | t }}</button>
+  </header>
+
+  <div class="toolbar">
+    <label class="switch"><input type="checkbox" [checked]="cfg.config().mapInfo.enabled" (change)="toggleEnabled($event)" /> {{ 'map.enabled' | t }}</label>
+    <input class="grow" type="search" [placeholder]="'map.filter' | t" [value]="filter()" (input)="filter.set($any($event.target).value)" />
+  </div>
+
+  <div class="legend">
+    <span class="muted">{{ 'map.legend' | t }}:</span>
+    @for (r of ranks; track r) {
+      <span class="lg" [class]="'rank-' + r">{{ r }} · {{ 'map.rank.' + r | t }}</span>
+    }
+  </div>
+
+  @for (g of groups(); track g.type) {
+    <section class="card group">
+      <h3>{{ 'map.type.' + g.type | t }}</h3>
+      @for (m of g.mods; track m.id) {
+        <div class="row" [class.off]="maps.isHidden(m.id)">
+          <label class="show" [title]="'map.show' | t">
+            <input type="checkbox" [checked]="!maps.isHidden(m.id)" (change)="maps.setHidden(m.id, !$any($event.target).checked)" />
+          </label>
+          <div class="txt">
+            <span class="label" [class]="'rank-' + maps.rank(m.id)">{{ m.label }}</span>
+            <span class="example">{{ m.example }}</span>
+          </div>
+          <div class="ranks">
+            @for (r of ranks; track r) {
+              <button [class]="'rank-' + r" [class.on]="maps.rank(m.id) === r" (click)="maps.setRank(m.id, r)">{{ r }}</button>
+            }
+          </div>
+        </div>
+      }
+    </section>
+  }
+</div>

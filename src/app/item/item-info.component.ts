@@ -2,6 +2,9 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestro
 import { bridge } from '../core/bridge';
 import { I18n, TPipe } from '../core/i18n/i18n';
 import { ItemMod, parseItem } from '../core/item-parser';
+import { ConfigService } from '../core/config.service';
+import { MapInfoService } from '../core/map-info.service';
+import { MAP_MOD_TYPES } from '../core/map-mods-pt';
 
 /**
  * Item info: aparece perto do cursor quando um item do PoE2 é copiado
@@ -21,6 +24,26 @@ export class ItemInfoComponent implements AfterViewInit, OnDestroy {
   protected readonly item = computed(() => parseItem(this.raw()));
   private unsub: (() => void) | null = null;
   private ro: ResizeObserver | null = null;
+
+  private maps = inject(MapInfoService);
+  private cfg = inject(ConfigService);
+
+  /** Waystone copiado → painel de map-info no lugar do item info. */
+  protected readonly mapInfo = computed(() => {
+    const it = this.item();
+    if (!it || !this.cfg.config().mapInfo.enabled || !this.maps.isMap(it)) return null;
+    return this.maps.parse(it);
+  });
+
+  protected readonly mapGroups = computed(() => {
+    const mp = this.mapInfo();
+    if (!mp) return [];
+    return MAP_MOD_TYPES.map((type) => ({ type, mods: mp.mods.filter((m) => m.type === type) })).filter((g) => g.mods.length);
+  });
+
+  protected cycle(id: string): void {
+    this.maps.cycleRank(id);
+  }
 
   protected readonly affixMods = computed(() => (this.item()?.mods ?? []).filter((m) => m.kind === 'prefix' || m.kind === 'suffix'));
   protected readonly otherMods = computed(() => (this.item()?.mods ?? []).filter((m) => m.kind !== 'prefix' && m.kind !== 'suffix'));

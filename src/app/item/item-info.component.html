@@ -1,4 +1,52 @@
-@if (item(); as it) {
+@if (mapInfo(); as mp) {
+  <div class="card-item map-card" [class]="'danger-' + mp.danger">
+    <header class="r-rare">
+      <div class="name">{{ mp.name }}</div>
+      <div class="sub">
+        <span>Waystone</span>
+        @if (mp.tier) {
+          <span>· {{ 'map.tier' | t }} <strong>{{ mp.tier }}</strong></span>
+        }
+        @if (mp.corrupted) {
+          <span class="corrupted">· {{ 'item.corrupted' | t }}</span>
+        }
+      </div>
+    </header>
+
+    @if (mp.summary.length) {
+      <div class="summary">
+        @for (s of mp.summary; track s.label) {
+          <span class="sum"><small>{{ s.label }}</small><strong>{{ s.value }}</strong></span>
+        }
+      </div>
+    }
+
+    <div class="map-mods" (mouseenter)="interactive(true)" (mouseleave)="interactive(false)">
+      @for (g of mapGroups(); track g.type) {
+        <div class="cat">{{ 'map.type.' + g.type | t }}</div>
+        @for (m of g.mods; track m.id) {
+          <button class="mm" [class]="'rank-' + m.rank" (click)="cycle(m.id)" [title]="'map.clickHint' | t">
+            <span class="mm-label">{{ m.label }}</span>
+            @if (m.value) {
+              <span class="mm-val">{{ m.value }}</span>
+            }
+            <span class="mm-rank">{{ 'map.rank.' + m.rank | t }}</span>
+          </button>
+        }
+      }
+      @if (mp.unknown.length) {
+        <div class="cat">{{ 'map.unknown' | t: { n: mp.unknown.length } }}</div>
+        @for (u of mp.unknown; track $index) {
+          <div class="mm unknown">{{ u }}</div>
+        }
+      }
+      @if (!mapGroups().length && !mp.unknown.length) {
+        <div class="mm empty">{{ 'map.noMods' | t }}</div>
+      }
+    </div>
+    <p class="hint">{{ 'map.clickHint' | t }}</p>
+  </div>
+} @else if (item(); as it) {
   <div class="card-item">
     <header [class]="rarityClass(it.rarity)">
       <div class="name">{{ it.name }}</div>

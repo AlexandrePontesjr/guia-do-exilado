@@ -6,7 +6,9 @@ O Guia do Exilado reimplementa, em Angular + Electron, ideias e funções do
 [Exile-UI](https://github.com/Lailloken/Exile-UI) (Act-Tracker e search-strings).
 Nenhum código AutoHotkey foi copiado. Os arquivos `public/data/areas.json` e
 `public/data/gems.json` foram **derivados** dos dados do Exile-UI pelo script
-`scripts/import-exileui-data.mjs`. Por isso, o aviso de copyright e a licença
+`scripts/import-exileui-data.mjs`, e os padrões de modificadores de mapa em
+`public/data/map-mods.json` foram derivados de `map-info 2.txt` pelo script
+`scripts/import-map-mods.mjs`. Por isso, o aviso de copyright e a licença
 dele são reproduzidos abaixo:
 
 ```

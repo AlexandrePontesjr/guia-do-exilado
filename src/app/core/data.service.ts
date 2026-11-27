@@ -1,11 +1,13 @@
 import { Injectable, computed, signal } from '@angular/core';
 import type { AreaInfo, FlatStep, GemInfo, GuideFile } from './models';
+import type { MapModDef } from './map-parser';
 
 @Injectable({ providedIn: 'root' })
 export class DataService {
   readonly areas = signal<AreaInfo[]>([]);
   readonly gems = signal<GemInfo[]>([]);
   readonly guide = signal<GuideFile | null>(null);
+  readonly mapMods = signal<MapModDef[]>([]);
   readonly loaded = signal(false);
 
   readonly areaMap = computed(() => new Map(this.areas().map((a) => [a.id, a])));
@@ -18,11 +20,13 @@ export class DataService {
 
   async load(): Promise<void> {
     if (this.loaded()) return;
-    const [areas, gems, guide] = await Promise.all([
+    const [areas, gems, guide, mapMods] = await Promise.all([
       fetch('data/areas.json').then((r) => r.json()),
       fetch('data/gems.json').then((r) => r.json()),
       fetch('data/guide.json').then((r) => r.json()),
+      fetch('data/map-mods.json').then((r) => r.json()),
     ]);
+    this.mapMods.set(mapMods.mods);
     this.areas.set(areas.areas);
     this.gems.set(gems.gems);
     this.guide.set(guide);

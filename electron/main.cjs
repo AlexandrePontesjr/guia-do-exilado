@@ -432,7 +432,7 @@ function registerHotkeys() {
 
 function registerIpc() {
   ipcMain.handle('config:get', () => config);
-  ipcMain.handle('config:set', (_e, next) => {
+  ipcMain.handle('config:set', (e, next) => {
     const prev = config;
     config = next || {};
     configStore.write(config);
@@ -442,7 +442,7 @@ function registerIpc() {
     applyHudLock();
     lastEnvKey = '';
     pollEnv();
-    send(hudWin, 'config:changed', config);
+    for (const w of [mainWin, hudWin, itemWin]) if (w && !w.isDestroyed() && w.webContents !== e.sender) send(w, 'config:changed', config);
     return true;
   });
 

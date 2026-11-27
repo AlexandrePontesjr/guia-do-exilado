@@ -20,6 +20,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true },
   hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock' },
   itemInfo: { enabled: true, omnikey: true },
+  mapInfo: { enabled: true, ranks: {}, hidden: {} },
   regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false },
 };
 

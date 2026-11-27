@@ -16,7 +16,7 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 | Search-strings | `search-strings.ahk` | ✅ Reescrito sem leitura de tela | Página **Regex** (gemas + strings salvas) |
 | Item info (item-checker) | `item-checker.ahk` | 🟡 Parcial: tiers, faixas, rolagem, prefixos/sufixos, links | `item-parser.ts`, janela `#/item` |
 | Omnikey | `omni-key.ahk` | 🟡 Parcial: só item info | `electron/main.cjs` (omnikey) |
-| Map-info | `map-info.ahk`, `map-info 2.txt` | ⏳ Próximo | — |
+| Map-info | `map-info.ahk`, `map-info 2.txt` | ✅ Migrado: waystones, notas 0–4 por modificador, resumo do mapa | `map-parser.ts`, `map-info.service.ts`, página **Mapas** |
 | Chat macros | `macros.ahk` | ⏳ Próximo | — |
 | Minor QoL tools | `qol tools.ahk` | ⏳ Próximo | — |
 | Act-decoder (layouts de zona) | `act-decoder.ahk` | ⬜ Não iniciado | — |
@@ -39,6 +39,9 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 - **Item info**:
   - Ctrl+Alt+C ou omnikey (CapsLock) mostra o painel ao lado do cursor.
   - Links para poe2wiki, poe2db e Craft of Exile.
+- **Map-info**:
+  - Ao copiar um waystone, o painel mostra o resumo (revives, pack size, raridade, waystones) e os modificadores por grupo, coloridos pela nota.
+  - Clicar num modificador muda a nota; a página **Mapas** ajusta todas.
 - **Atalhos**: omnikey, etapa anterior/próxima, pausar cronômetro, mostrar/ocultar HUD (só ativos com o jogo em foco).
 - **Diagnóstico**: `%APPDATA%\guia-do-exilado\debug.log`.
 
@@ -47,14 +50,14 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 - Guia: Ato 4 e Interlúdios são rascunho; Atos 1–3 escritos de memória, precisam de revisão em jogo.
 - Atalhos globais não aceitam botões do mouse (limitação do Electron/RegisterHotKey).
 - Item info ainda não mostra nível de item necessário por tier nem preço.
+- Map-info: notas padrão são um ponto de partida; modificadores novos do jogo aparecem como "não reconhecidos" até o `map-mods.json` ser atualizado.
 - O texto do item é lido no formato em inglês (cliente do jogo em inglês).
 - O EXE não é assinado (aviso do SmartScreen na primeira execução).
 
 ## Próximos passos (ordem combinada)
 
-1. **Map-info**: ler os modificadores do mapa (texto copiado) e marcar os perigosos/desejados com base em `map-info 2.txt`.
-2. **Chat macros**: comandos rápidos (`/hideout`, `/kingsmarch`, etc.), sempre colados pelo jogador ou enviados com uma tecla = uma mensagem.
-3. **Minor QoL tools**: avaliar item por item do `qol tools.ahk` (alarme/timer, notas, etc.).
+1. **Chat macros**: comandos rápidos (`/hideout`, `/kingsmarch`, etc.), sempre colados pelo jogador ou enviados com uma tecla = uma mensagem.
+2. **Minor QoL tools**: avaliar item por item do `qol tools.ahk` (alarme/timer, notas, etc.).
 
 ## Histórico de entregas
 
@@ -62,4 +65,5 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
   - Act Tracker, HUD, cronômetro e CSV.
   - Regex (gemas + strings salvas).
   - Item info com omnikey e links.
+  - Map-info (waystones) com notas por modificador.
   - Instalador e versão portátil.
