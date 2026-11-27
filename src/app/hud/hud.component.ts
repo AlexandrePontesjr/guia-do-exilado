@@ -3,6 +3,7 @@ import { bridge } from '../core/bridge';
 import { I18n, TPipe } from '../core/i18n/i18n';
 import type { HudSnapshot } from '../core/models';
 import { IconComponent } from '../shared/icon.component';
+import { RewardLineComponent } from '../shared/guide-text.component';
 
 /**
  * Overlay HUD compacto: janela transparente, sempre no topo e com clique atravessando.
@@ -11,7 +12,7 @@ import { IconComponent } from '../shared/icon.component';
  */
 @Component({
   selector: 'app-hud',
-  imports: [TPipe, IconComponent],
+  imports: [TPipe, IconComponent, RewardLineComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hud.component.html',
   styleUrl: './hud.component.scss',

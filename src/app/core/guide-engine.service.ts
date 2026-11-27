@@ -23,6 +23,8 @@ export class GuideEngine {
   private lastManual = 0;
   /** Permite voltar para um ato anterior (abriu o app ou trocou de personagem). */
   private allowBackward = true;
+  /** Depois de morrer, a próxima área é só o renascimento (cidade ou checkpoint). */
+  private respawnPending = 0;
 
   /** Passos visíveis segundo as configurações atuais. */
   readonly steps = computed<FlatStep[]>(() => {
@@ -74,6 +76,7 @@ export class GuideEngine {
     this.currentId.set(this.state.get().guide.stepId);
     this.log.area$.subscribe((ev) => this.onArea(ev.areaId, ev.initial));
     this.log.login$.subscribe(() => (this.allowBackward = true));
+    this.log.death$.subscribe(() => (this.respawnPending = Date.now()));
   }
 
   next(manual = true): void {
@@ -110,6 +113,12 @@ export class GuideEngine {
 
   /** Chamado a cada área vinda do log (initial = recuperada do histórico ao abrir o app). */
   private onArea(areaId: string, initial: boolean): void {
+    // Renascimento após morte (até 5 min depois): não conta como entrar no destino.
+    if (!initial && this.respawnPending && Date.now() - this.respawnPending < 5 * 60 * 1000) {
+      this.respawnPending = 0;
+      return;
+    }
+    this.respawnPending = 0;
     const backward = this.allowBackward || initial;
     this.allowBackward = false;
     if (!this.cfg.config().guide.autoAdvance) return;

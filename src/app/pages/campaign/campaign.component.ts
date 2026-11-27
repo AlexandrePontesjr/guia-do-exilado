@@ -10,10 +10,12 @@ import { TimerService, formatSeconds, TIMER_ACTS } from '../../core/timer.servic
 import type { FlatStep } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
 import { SceneComponent } from '../../shared/scene.component';
+import { GuideTextComponent, RewardLineComponent } from '../../shared/guide-text.component';
+import { RewardsService } from '../../core/rewards.service';
 
 @Component({
   selector: 'app-campaign',
-  imports: [TPipe, IconComponent, SceneComponent],
+  imports: [TPipe, IconComponent, SceneComponent, GuideTextComponent, RewardLineComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campaign.component.html',
   styleUrl: './campaign.component.scss',
@@ -26,6 +28,7 @@ export class CampaignComponent {
   protected log = inject(LogWatcherService);
   protected cfg = inject(ConfigService);
   protected i18n = inject(I18n);
+  protected rewards = inject(RewardsService);
 
   /** Ato exibido nas abas (segue o passo atual, mas o usuário pode espiar outros). */
   protected readonly viewAct = signal(1);

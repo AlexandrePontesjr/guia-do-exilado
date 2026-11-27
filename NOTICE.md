@@ -48,6 +48,12 @@ SOFTWARE.
 `scripts/import-poe2db-names.mjs` a partir das páginas em português do
 [poe2db](https://poe2db.tw/pt/), que reproduzem os nomes do cliente oficial em pt-BR.
 
+## Missões e recompensas
+
+`public/data/quests.json` (missões e recompensas oficiais) foi gerado por
+`scripts/import-poe2db-quests.mjs` a partir da página Quest do
+[poe2db](https://poe2db.tw/us/Quest). Os ícones de recompensa foram desenhados para este projeto.
+
 ## Guia da campanha
 
 `public/data/guide.json` foi **escrito do zero** para este projeto. O guia padrão

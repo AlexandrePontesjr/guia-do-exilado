@@ -17,6 +17,15 @@ export interface GemInfo {
 export type StepKind = 'boss' | 'quest' | 'travel' | 'optional' | 'town';
 export type StepTag = 'optional' | 'leaguestart' | 'twink';
 
+/** Recompensa de missão: itens em inglês como no jogo ("100 Gold, Uncut Support Gem"). */
+export interface QuestReward {
+  quest: string;
+  items: string;
+  from?: string;
+}
+
+export type GuideOptional = string | { text: string; reward?: QuestReward };
+
 export interface GuideStep {
   id: string;
   area: string;
@@ -25,7 +34,9 @@ export interface GuideStep {
   target?: string;
   notes?: string[];
   /** Conteúdo opcional mostrado embaixo do objetivo principal (não é um passo à parte). */
-  optionals?: string[];
+  optionals?: GuideOptional[];
+  /** Recompensas oficiais de missão recebidas neste passo (dados do poe2db). */
+  rewards?: QuestReward[];
   tags?: StepTag[];
 }
 
@@ -125,13 +136,26 @@ export interface LogStatusEvent {
   ok: boolean;
   error?: string;
 }
-export type LogEvent = LogAreaEvent | LogLevelEvent | LogLoginEvent | LogStatusEvent;
+export interface LogDeathEvent {
+  type: 'death';
+  character: string;
+  time: string | null;
+  initial: boolean;
+}
+export type LogEvent = LogAreaEvent | LogLevelEvent | LogLoginEvent | LogStatusEvent | LogDeathEvent;
 
 export interface EnvInfo {
   focusDetection: boolean;
   poeFocused: boolean;
   appFocused: boolean;
   idleSec: number;
+}
+
+/** Item de recompensa já interpretado, pronto para exibir. */
+export interface RewardItem {
+  icon: string;
+  label: string;
+  title: string;
 }
 
 export type LevelState = 'none' | 'ok' | 'edge' | 'warn' | 'danger';
@@ -142,7 +166,8 @@ export interface HudSnapshot {
   stepTitle: string;
   stepKind: StepKind;
   stepNotes: string[];
-  optionals: string[];
+  optionals: { text: string; reward: RewardItem[] }[];
+  rewards: { from?: string; items: RewardItem[] }[];
   destination: string;
   progress: string;
   hasPrev: boolean;

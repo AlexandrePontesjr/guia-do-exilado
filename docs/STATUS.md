@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Última atualização: 27/11/2026 · versão 0.1.0
+Última atualização: 27/11/2026 · versão 0.3.0
 
 Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia do Exilado
 (Angular + Electron), o que falta e as limitações conhecidas. Atualize-o a cada entrega.
@@ -13,7 +13,7 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 | Leitura do Client.txt | `client log.ahk` | ✅ Migrado | `electron/log-watcher.cjs`, `LogWatcherService` |
 | Timer da campanha + CSV | `leveling tracker.ahk` (Timer) | ✅ Migrado e ampliado (pausa no hideout funciona) | `TimerService` |
 | Indicador de nível da área | `leveling tracker.ahk` (Experience) | ✅ Migrado (fórmula do PoE2) | `LevelService` |
-| Search-strings | `search-strings.ahk` | ✅ Reescrito sem leitura de tela | Página **Regex** (gemas + strings salvas) |
+| Search-strings | `search-strings.ahk` | ✅ Reescrito sem leitura de tela | Página **Regex**: vendedor (bases e mods, como o poe2.re) + strings salvas |
 | Item info (item-checker) | `item-checker.ahk` | 🟡 Parcial: tiers, faixas, rolagem, prefixos/sufixos, links | `item-parser.ts`, janela `#/item` |
 | Omnikey | `omni-key.ahk` | 🟡 Parcial: só item info | `electron/main.cjs` (omnikey) |
 | Map-info | `map-info.ahk`, `map-info 2.txt` | ✅ Migrado: waystones, notas 0–4 por modificador, resumo do mapa | `map-parser.ts`, `map-info.service.ts`, página **Mapas** |
@@ -46,6 +46,8 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 - **Atalhos**: omnikey, etapa anterior/próxima, pausar cronômetro, mostrar/ocultar HUD (só ativos com o jogo em foco).
 - **Atualizador**: confere a última Release do GitHub ao abrir e a cada 6 h; a versão instalada se atualiza e reabre, a portátil baixa o novo EXE na mesma pasta e o abre. Confere tamanho e SHA-256.
 - **Idioma**: app em português ou inglês; nomes do jogo (áreas, classes, bases, únicos) em inglês, português ou os dois, com tradução do poe2db.
+- **Guia com recompensas**: cada passo mostra a recompensa oficial da missão (poe2db), com ícone e nome EN/PT; opcionais mostram a recompensa em ícones no HUD. Ícones próprios (gemas, ouro, livro, patuá, runa, anel, waypoint, portal, checkpoint...).
+- **Morte não avança o guia**: o renascimento depois de "has been slain" é ignorado.
 - **Diagnóstico**: `%APPDATA%\guia-do-exilado\debug.log`.
 
 ## Limitações conhecidas
@@ -61,19 +63,25 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 
 ## Próximos passos (ordem combinada)
 
+0. **Atualizar a campanha para a versão atual do jogo**: o poe2db já lista Ato 5 (Oriath) e Ato 6; o guia ainda usa os Interlúdios antigos.
+
 1. **Minor QoL tools**: avaliar item por item do `qol tools.ahk` (alarme/timer, notas, etc.).
 
 ## Histórico de entregas
 
+- **0.3.0**:
+  - Regex de vendedor (bases, defesa, raridade e modificadores) no lugar das gemas.
+  - Recompensas oficiais das missões (poe2db) e ícones próprios no guia e no HUD.
+  - Morte não avança mais o guia.
+- **0.2.0**:
+  - Atualizador automático (quem está na 0.1.0 precisa baixar a 0.2.0 manualmente uma vez).
+  - Chat macros.
+  - Opcionais do guia embaixo do passo principal, em vez de passos extras.
+  - Item info compacto no visual do app; mods craftados, profanados e fraturados reconhecidos.
+  - Idioma do app (pt-BR/English) e nomes do jogo em inglês + português (poe2db).
 - **0.1.0**:
   - Act Tracker, HUD, cronômetro e CSV.
   - Regex (gemas + strings salvas).
   - Item info com omnikey e links.
   - Map-info (waystones) com notas por modificador.
-- **Em desenvolvimento (ainda não publicado)**:
-  - Chat macros.
-  - Atualizador automático (quem está na 0.1.0 precisa baixar a 0.2.0 manualmente uma vez).
-  - Opcionais do guia embaixo do passo principal, em vez de passos extras.
-  - Item info compacto no visual do app; mods craftados, profanados e fraturados reconhecidos.
-  - Idioma do app (pt-BR/English) e nomes do jogo em inglês + português (poe2db).
   - Instalador e versão portátil.

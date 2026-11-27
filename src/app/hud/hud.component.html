@@ -29,10 +29,18 @@
           @let tp = titleParts(s.stepTitle);
           <span>{{ tp.pre }}<em>{{ tp.hl }}</em>{{ tp.post }}</span>
         </div>
+        @for (r of s.rewards.slice(0, 1); track $index) {
+          <div class="line rw">
+            <app-reward-line class="rw-line" [from]="r.from" [items]="r.items" [iconSize]="15" />
+          </div>
+        }
         @for (o of s.optionals.slice(0, 2); track $index) {
           <div class="line opt">
             <app-icon name="plus" [size]="15" [stroke]="2.2" class="opt-ic" />
-            <span>{{ o }}</span>
+            <span class="opt-text">{{ o.text }}</span>
+            @if (o.reward.length) {
+              <app-reward-line class="opt-rw" [items]="o.reward" [iconSize]="15" [compact]="true" />
+            }
           </div>
         }
         @if (s.destination) {

@@ -13,7 +13,8 @@ e reescrito em **Angular + Electron**. Créditos completos em [NOTICE.md](NOTICE
   - Guia dos Atos 1–4 e dos Interlúdios 1–3, com abas por ato e linha do tempo das etapas.
   - Avança sozinho quando você entra na área de destino (lida do `Client.txt`).
   - Se você pular etapas, sincroniza ao entrar numa área mais à frente.
-  - Mostra o conteúdo opcional (chefes extras, baús) embaixo do passo principal, sem desviar a rota.
+  - Mostra a recompensa oficial de cada missão (dados do poe2db), com ícones, e o conteúdo opcional (chefes extras, baús) embaixo do passo principal, sem desviar a rota.
+  - Morrer não avança o guia.
   - Liga e desliga os opcionais e os passos de início de liga.
   - Nível do personagem (pelo log) e indicador de nível da área: acima/abaixo, faixa recomendada.
 - **Cronômetro**
@@ -36,7 +37,7 @@ e reescrito em **Angular + Electron**. Créditos completos em [NOTICE.md](NOTICE
   - Uma tecla para `/hideout` e outra que abre um menu com até 9 comandos (escolha com o mouse ou 1–9).
   - Os comandos são editáveis na página **Macros**; as teclas ficam em Configurações → Atalhos.
 - **Regex**
-  - **Gemas**: escolha gemas (filtro por tipo e atributo) e gere buscas de até 250 caracteres, divididas em partes. Dá para salvar listas.
+  - **Vendedor**: escolha o tipo de item (botas, peitoral, arco...), a defesa da base (armadura, evasão, escudo de energia), raridade e modificadores (velocidade de movimento, resistências, vida, dano adicional, +nível de habilidades, atributos), nível do item e nível exigido. A busca sai pronta para colar no vendedor (até 250 caracteres).
   - **Strings salvas**: biblioteca de buscas suas, com variações e categorias.
   - Tudo é copiado para a área de transferência: no jogo, **Ctrl+F → Ctrl+V**.
 

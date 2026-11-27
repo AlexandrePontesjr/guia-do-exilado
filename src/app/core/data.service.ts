@@ -10,7 +10,7 @@ export class DataService {
   readonly guide = signal<GuideFile | null>(null);
   readonly mapMods = signal<MapModDef[]>([]);
   /** Nomes em português (poe2db): classes, bases, únicos e áreas, indexados pelo nome em inglês. */
-  readonly namesPt = signal<{ classes: Record<string, string>; bases: Record<string, string>; uniques: Record<string, string>; areas: Record<string, string> }>({ classes: {}, bases: {}, uniques: {}, areas: {} });
+  readonly namesPt = signal<{ classes: Record<string, string>; bases: Record<string, string>; uniques: Record<string, string>; areas: Record<string, string>; items: Record<string, string> }>({ classes: {}, bases: {}, uniques: {}, areas: {}, items: {} });
   private cfg = inject(ConfigService);
   readonly loaded = signal(false);
 
@@ -32,7 +32,7 @@ export class DataService {
     ]);
     try {
       const n = await fetch('data/names-pt.json').then((r) => r.json());
-      this.namesPt.set({ classes: n.classes ?? {}, bases: n.bases ?? {}, uniques: n.uniques ?? {}, areas: n.areas ?? {} });
+      this.namesPt.set({ classes: n.classes ?? {}, bases: n.bases ?? {}, uniques: n.uniques ?? {}, areas: n.areas ?? {}, items: n.items ?? {} });
     } catch {
       /* sem tradução: segue em inglês */
     }
@@ -54,15 +54,15 @@ export class DataService {
   }
 
   /** Nome em português de um nome do jogo (inglês), se existir. */
-  ptName(en: string, kind?: 'classes' | 'bases' | 'uniques' | 'areas'): string | undefined {
+  ptName(en: string, kind?: 'classes' | 'bases' | 'uniques' | 'areas' | 'items'): string | undefined {
     const n = this.namesPt();
     if (!en) return undefined;
     if (kind) return n[kind][en];
-    return n.uniques[en] ?? n.bases[en] ?? n.classes[en] ?? n.areas[en];
+    return n.uniques[en] ?? n.items[en] ?? n.bases[en] ?? n.classes[en] ?? n.areas[en];
   }
 
   /** Formata um nome do jogo conforme a preferência: inglês, português ou os dois. */
-  gameName(en: string, kind?: 'classes' | 'bases' | 'uniques' | 'areas'): string {
+  gameName(en: string, kind?: 'classes' | 'bases' | 'uniques' | 'areas' | 'items'): string {
     const mode = this.cfg.config().ui?.gameNames ?? 'both';
     const pt = this.ptName(en, kind);
     const same = (a: string) => a.toLowerCase().replace(/^the /, '');

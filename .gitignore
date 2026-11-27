@@ -48,3 +48,4 @@ Thumbs.db
 /.angular
 /.claude/settings.local.json
 /scripts/.privacy-patterns.txt
+/.claude/

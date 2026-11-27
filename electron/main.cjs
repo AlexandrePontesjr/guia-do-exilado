@@ -21,7 +21,7 @@ const { JsonStore } = require('./store.cjs');
 const { Updater } = require('./updater.cjs');
 
 const DEV_URL = process.env.ELECTRON_DEV_URL || '';
-const HUD_SIZE = { width: 500, height: 176 };
+const HUD_SIZE = { width: 540, height: 200 };
 const ITEM_WIDTH = 520;
 
 // Desenvolvimento/testes: pasta de dados separada (não mexe nas configurações reais).

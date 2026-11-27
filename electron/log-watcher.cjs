@@ -19,6 +19,8 @@ const POLL_MS = 500;
 const RE_AREA = /Generating level (\d+) area "([^"]+)"(?: with seed (\d+))?/;
 const RE_LEVEL = /\] : (.+?) \(([^)]+)\) is now level (\d+)/;
 // "Connected to xxx.login.pathofexile2.com" (login/seleção de personagem) ou abertura do log (jogo iniciado).
+// "] : Nome has been slain." / "has committed suicide." (morte do personagem)
+const RE_DEATH = /] : (.+?) (?:has been slain|has committed suicide).?$/;
 const RE_LOGIN = /connected to [^ ]*\.login\.|\*{5} LOG FILE OPENING/i;
 const RE_TIME = /^(\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2})/;
 
@@ -37,6 +39,8 @@ function parseLine(line) {
   }
   m = RE_LEVEL.exec(line);
   if (m) return { type: 'level', character: m[1].trim(), className: m[2].trim(), level: Number(m[3]), time };
+  m = RE_DEATH.exec(line);
+  if (m) return { type: 'death', character: m[1].trim(), time };
   if (RE_LOGIN.test(line)) return { type: 'login', time };
   return null;
 }
@@ -144,7 +148,7 @@ class LogWatcher {
       for (const line of lines) {
         const ev = parseLine(line);
         if (!ev) continue;
-        if (ev.type === 'level' && this.character && ev.character.toLowerCase() !== this.character) continue;
+        if ((ev.type === 'level' || ev.type === 'death') && this.character && ev.character.toLowerCase() !== this.character) continue;
         this.emit({ ...ev, initial: false });
       }
     } catch (err) {

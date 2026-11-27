@@ -27,6 +27,8 @@ export class LogWatcherService {
   readonly area$ = new Subject<LogAreaEvent>();
   /** Voltou para a tela de login/seleção de personagem. */
   readonly login$ = new Subject<void>();
+  /** O personagem morreu: a próxima área é o renascimento, não um avanço na rota. */
+  readonly death$ = new Subject<void>();
 
   private started = false;
   private cfg = inject(ConfigService);
@@ -64,6 +66,10 @@ export class LogWatcherService {
         this.className.set(ev.className);
         this.level.set(ev.level);
         if (!ev.initial) this.levelUp$.next(ev);
+        break;
+      case 'death':
+        // Ignora mortes de outros personagens (grupo) quando já sabemos quem é o nosso.
+        if (!ev.initial && (!this.character() || ev.character === this.character())) this.death$.next();
         break;
       case 'login':
         this.onLoginScreen.set(true);

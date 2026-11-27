@@ -6,6 +6,7 @@ import { GuideEngine } from './guide-engine.service';
 import { I18n } from './i18n/i18n';
 import { LevelService } from './level.service';
 import { TimerService } from './timer.service';
+import { RewardsService } from './rewards.service';
 import type { HudSnapshot } from './models';
 
 /**
@@ -20,6 +21,7 @@ export class HudSyncService {
   private data = inject(DataService);
   private cfg = inject(ConfigService);
   private i18n = inject(I18n);
+  private rewards = inject(RewardsService);
   private injector = inject(Injector);
 
   private routeHandler: (() => void) | null = null;
@@ -46,7 +48,8 @@ export class HudSyncService {
       stepTitle: step?.title ?? '',
       stepKind: step?.kind ?? 'quest',
       stepNotes: step?.notes ?? [],
-      optionals: cfg.guide.showOptionals ? (step?.optionals ?? []) : [],
+      optionals: cfg.guide.showOptionals ? (step?.optionals ?? []).map((o) => this.rewards.optional(o)) : [],
+      rewards: (step?.rewards ?? []).map((r) => this.rewards.forReward(r)),
       destination: step?.target ? this.data.areaName(step.target) : '',
       progress: this.i18n.t('campaign.step', { n: this.guide.index() + 1, total: this.guide.steps().length }),
       hasPrev: this.guide.hasPrev(),

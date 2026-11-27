@@ -36,7 +36,7 @@
             <div class="obj-icon" [class.boss]="s.kind === 'boss'">
               <app-icon [name]="stepIcon(s)" [size]="30" [stroke]="1.5" />
             </div>
-            <h2>{{ s.title }}</h2>
+            <h2><app-guide-text [text]="s.title" [iconSize]="26" /></h2>
           </div>
 
           <div class="divider"></div>
@@ -67,10 +67,25 @@
             </div>
           </div>
 
+          @if (s.rewards?.length) {
+            <div class="rewards">
+              <span class="rw-tag">{{ 'campaign.reward' | t }}</span>
+              @for (r of s.rewards; track $index) {
+                @let rw = rewards.forReward(r);
+                <app-reward-line [from]="rw.from" [items]="rw.items" [iconSize]="18" />
+              }
+            </div>
+          }
+
           @if (cfg.config().guide.showOptionals && s.optionals?.length) {
             <ul class="optionals">
               @for (o of s.optionals; track $index) {
-                <li><span class="opt-tag">{{ 'campaign.optional' | t }}</span> {{ o }}</li>
+                @let op = rewards.optional(o);
+                <li>
+                  <span class="opt-tag">{{ 'campaign.optional' | t }}</span> <app-guide-text [text]="op.text" />
+                  @if (op.reward.length) {
+                    <span class="opt-rw"><app-reward-line [items]="op.reward" /></span>
+                  }
               }
             </ul>
           }
@@ -78,7 +93,7 @@
           @if (s.notes?.length) {
             <ul class="notes">
               @for (n of s.notes; track $index) {
-                <li>{{ n }}</li>
+                <li><app-guide-text [text]="n" /></li>
               }
             </ul>
           }

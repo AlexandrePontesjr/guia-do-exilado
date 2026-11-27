@@ -2,13 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormsModule } from '@angular/forms';
 import { bridge } from '../../core/bridge';
 import { ConfigService } from '../../core/config.service';
-import { DataService } from '../../core/data.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
-import { SEARCH_LIMIT, buildGemSearches } from '../../core/regex';
-import type { GemInfo, SavedString } from '../../core/models';
+import { SEARCH_LIMIT } from '../../core/regex';
+import { VENDOR_CLASSES, VENDOR_GROUPS, buildVendorRegex } from '../../core/vendor-regex';
+import type { SavedString } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
 
-type Tab = 'gems' | 'saved';
+type Tab = 'vendor' | 'saved';
 
 /**
  * Módulo Regex: gera buscas e só as copia para a área de transferência.
@@ -22,74 +22,89 @@ type Tab = 'gems' | 'saved';
   styleUrl: './regex.component.scss',
 })
 export class RegexComponent {
-  private data = inject(DataService);
   protected cfg = inject(ConfigService);
   protected i18n = inject(I18n);
 
   protected readonly limit = SEARCH_LIMIT;
-  protected readonly tab = signal<Tab>('gems');
+  protected readonly tab = signal<Tab>('vendor');
   protected readonly toast = signal('');
 
-  /* ---------- Gemas ---------- */
-  protected readonly query = signal('');
-  protected readonly typeFilter = signal<'all' | GemInfo['type']>('all');
-  protected readonly attrFilter = signal<'all' | GemInfo['attr']>('all');
-  protected readonly selected = signal<string[]>([]);
-  protected readonly listName = signal('');
+  /* ---------- Vendedor ---------- */
+  protected readonly classGroups = VENDOR_CLASSES;
+  protected readonly modGroups = VENDOR_GROUPS;
+  protected readonly moveOptions = [0, 10, 15, 20, 25, 30];
+  protected readonly classes = signal<Set<string>>(new Set());
+  protected readonly options = signal<Set<string>>(new Set());
+  protected readonly modMode = signal<'any' | 'all'>('any');
+  protected readonly moveSpeed = signal(0);
+  protected readonly minItemLevel = signal(0);
+  protected readonly maxReqLevel = signal(0);
+  protected readonly saveName = signal('');
 
-  protected readonly filtered = computed(() => {
-    const q = this.query().trim().toLowerCase();
-    const type = this.typeFilter();
-    const attr = this.attrFilter();
-    return this.data
-      .gems()
-      .filter((g) => (type === 'all' || g.type === type) && (attr === 'all' || g.attr === attr) && (!q || g.name.includes(q)))
-      .slice(0, 400);
-  });
+  protected readonly result = computed(() =>
+    buildVendorRegex({
+      classes: this.classes(),
+      options: this.options(),
+      modMode: this.modMode(),
+      moveSpeed: this.moveSpeed(),
+      minItemLevel: this.minItemLevel(),
+      maxReqLevel: this.maxReqLevel(),
+    }),
+  );
 
-  protected readonly selectedSet = computed(() => new Set(this.selected()));
-  protected readonly exact = computed(() => this.cfg.config().regex.exactGemNames);
-  protected readonly outputs = computed(() => buildGemSearches(this.selected(), this.exact()));
-  protected readonly gemLists = computed(() => this.cfg.config().regex.gemLists);
-
-  protected toggleGem(name: string): void {
-    this.selected.update((s) => (s.includes(name) ? s.filter((x) => x !== name) : [...s, name]));
+  /** Nome da opção conforme a preferência de nomes do jogo (inglês, português ou os dois). */
+  protected label(o: { en: string; pt: string }): { main: string; sub: string } {
+    const mode = this.cfg.config().ui?.gameNames ?? 'both';
+    if (mode === 'en' || this.i18n.lang() === 'en') return { main: o.en, sub: mode === 'both' && o.pt !== o.en ? o.pt : '' };
+    if (mode === 'pt') return { main: o.pt, sub: '' };
+    return { main: o.pt, sub: o.pt !== o.en ? o.en : '' };
   }
 
-  protected setExact(v: boolean): void {
-    this.cfg.patch('regex', { exactGemNames: v });
-  }
-
-  protected saveList(): void {
-    const name = this.listName().trim();
-    if (!name || !this.selected().length) return;
-    this.cfg.update((c) => {
-      const lists = c.regex.gemLists.filter((l) => l.name !== name);
-      lists.unshift({ id: crypto.randomUUID(), name, gems: [...this.selected()] });
-      return { ...c, regex: { ...c.regex, gemLists: lists } };
+  protected toggleClass(id: string): void {
+    this.classes.update((s) => {
+      const n = new Set(s);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
     });
-    this.listName.set('');
   }
 
-  protected loadList(id: string): void {
-    const l = this.gemLists().find((x) => x.id === id);
-    if (l) this.selected.set([...l.gems]);
+  protected toggleOption(group: string, id: string): void {
+    const key = group + ':' + id;
+    this.options.update((s) => {
+      const n = new Set(s);
+      n.has(key) ? n.delete(key) : n.add(key);
+      return n;
+    });
   }
 
-  protected deleteList(id: string): void {
-    this.cfg.update((c) => ({ ...c, regex: { ...c.regex, gemLists: c.regex.gemLists.filter((l) => l.id !== id) } }));
+  protected isOn(group: string, id: string): boolean {
+    return this.options().has(group + ':' + id);
   }
 
-  /** "aftershock ii" → "Aftershock II" */
-  protected display(name: string): string {
-    return name
-      .split(' ')
-      .map((w) => (/^(i|ii|iii|iv|v)$/.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
-      .join(' ');
+  protected num(v: string, max = 99): number {
+    const n = Math.floor(Number(v) || 0);
+    return Math.max(0, Math.min(max, n));
   }
 
-  protected attrLabel(attr: string): string {
-    return this.i18n.t('regex.attr.' + attr);
+  protected resetVendor(): void {
+    this.classes.set(new Set());
+    this.options.set(new Set());
+    this.moveSpeed.set(0);
+    this.minItemLevel.set(0);
+    this.maxReqLevel.set(0);
+  }
+
+  /** Guarda a busca atual na biblioteca de strings salvas. */
+  protected saveVendor(): void {
+    const text = this.result().text;
+    const name = this.saveName().trim();
+    if (!text || !name) return;
+    this.cfg.update((c) => ({
+      ...c,
+      regex: { ...c.regex, saved: [{ id: crypto.randomUUID(), name, category: this.i18n.t('regex.vendor.category'), variants: [text] }, ...c.regex.saved] },
+    }));
+    this.saveName.set('');
+    this.flash(this.i18n.t('regex.vendor.savedOk'));
   }
 
   /* ---------- Strings salvas ---------- */
@@ -156,6 +171,11 @@ export class RegexComponent {
   protected async copy(text: string): Promise<void> {
     await bridge.clipboard.write(text);
     this.toast.set(this.i18n.t('regex.copied'));
+    setTimeout(() => this.toast.set(''), 2200);
+  }
+
+  private flash(msg: string): void {
+    this.toast.set(msg);
     setTimeout(() => this.toast.set(''), 2200);
   }
 }
