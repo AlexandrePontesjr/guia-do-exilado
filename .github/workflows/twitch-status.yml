@@ -42,13 +42,24 @@ jobs:
             exit 0
           fi
 
-          token=$(curl -fsS -X POST "https://id.twitch.tv/oauth2/token" \
+          # curl sem -f: se a Twitch recusar, mostramos o motivo (nunca imprime os segredos).
+          tok_out=$(curl -sS -w '\n%{http_code}' -X POST "https://id.twitch.tv/oauth2/token" \
             -d "client_id=$TWITCH_CLIENT_ID" -d "client_secret=$TWITCH_CLIENT_SECRET" \
-            -d "grant_type=client_credentials" | jq -r '.access_token // empty')
-          if [ -z "$token" ]; then echo "Não consegui o token da Twitch."; exit 1; fi
+            -d "grant_type=client_credentials")
+          tok_code=$(echo "$tok_out" | tail -n1)
+          tok_body=$(echo "$tok_out" | sed '$d')
+          if [ "$tok_code" != "200" ]; then
+            echo "A Twitch recusou o token (HTTP $tok_code): $tok_body"
+            echo "Confira os segredos TWITCH_CLIENT_ID e TWITCH_CLIENT_SECRET (sem espaços ou quebras de linha)."
+            exit 1
+          fi
+          token=$(echo "$tok_body" | jq -r '.access_token // empty')
+          if [ -z "$token" ]; then echo "Resposta sem access_token."; exit 1; fi
 
-          resp=$(curl -fsS -H "Client-Id: $TWITCH_CLIENT_ID" -H "Authorization: Bearer $token" \
+          resp=$(curl -sS -w '\n%{http_code}' -H "Client-Id: $TWITCH_CLIENT_ID" -H "Authorization: Bearer $token" \
             "https://api.twitch.tv/helix/streams?user_login=$CHANNEL&first=1")
+          code=$(echo "$resp" | tail -n1); resp=$(echo "$resp" | sed '$d')
+          if [ "$code" != "200" ]; then echo "Erro da API (HTTP $code): $resp"; exit 1; fi
 
           # Só campos públicos da live; título e jogo limitados em tamanho.
           core=$(echo "$resp" | jq -c '
