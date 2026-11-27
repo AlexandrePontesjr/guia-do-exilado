@@ -12,6 +12,16 @@ export const routes: Routes = [
       { path: 'campanha', loadComponent: () => import('./pages/campaign/campaign.component').then((m) => m.CampaignComponent) },
       { path: 'atos', loadComponent: () => import('./pages/acts/acts.component').then((m) => m.ActsComponent) },
       { path: 'mapas', loadComponent: () => import('./pages/maps/maps.component').then((m) => m.MapsComponent) },
+      {
+        path: 'profit',
+        data: { key: 'profit', icon: 'spark' },
+        loadComponent: () => import('./pages/coming-soon/coming-soon.component').then((m) => m.ComingSoonComponent),
+      },
+      {
+        path: 'craft',
+        data: { key: 'craft', icon: 'sliders' },
+        loadComponent: () => import('./pages/coming-soon/coming-soon.component').then((m) => m.ComingSoonComponent),
+      },
       { path: 'macros-chat', loadComponent: () => import('./pages/macros/macros.component').then((m) => m.MacrosComponent) },
       { path: 'regex', loadComponent: () => import('./pages/regex/regex.component').then((m) => m.RegexComponent) },
       { path: 'configuracoes', loadComponent: () => import('./pages/settings/settings.component').then((m) => m.SettingsComponent) },

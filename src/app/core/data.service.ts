@@ -1,3 +1,4 @@
+import { CURRENT_WAYSTONE_MODS, MAP_PROP_MODS } from './map-mods-pt';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ConfigService } from './config.service';
 import type { AreaInfo, FlatStep, GemInfo, GuideFile } from './models';
@@ -36,7 +37,10 @@ export class DataService {
     } catch {
       /* sem tradução: segue em inglês */
     }
-    this.mapMods.set(mapMods.mods);
+    this.mapMods.set([
+      ...MAP_PROP_MODS.map((p) => ({ id: p.id, type: 'props' as const, patterns: [], prop: p.key })),
+      ...(mapMods.mods as MapModDef[]).map((m) => ({ ...m, legacy: m.id !== '000' && !CURRENT_WAYSTONE_MODS.has(m.id) })),
+    ]);
     this.areas.set(areas.areas);
     this.gems.set(gems.gems);
     this.guide.set(guide);

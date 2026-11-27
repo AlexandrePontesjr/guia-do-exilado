@@ -10,7 +10,7 @@ export const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Versão do formato da config; sobe quando um padrão muda e precisa de migração. */
-export const CONFIG_VERSION = 5;
+export const CONFIG_VERSION = 6;
 
 export const DEFAULT_CONFIG: AppConfig = {
   version: CONFIG_VERSION,
@@ -31,7 +31,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   },
   itemInfo: { enabled: true, omnikey: true },
   updates: { autoCheck: true },
-  ui: { lang: 'pt-BR', gameNames: 'en' },
+  ui: { lang: 'pt-BR', gameNames: 'en', channelLink: true },
   window: { escMenu: true, startMinimized: true },
   mapInfo: { enabled: true, ranks: {}, hidden: {}, compact: true, hideNeutral: false, profile: 'Padrão', profiles: {}, interest: {}, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
   regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false },
@@ -74,6 +74,21 @@ export class ConfigService {
     if ((cfg.version ?? 1) < 5) {
       // v5: interesse de farm por mod; começa com o modelo "Currency" (quantidade, raridade, pack size).
       cfg = { ...cfg, version: 5, mapInfo: { ...cfg.mapInfo, interest: { '001': 2, '002': 2, '005': 2 }, farmProfile: 'Currency' } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 6) {
+      // v6: raridade, quantidade, pack size e waystones são propriedades do waystone (versão atual),
+      // não mods. As estrelas dos mods antigos passam para as propriedades; mínimo sem estrela ganha 1.
+      const move: Record<string, string> = { '002': 'p-rarity', '001': 'p-quantity', '005': 'p-pack', '202': 'p-waystones' };
+      const fix = (interest: Record<string, number> = {}, mins: Record<string, number> = {}) => {
+        const out = { ...interest };
+        for (const [from, to] of Object.entries(move)) if (out[from] && !out[to]) out[to] = out[from];
+        for (const [k, v] of Object.entries(mins)) if (v > 0 && !out['p-' + k]) out['p-' + k] = 1;
+        return out;
+      };
+      const mi = cfg.mapInfo;
+      const farmProfiles = Object.fromEntries(Object.entries(mi.farmProfiles ?? {}).map(([n, p]) => [n, { ...p, interest: fix(p.interest, p.mins) }]));
+      cfg = { ...cfg, version: 6, mapInfo: { ...mi, interest: fix(mi.interest, mi.mins), farmProfiles } };
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {

@@ -9,10 +9,11 @@ import { TimerService } from '../core/timer.service';
 import { UpdateService } from '../core/update.service';
 import { IconComponent } from '../shared/icon.component';
 import { EmblemComponent } from '../shared/emblem.component';
+import { ChannelBadgeComponent } from '../shared/channel-badge.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, EmblemComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, EmblemComponent, ChannelBadgeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
@@ -30,6 +31,8 @@ export class ShellComponent {
     { path: '/atos', icon: 'timer', label: 'nav.acts' },
     { path: '/regex', icon: 'search', label: 'nav.regex' },
     { path: '/mapas', icon: 'compass', label: 'nav.maps' },
+    { path: '/profit', icon: 'spark', label: 'nav.profit' },
+    { path: '/craft', icon: 'sliders', label: 'nav.craft' },
     { path: '/macros-chat', icon: 'chat', label: 'nav.macros' },
     { path: '/configuracoes', icon: 'gear', label: 'nav.settings' },
   ];

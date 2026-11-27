@@ -59,6 +59,10 @@ export class SettingsComponent {
     this.cfg.patch(section, { [key]: v } as never);
   }
 
+  protected channelLink(ev: Event): void {
+    this.cfg.patch('ui', { channelLink: (ev.target as HTMLInputElement).checked });
+  }
+
   protected setAfk(v: number): void {
     const n = Math.max(5, Math.min(600, Math.round(Number(v) || 10)));
     this.cfg.patch('timer', { afkSeconds: n });

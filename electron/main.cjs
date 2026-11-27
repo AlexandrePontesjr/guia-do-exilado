@@ -20,6 +20,7 @@ const { findClientLogs } = require('./poe-paths.cjs');
 const { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap } = require('./win32.cjs');
 const { JsonStore } = require('./store.cjs');
 const { Updater } = require('./updater.cjs');
+const { ChannelWatcher } = require('./channel.cjs');
 
 const DEV_URL = process.env.ELECTRON_DEV_URL || '';
 /**
@@ -36,14 +37,19 @@ function hudSize() {
   const z = overlayZoom();
   return { width: Math.round(BASE_HUD.width * z), height: Math.round(BASE_HUD.height * z) };
 }
+/** Popup de item/waystone: 30% menor que os outros overlays (pedido dos jogadores). */
+const ITEM_SCALE = 0.7;
+function itemZoom() {
+  return overlayZoom() * ITEM_SCALE;
+}
 function itemWidth() {
-  return Math.round(600 * overlayZoom());
+  return Math.round(600 * itemZoom());
 }
 function macroWidth() {
   return Math.round(380 * overlayZoom());
 }
 function applyZoom(win) {
-  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(overlayZoom());
+  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(win === itemWin ? itemZoom() : overlayZoom());
 }
 
 // Desenvolvimento/testes: pasta de dados separada (não mexe nas configurações reais).
@@ -63,6 +69,7 @@ let updater = null;
 let overGame = false;
 let escTimer = null;
 let updateTimer = null;
+let channel = null;
 const macroState = { visible: false, shownAt: 0, height: 300 };
 // Enquanto um chat macro usa a área de transferência, o item info ignora as mudanças.
 let suppressClipUntil = 0;
@@ -124,9 +131,9 @@ function registerOverlayProtocol() {
   });
 }
 
-function overlayUrl(hash) {
-  if (DEV_URL) return `${DEV_URL.replace('localhost', '127.0.0.1')}/#/${hash}`;
-  return `gde://overlay/index.html#/${hash}`;
+function overlayUrl(hash, host = 'overlay') {
+  if (DEV_URL) return `${DEV_URL.replace('localhost', host === 'item' ? '[::1]' : '127.0.0.1')}/#/${hash}`;
+  return `gde://${host}/index.html#/${hash}`;
 }
 
 function rendererUrl(hash) {
@@ -319,7 +326,7 @@ function createMainWindow() {
   mainWin = new BrowserWindow({
     width: 1320,
     height: 820,
-    minWidth: 1040,
+    minWidth: 1200,
     minHeight: 680,
     show: false,
     backgroundColor: '#0c0b0a',
@@ -470,7 +477,7 @@ function createItemWindow() {
   });
   itemWin.setAlwaysOnTop(true, 'screen-saver');
   itemWin.setIgnoreMouseEvents(true, { forward: true });
-  itemWin.loadURL(overlayUrl('item'));
+  itemWin.loadURL(overlayUrl('item', 'item'));
   itemWin.webContents.on('did-finish-load', () => applyZoom(itemWin));
   itemWin.on('closed', () => (itemWin = null));
 }
@@ -816,10 +823,12 @@ function registerIpc() {
 
   ipcMain.on('item:size', (_e, height) => {
     // A janela mede em px de CSS; com zoom, o tamanho real é maior.
-    itemState.height = Math.max(80, Math.min(1600, Math.round((Number(height) || 300) * overlayZoom())));
+    itemState.height = Math.max(60, Math.min(1600, Math.round((Number(height) || 300) * itemZoom())));
     if (itemState.visible) placeItemWindow();
   });
   ipcMain.on('item:hide', () => hideItem());
+  ipcMain.handle('channel:get', () => channel?.status ?? null);
+  ipcMain.handle('channel:refresh', () => channel?.check());
   ipcMain.handle('update:get', () => updater?.status ?? null);
   ipcMain.handle('update:check', () => updater?.check());
   ipcMain.handle('update:install', () => updater?.install());
@@ -920,6 +929,9 @@ app.whenReady().then(() => {
   };
   setTimeout(autoCheck, 8000);
   updateTimer = setInterval(autoCheck, 6 * 60 * 60 * 1000);
+  // Selo da live no rodapé: só lê um JSON público do GitHub (desligável em Configurações).
+  channel = new ChannelWatcher((st) => send(mainWin, 'channel:status', st), dlog, () => config?.ui?.channelLink !== false);
+  channel.start();
   startClipboardWatch();
 
   // A leitura do log começa quando a interface chama `log:restart` (pronta para receber eventos).
@@ -969,6 +981,7 @@ app.on('will-quit', () => {
   if (autoDetectTimer) clearInterval(autoDetectTimer);
   if (clipTimer) clearInterval(clipTimer);
   if (updateTimer) clearInterval(updateTimer);
+  channel?.stop();
   if (escTimer) clearInterval(escTimer);
   watcher?.stop();
 });

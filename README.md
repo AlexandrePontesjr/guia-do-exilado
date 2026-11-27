@@ -65,6 +65,20 @@ O app confere sozinho se há versão nova no GitHub (ao abrir e a cada 6 horas) 
 - versão instalada: baixa o instalador novo, instala e reabre;
 - versão portátil: baixa o EXE novo na mesma pasta e abre (o antigo pode ser apagado).
 
+## Selo do canal (Twitch / YouTube)
+
+No rodapé, um selo mostra **Ao vivo na Twitch** (com o jogo da live) quando o autor está no ar e, fora da live, o canal do **YouTube**. O app só lê um arquivo público do GitHub atualizado por um robô do próprio repositório; ele não fala com a Twitch e não envia nada seu. Dá para desligar em **Configurações**. Detalhes em [docs/TWITCH_STATUS.md](docs/TWITCH_STATUS.md).
+
+## Aviso do Windows ao baixar (SmartScreen)
+
+No primeiro download, o navegador ou o Windows pode mostrar "aplicativo não reconhecido".
+Isso acontece com programas novos, com poucos downloads, e não quer dizer que o arquivo tem vírus.
+Para abrir: **Mais informações → Executar assim mesmo**. Quem já tem o app instalado recebe as
+atualizações por dentro dele, sem esse aviso.
+
+O SHA-256 de cada EXE aparece na página da Release, e o código-fonte completo está neste repositório.
+Os EXEs ainda não têm assinatura de código; enviamos cada versão à Microsoft para análise, o que reduz o aviso com o tempo. Política de privacidade: [docs/PRIVACIDADE.md](docs/PRIVACIDADE.md).
+
 ## Segurança (anti-cheat)
 
 O app só **lê o Client.txt**, **a área de transferência** e **qual janela está em primeiro plano**.

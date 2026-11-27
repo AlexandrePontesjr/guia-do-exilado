@@ -1,0 +1,142 @@
+:host {
+  margin-left: auto;
+  display: block;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+button {
+  cursor: pointer;
+  font-family: var(--font-body);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 28px;
+  padding: 0 14px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-2);
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  svg {
+    flex: none;
+    fill: currentColor;
+  }
+  .txt {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    line-height: 1;
+  }
+  b {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #efe3d1;
+  }
+  small {
+    font-size: 0.82rem;
+    color: var(--muted);
+    max-width: 180px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Offline: canal do YouTube */
+  &.yt {
+    svg {
+      color: #ff4a3a;
+    }
+    &:hover {
+      border-color: #ff4a3a;
+      background: rgba(255, 74, 58, 0.08);
+    }
+  }
+
+  /* Ao vivo na Twitch */
+  &.live {
+    border-color: #9146ff;
+    background: linear-gradient(90deg, rgba(145, 70, 255, 0.22), rgba(145, 70, 255, 0.08));
+    box-shadow: 0 0 14px rgba(145, 70, 255, 0.28);
+    svg {
+      color: #b794ff;
+    }
+    b {
+      color: #fff;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-size: 0.82rem;
+    }
+    small {
+      color: #cdb8ff;
+    }
+    &:hover {
+      background: linear-gradient(90deg, rgba(145, 70, 255, 0.34), rgba(145, 70, 255, 0.14));
+    }
+  }
+}
+
+.pulse {
+  position: relative;
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  background: #ff3b3b;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: #ff3b3b;
+    animation: ping 1.6s ease-out infinite;
+  }
+}
+
+@keyframes ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+.mini {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: #8f8478;
+  svg {
+    fill: currentColor;
+  }
+  &.tw:hover {
+    color: #b794ff;
+    border-color: #9146ff;
+    background: rgba(145, 70, 255, 0.1);
+  }
+  &.yt:hover {
+    color: #ff4a3a;
+    border-color: #ff4a3a;
+    background: rgba(255, 74, 58, 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse::after {
+    animation: none;
+  }
+}

@@ -38,7 +38,10 @@
             <button [class.on]="tab() === t" (click)="tab.set(t)">{{ typeLabel(t) }}</button>
           }
         </div>
-        <label class="switch"><input type="checkbox" [checked]="onlyBad()" (change)="onlyBad.set($any($event.target).checked)" /> {{ 'map.onlyBad' | t }}</label>
+        <div class="tw">
+          <label class="switch"><input type="checkbox" [checked]="onlyBad()" (change)="onlyBad.set($any($event.target).checked)" /> {{ 'map.onlyBad' | t }}</label>
+          <label class="switch" [title]="'map.legacyHint' | t"><input type="checkbox" [checked]="showLegacy()" (change)="showLegacy.set($any($event.target).checked)" /> {{ 'map.legacy' | t }}</label>
+        </div>
       </div>
 
       <div class="cols">
@@ -55,18 +58,26 @@
               <span class="example">{{ m.example }}</span>
             }
           </div>
-          <button class="eye" (click)="maps.setHidden(m.id, !maps.isHidden(m.id))" [title]="(maps.isHidden(m.id) ? 'map.hiddenMod' : 'map.shownMod') | t">
-            @if (maps.isHidden(m.id)) {
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.7M6.1 6.1C3.6 7.8 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 4.9-1.3" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
-            } @else {
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-            }
-          </button>
-          <div class="ranks">
-            @for (r of ranks; track r) {
-              <button [class]="'rank-' + r" [class.on]="m.rank === r" (click)="maps.setRank(m.id, r)" [title]="'map.rank.' + r | t">{{ r }}</button>
-            }
-          </div>
+          @if (m.prop) {
+            <label class="pmin" [title]="'map.minHint' | t">
+              <span>{{ 'map.min' | t }} ≥</span>
+              <input type="number" min="0" max="199" [value]="cfg.config().mapInfo.mins[m.prop] || ''" placeholder="—" (change)="setMin(m.id, m.prop, $event)" />
+              <span>%</span>
+            </label>
+          } @else {
+            <button class="eye" (click)="maps.setHidden(m.id, !maps.isHidden(m.id))" [title]="(maps.isHidden(m.id) ? 'map.hiddenMod' : 'map.shownMod') | t">
+              @if (maps.isHidden(m.id)) {
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.7M6.1 6.1C3.6 7.8 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 4.9-1.3" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+              } @else {
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+              }
+            </button>
+            <div class="ranks">
+              @for (r of ranks; track r) {
+                <button [class]="'rank-' + r" [class.on]="m.rank === r" (click)="maps.setRank(m.id, r)" [title]="'map.rank.' + r | t">{{ r }}</button>
+              }
+            </div>
+          }
           <button class="star" [class]="'i-' + m.interest" (click)="maps.cycleInterest(m.id)" [title]="'map.interest.' + m.interest | t">{{ stars(m.interest) }}</button>
         </div>
       } @empty {
@@ -120,16 +131,6 @@
             } @else {
               <p class="hint">{{ 'map.find.empty' | t }}</p>
             }
-            <h5 class="mins-t">{{ 'map.mins' | t }}</h5>
-            <div class="mins">
-              @for (p of props; track p.key) {
-                <label>
-                  <span>{{ propLabel(p.key) }} ≥</span>
-                  <input type="number" min="0" max="199" [value]="cfg.config().mapInfo.mins[p.key] || ''" placeholder="—" (change)="setMin(p.key, $event)" />
-                  <span>%</span>
-                </label>
-              }
-            </div>
           </div>
         }
 

@@ -61,7 +61,7 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 - O texto do item é lido no formato em inglês (cliente do jogo em inglês).
 - Tradução PT dos **textos dos modificadores** ainda não existe: o poe2db carrega esses textos por JavaScript; precisa de outra fonte de dados. Nomes de áreas, classes, bases e únicos já são bilíngues.
 - O guia da campanha só existe em português; no modo English a interface muda, os passos não.
-- O EXE não é assinado (aviso do SmartScreen na primeira execução).
+- O EXE não é assinado (aviso do SmartScreen na primeira execução); o autor envia cada versão à Microsoft.
 
 ## Próximos passos (ordem combinada)
 
@@ -70,6 +70,11 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 1. **Minor QoL tools**: avaliar item por item do `qol tools.ahk` (alarme/timer, notas, etc.).
 
 ## Histórico de entregas
+
+- **Próxima (local)**:
+  - Abas "Profit Calculator" e "Craft" reservadas ("em breve").
+  - Rodapé: o "por Zahduk" saiu e entrou o selo do canal (ao vivo na Twitch ↔ YouTube). Robô `.github/workflows/twitch-status.yml` grava o status na branch `status` (segredos da Twitch no GitHub, ver docs/TWITCH_STATUS.md). Falta o autor criar o app na Twitch e cadastrar os segredos.
+  - Popups de item/waystone 30% menores; propriedades do waystone com estrela e mínimo.
 
 - **0.3.2**:
   - Layout novo: navegação no topo, aba Campanha no estilo do mockup (quests à esquerda, área em destaque, barra de progresso do ato) e página **Atos** com o cronômetro.

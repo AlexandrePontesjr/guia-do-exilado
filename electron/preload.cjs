@@ -34,6 +34,11 @@ contextBridge.exposeInMainWorld('exilado', {
     openExports: () => ipcRenderer.invoke('shell:openExports'),
     openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
   },
+  channel: {
+    get: () => ipcRenderer.invoke('channel:get'),
+    refresh: () => ipcRenderer.invoke('channel:refresh'),
+    onStatus: on('channel:status'),
+  },
   update: {
     get: () => ipcRenderer.invoke('update:get'),
     check: () => ipcRenderer.invoke('update:check'),

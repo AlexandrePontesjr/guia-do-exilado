@@ -17,6 +17,8 @@ Valem para qualquer pessoa (ou IA) que contribua com o Guia do Exilado.
 
 - Commit e push **só quando o autor autorizar**: o trabalho fica local e sobe em lotes, sem encher o histórico.
 - Todo push vem com um **Release no GitHub** contendo o EXE pronto (portátil + instalador), para quem só quer baixar e usar.
+- **Como publicar**: atualizar `package.json` e `docs/releases/vX.Y.Z.md`, rodar `npm run dist`, commitar, `git push origin main` e `scripts/publish-release.ps1 -Tag vX.Y.Z -NotesFile docs/releases/vX.Y.Z.md` (faz a varredura de privacidade e envia os EXEs). O workflow `release.yml` é só uma conferência manual do build.
+- Sem assinatura de código por enquanto: cada versão é enviada à Microsoft (SmartScreen) pelo autor.
 
 ## 2. Anti-cheat e política da GGG
 

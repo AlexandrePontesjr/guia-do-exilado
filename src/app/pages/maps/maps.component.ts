@@ -37,6 +37,8 @@ export class MapsComponent {
   protected readonly onlyBad = signal(false);
   protected readonly rankFilter = signal<number | null>(null);
   protected readonly interestFilter = signal<number | null>(null);
+  /** Mods de versões antigas (não rolam mais nos waystones atuais). */
+  protected readonly showLegacy = signal(false);
 
   protected readonly mode = signal<SearchMode>('combine');
   protected readonly avoidMin = signal(4);
@@ -48,7 +50,7 @@ export class MapsComponent {
 
   private readonly all = computed(() => {
     this.cfg.config(); // recalcula quando notas e estrelas mudam
-    return this.data.mapMods().map((m) => ({
+    return this.data.mapMods().filter((m) => this.showLegacy() || !m.legacy).map((m) => ({
       ...m,
       label: this.maps.label(m.id),
       example: m.patterns[0]?.join(' / ') ?? '',
@@ -57,7 +59,7 @@ export class MapsComponent {
     }));
   });
 
-  protected readonly counts = computed(() => this.ranks.map((r) => this.all().filter((m) => m.rank === r).length));
+  protected readonly counts = computed(() => this.ranks.map((r) => this.all().filter((m) => !m.prop && m.rank === r).length));
   protected readonly interestCounts = computed(() => [1, 2].map((v) => this.all().filter((m) => m.interest === v).length));
 
   protected readonly rows = computed(() => {
@@ -68,8 +70,8 @@ export class MapsComponent {
     return this.all().filter(
       (m) =>
         (tab === 'all' || m.type === tab) &&
-        (!this.onlyBad() || m.rank >= 3) &&
-        (rf === null || m.rank === rf) &&
+        (!this.onlyBad() || (!m.prop && m.rank >= 3)) &&
+        (rf === null || (!m.prop && m.rank === rf)) &&
         (inf === null || m.interest === inf) &&
         (!q || m.label.toLowerCase().includes(q) || m.example.toLowerCase().includes(q)),
     );
@@ -86,8 +88,6 @@ export class MapsComponent {
     const parts: string[] = [];
     if (s.wantUsed.length)
       parts.push(this.i18n.t(this.findMode() === 'all' ? 'map.sum.all' : 'map.sum.any', { n: s.wantUsed.length }));
-    if (s.minsUsed.length)
-      parts.push(this.i18n.t('map.sum.mins', { list: s.minsUsed.map((k) => this.propLabel(k) + ' ≥ ' + this.cfg.config().mapInfo.mins[k] + '%').join(', ') }));
     if (s.avoidUsed.length) parts.push(this.i18n.t('map.sum.avoid', { n: s.avoidUsed.length }));
     return parts.length ? this.i18n.t('map.sum.prefix') + ' ' + parts.join('; ') + '.' : '';
   });
@@ -122,8 +122,11 @@ export class MapsComponent {
     this.cfg.patch('mapInfo', { [key]: (ev.target as HTMLInputElement).checked });
   }
 
-  protected setMin(key: string, ev: Event): void {
-    this.maps.setMin(key, Number((ev.target as HTMLInputElement).value));
+  /** Mínimo da propriedade (ex.: raridade >= 50%). Dar um mínimo já marca a estrela. */
+  protected setMin(id: string, key: string, ev: Event): void {
+    const v = Number((ev.target as HTMLInputElement).value) || 0;
+    this.maps.setMin(key, v);
+    if (v > 0 && !this.maps.interest(id)) this.maps.setInterest(id, 1);
   }
 
   protected reset(): void {

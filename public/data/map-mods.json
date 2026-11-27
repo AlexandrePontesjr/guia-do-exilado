@@ -398,6 +398,9 @@
    "patterns": [
     [
      "Monsters have # increased Elemental Ailment Application"
+    ],
+    [
+     "Monster have # increased Elemental Ailment Application"
     ]
    ]
   },

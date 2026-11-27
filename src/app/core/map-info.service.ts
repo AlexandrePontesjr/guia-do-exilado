@@ -3,9 +3,9 @@ import { ConfigService } from './config.service';
 import { DataService } from './data.service';
 import type { ParsedItem } from './item-parser';
 import { MapInfo, parseMap } from './map-parser';
-import { MAP_MOD_DEFAULT_RANKS, MAP_MOD_LABELS } from './map-mods-pt';
+import { MAP_MOD_DEFAULT_RANKS, MAP_MOD_LABELS, MAP_PROP_MODS } from './map-mods-pt';
 import { I18n } from './i18n/i18n';
-import { FindMode, MAP_PROPS, MapSearch, buildMapSearch, buildMapTokens } from './map-regex';
+import { FindMode, MAP_PROPS, MapSearch, atLeastNum, buildMapSearch, buildMapTokens } from './map-regex';
 
 export const RANK_COUNT = 5;
 
@@ -20,6 +20,7 @@ export class MapInfoService {
   label(id: string): string {
     if (this.i18n.lang() === 'en') {
       const def = this.data.mapMods().find((m) => m.id === id);
+      if (def?.prop) return MAP_PROPS.find((p) => p.key === def.prop)?.label ?? id;
       return def?.patterns[0]?.join(' / ') ?? (id === '000' ? 'unknown mods' : id);
     }
     return MAP_MOD_LABELS[id] ?? id;
@@ -132,9 +133,10 @@ export class MapInfoService {
    */
   search(mode: 'avoid' | 'find' | 'combine', avoidMin: number, findMode: FindMode): MapSearch {
     const mi = this.cfg.config().mapInfo;
-    const mods = this.data.mapMods().filter((m) => m.id !== '000');
+    // Mods antigos não rolam mais: ficam fora da busca (economiza os 250 caracteres).
+    const mods = this.data.mapMods().filter((m) => m.id !== '000' && !m.legacy);
     const avoid = mods
-      .filter((m) => this.rank(m.id) >= avoidMin)
+      .filter((m) => !m.prop && this.rank(m.id) >= avoidMin)
       .sort((a, b) => this.rank(b.id) - this.rank(a.id))
       .map((m) => m.id);
     const want = mods
@@ -146,12 +148,26 @@ export class MapInfoService {
         avoid,
         want,
         findMode: findMode === 'all' ? 'all' : 'any',
-        mins: mi.mins ?? {},
+        mins: {},
         useAvoid: mode !== 'find',
         useFind: mode !== 'avoid',
       },
-      this.tokens(),
+      this.searchTokens(),
     );
+  }
+
+  /**
+   * Tokens da busca: os mods + as propriedades com estrela, que viram "valor >= mínimo"
+   * (sem mínimo: qualquer valor positivo). Ex.: raridade >= 50 → em rarity: \+?(5\d|[6-9]\d|\d{3})%
+   */
+  private searchTokens(): Map<string, string> {
+    const map = new Map(this.tokens());
+    const mins = this.cfg.config().mapInfo.mins ?? {};
+    for (const p of MAP_PROP_MODS) {
+      const prop = MAP_PROPS.find((x) => x.key === p.key);
+      if (prop) map.set(p.id, prop.prefix + atLeastNum(Math.max(1, mins[p.key] ?? 0)) + '%');
+    }
+    return map;
   }
 
   /* ---------------- Interesse (farm) ---------------- */
@@ -258,12 +274,19 @@ export class MapInfoService {
       (id) => this.label(id),
     );
     for (const m of info.mods) m.interest = this.interest(m.id);
-    // Propriedade com mínimo definido: marca se o waystone bate o valor (ex.: raridade >= 50).
+    // Propriedades com estrela (raridade, pack size...): bate o mínimo (ou qualquer valor > 0)?
+    // As que batem entram como "modificador desejado" no overlay.
     const mins = this.cfg.config().mapInfo.mins ?? {};
     for (const sm of info.summary) {
       const key = MAP_PROPS.find((p) => p.label === sm.prop)?.key;
-      const min = key ? (mins[key] ?? 0) : 0;
-      if (min > 0) sm.ok = (parseInt(sm.value.replace(/[^\d-]/g, ''), 10) || 0) >= min;
+      if (!key) continue;
+      const id = 'p-' + key;
+      const star = this.interest(id);
+      const min = mins[key] ?? 0;
+      if (!star && !min) continue;
+      const val = parseInt(sm.value.replace(/[^\d-]/g, ''), 10) || 0;
+      sm.ok = val >= Math.max(1, min);
+      if (star && sm.ok) info.mods.push({ id, type: 'props', label: this.label(id), value: sm.value, rank: 0, interest: star });
     }
     return info;
   }
@@ -274,10 +297,8 @@ export class MapInfoService {
  * IDs dos modificadores: public/data/map-mods.json.
  */
 export const FARM_PRESETS: { id: string; interest: Record<string, number>; mins: Record<string, number> }[] = [
-  { id: 'currency', interest: { '001': 2, '002': 2, '005': 2, '008': 1, '012': 1 }, mins: {} },
-  { id: 'gold', interest: { '003': 2, '005': 1, '006': 1 }, mins: {} },
-  { id: 'experience', interest: { '004': 2, '005': 1, '006': 1 }, mins: {} },
-  { id: 'essence', interest: { '016': 2 }, mins: {} },
-  { id: 'strongbox', interest: { '015': 2, '007': 1 }, mins: {} },
+  { id: 'currency', interest: { 'p-rarity': 2, 'p-quantity': 2, 'p-pack': 2, 'p-monsterRarity': 1 }, mins: {} },
+  { id: 'sustain', interest: { 'p-waystones': 2, 'p-pack': 1 }, mins: {} },
+  { id: 'rares', interest: { 'p-monsterRarity': 2, '013': 2, 'p-pack': 1 }, mins: {} },
   { id: 'custom', interest: {}, mins: {} },
 ];

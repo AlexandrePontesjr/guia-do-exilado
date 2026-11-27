@@ -6,11 +6,11 @@
  */
 export const MAP_MOD_LABELS: Record<string, string> = {
   '000': 'mods desconhecidos',
-  '001': 'quantidade de itens',
-  '002': 'raridade de itens',
+  '001': 'quantidade de itens (mod antigo)',
+  '002': 'raridade de itens (mod antigo)',
   '003': 'ouro',
   '004': 'experiência',
-  '005': 'tamanho dos packs',
+  '005': 'tamanho dos packs (mod antigo)',
   '006': 'packs extras',
   '007': 'baús extras',
   '008': 'monstros mágicos',
@@ -66,7 +66,12 @@ export const MAP_MOD_LABELS: Record<string, string> = {
   '059': 'menos efeito de maldições',
   '060': 'roubo de cargas',
   '201': 'delírio',
-  '202': 'waystones',
+  '202': 'waystones (mod antigo)',
+  'p-rarity': 'raridade de itens',
+  'p-quantity': 'quantidade de itens',
+  'p-pack': 'tamanho dos packs',
+  'p-monsterRarity': 'monstros raros',
+  'p-waystones': 'chance de waystones',
   '203': 'tablets',
   '204': 'fragmentos de simulacro',
   '205': 'chance de mod extra em raros',
@@ -97,5 +102,26 @@ export const MAP_MOD_DEFAULT_RANKS: Record<string, number> = {
   '059': 1,
 };
 
-export const MAP_MOD_TYPES = ['player', 'monsters', 'bosses', 'area'] as const;
+export const MAP_MOD_TYPES = ['props', 'player', 'monsters', 'bosses', 'area'] as const;
+
+/**
+ * Mods que rolam nos waystones da versão atual (poe2db, Waystones). Os demais vêm de versões
+ * antigas (via Exile-UI) e ficam escondidos por padrão na página Mapas.
+ * Cada mod atual traz linhas extras ("#% more Waystones found", "#% more Rarity...") que somam
+ * nas propriedades do waystone (Item Rarity, Monster Pack Size...).
+ */
+export const CURRENT_WAYSTONE_MODS = new Set([
+  '013', '026', '027', '028', '029', '030', '031', '032', '033', '034', '035', '036', '037', '038', '039',
+  '040', '041', '042', '043', '044', '045', '046', '047', '048', '049', '050', '051', '052', '053', '054',
+  '055', '056', '057', '058', '059',
+]);
+
+/** Propriedades do waystone tratadas como itens de interesse (estrela + valor mínimo). */
+export const MAP_PROP_MODS: { id: string; key: string }[] = [
+  { id: 'p-rarity', key: 'rarity' },
+  { id: 'p-quantity', key: 'quantity' },
+  { id: 'p-pack', key: 'pack' },
+  { id: 'p-monsterRarity', key: 'monsterRarity' },
+  { id: 'p-waystones', key: 'waystones' },
+];
 export type MapModType = (typeof MAP_MOD_TYPES)[number];

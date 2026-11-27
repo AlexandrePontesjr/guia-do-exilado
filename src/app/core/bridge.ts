@@ -40,6 +40,11 @@ export interface ExiladoBridge {
     openExports(): Promise<string>;
     openExternal(url: string): Promise<boolean>;
   };
+  channel: {
+    get(): Promise<ChannelStatus | null>;
+    refresh(): Promise<ChannelStatus | null>;
+    onStatus(cb: (s: ChannelStatus) => void): Unsub;
+  };
   update: {
     get(): Promise<UpdateStatus | null>;
     check(): Promise<UpdateStatus>;
@@ -108,6 +113,7 @@ function browserFallback(): ExiladoBridge {
       openExports: async () => '',
       openExternal: async (url) => (window.open(url, '_blank'), true),
     },
+    channel: { get: async () => null, refresh: async () => null, onStatus: noop },
     update: { get: async () => null, check: async () => ({ state: 'none', current: '0.0.0', kind: 'dev' }), install: async () => {}, onStatus: noop },
     macros: { onShow: noop, run: () => {}, close: () => {}, size: () => {} },
     item: { onShow: noop, size: () => {}, hide: () => {}, interactive: () => {} },
@@ -133,3 +139,11 @@ declare global {
 }
 
 export const bridge: ExiladoBridge = window.exilado ?? browserFallback();
+
+/** Status da live do autor (vem do arquivo público de status no GitHub). */
+export interface ChannelStatus {
+  live: boolean;
+  title: string;
+  game: string;
+  viewers: number;
+}

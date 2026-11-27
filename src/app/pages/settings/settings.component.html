@@ -119,6 +119,9 @@
       <label class="switch"><input type="checkbox" [checked]="c().window.escMenu" (change)="bool('window', 'escMenu', $event)" /> {{ 'settings.escMenu' | t }}</label>
       <label class="switch"><input type="checkbox" [checked]="c().window.startMinimized" (change)="bool('window', 'startMinimized', $event)" /> {{ 'settings.startMinimized' | t }}</label>
 
+      <label class="switch"><input type="checkbox" [checked]="c().ui.channelLink !== false" (change)="channelLink($event)" /> {{ 'settings.channelLink' | t }}</label>
+      <p class="hint">{{ 'settings.channelLinkHint' | t }}</p>
+
       <h3 class="mt">{{ 'settings.itemInfo' | t }}</h3>
       <label class="switch"><input type="checkbox" [checked]="c().itemInfo.enabled" (change)="bool('itemInfo', 'enabled', $event)" /> {{ 'settings.itemInfoEnabled' | t }}</label>
       <p class="hint">{{ 'settings.itemInfoHint' | t }}</p>

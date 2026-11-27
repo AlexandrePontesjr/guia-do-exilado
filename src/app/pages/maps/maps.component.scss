@@ -552,3 +552,23 @@ h1 {
   overflow-y: auto;
   padding-right: 6px;
 }
+
+/* Propriedade do waystone: mínimo no lugar das notas de perigo */
+.pmin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  input {
+    width: 76px;
+    text-align: right;
+  }
+}
+.row.rank-0:has(.pmin)::before {
+  background: #f1c453;
+}
+.tw {
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+}

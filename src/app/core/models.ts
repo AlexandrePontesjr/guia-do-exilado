@@ -108,7 +108,7 @@ export interface AppConfig {
   hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string };
   macros: { items: ChatMacro[] };
   updates: { autoCheck: boolean };
-  ui: { lang: UiLang; gameNames: GameNamesMode };
+  ui: { lang: UiLang; gameNames: GameNamesMode; /** Selo do canal (Twitch/YouTube) no rodapé. */ channelLink?: boolean };
   window: { escMenu: boolean; startMinimized: boolean };
   itemInfo: { enabled: boolean; omnikey: boolean };
   mapInfo: {

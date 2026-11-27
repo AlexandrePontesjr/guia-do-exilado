@@ -5,6 +5,10 @@ export interface MapModDef {
   id: string;
   type: MapModType;
   patterns: string[][];
+  /** Propriedade do waystone (rarity, pack...) em vez de modificador. */
+  prop?: string;
+  /** Mod que não rola mais nos waystones atuais. */
+  legacy?: boolean;
 }
 
 export interface MapModHit {
