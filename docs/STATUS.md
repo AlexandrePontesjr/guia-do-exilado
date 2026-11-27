@@ -17,7 +17,7 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 | Item info (item-checker) | `item-checker.ahk` | 🟡 Parcial: tiers, faixas, rolagem, prefixos/sufixos, links | `item-parser.ts`, janela `#/item` |
 | Omnikey | `omni-key.ahk` | 🟡 Parcial: só item info | `electron/main.cjs` (omnikey) |
 | Map-info | `map-info.ahk`, `map-info 2.txt` | ✅ Migrado: waystones, notas 0–4 por modificador, resumo do mapa | `map-parser.ts`, `map-info.service.ts`, página **Mapas** |
-| Chat macros | `macros.ahk` | ⏳ Próximo | — |
+| Chat macros | `macros.ahk` | ✅ Migrado: tecla do hideout + menu de até 9 comandos (mouse ou 1–9) | `electron/main.cjs` (chat macros), página **Macros** |
 | Minor QoL tools | `qol tools.ahk` | ⏳ Próximo | — |
 | Act-decoder (layouts de zona) | `act-decoder.ahk` | ⬜ Não iniciado | — |
 | Cheat sheets | `cheat sheets.ahk` | ⬜ Não iniciado (usa leitura de tela no original) | — |
@@ -35,14 +35,17 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 - **Guia**:
   - Avança ao entrar na área de destino.
   - Sincroniza pelo ato ao abrir o app ou trocar de personagem.
-  - Opcionais e league start configuráveis.
+  - Opcionais aparecem embaixo do passo principal (na Campanha e no HUD), sem virar passo à parte; league start configurável.
 - **Item info**:
   - Ctrl+Alt+C ou omnikey (CapsLock) mostra o painel ao lado do cursor.
   - Links para poe2wiki, poe2db e Craft of Exile.
 - **Map-info**:
   - Ao copiar um waystone, o painel mostra o resumo (revives, pack size, raridade, waystones) e os modificadores por grupo, coloridos pela nota.
   - Clicar num modificador muda a nota; a página **Mapas** ajusta todas.
+- **Chat macros**: tecla do hideout (`/hideout`) e menu ao lado do cursor com até 9 comandos editáveis na página **Macros**; teclas sem padrão, definidas pelo jogador.
 - **Atalhos**: omnikey, etapa anterior/próxima, pausar cronômetro, mostrar/ocultar HUD (só ativos com o jogo em foco).
+- **Atualizador**: confere a última Release do GitHub ao abrir e a cada 6 h; a versão instalada se atualiza e reabre, a portátil baixa o novo EXE na mesma pasta e o abre. Confere tamanho e SHA-256.
+- **Idioma**: app em português ou inglês; nomes do jogo (áreas, classes, bases, únicos) em inglês, português ou os dois, com tradução do poe2db.
 - **Diagnóstico**: `%APPDATA%\guia-do-exilado\debug.log`.
 
 ## Limitações conhecidas
@@ -52,12 +55,13 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 - Item info ainda não mostra nível de item necessário por tier nem preço.
 - Map-info: notas padrão são um ponto de partida; modificadores novos do jogo aparecem como "não reconhecidos" até o `map-mods.json` ser atualizado.
 - O texto do item é lido no formato em inglês (cliente do jogo em inglês).
+- Tradução PT dos **textos dos modificadores** ainda não existe: o poe2db carrega esses textos por JavaScript; precisa de outra fonte de dados. Nomes de áreas, classes, bases e únicos já são bilíngues.
+- O guia da campanha só existe em português; no modo English a interface muda, os passos não.
 - O EXE não é assinado (aviso do SmartScreen na primeira execução).
 
 ## Próximos passos (ordem combinada)
 
-1. **Chat macros**: comandos rápidos (`/hideout`, `/kingsmarch`, etc.), sempre colados pelo jogador ou enviados com uma tecla = uma mensagem.
-2. **Minor QoL tools**: avaliar item por item do `qol tools.ahk` (alarme/timer, notas, etc.).
+1. **Minor QoL tools**: avaliar item por item do `qol tools.ahk` (alarme/timer, notas, etc.).
 
 ## Histórico de entregas
 
@@ -66,4 +70,10 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
   - Regex (gemas + strings salvas).
   - Item info com omnikey e links.
   - Map-info (waystones) com notas por modificador.
+- **Em desenvolvimento (ainda não publicado)**:
+  - Chat macros.
+  - Atualizador automático (quem está na 0.1.0 precisa baixar a 0.2.0 manualmente uma vez).
+  - Opcionais do guia embaixo do passo principal, em vez de passos extras.
+  - Item info compacto no visual do app; mods craftados, profanados e fraturados reconhecidos.
+  - Idioma do app (pt-BR/English) e nomes do jogo em inglês + português (poe2db).
   - Instalador e versão portátil.

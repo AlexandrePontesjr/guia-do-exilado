@@ -182,3 +182,49 @@ nav {
   overflow: auto;
   padding-top: 34px;
 }
+
+/* Aviso de atualização */
+.update {
+  margin: 14px 18px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--copper);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(74, 44, 24, 0.55), rgba(34, 21, 13, 0.6));
+  box-shadow: 0 0 18px rgba(227, 120, 50, 0.15);
+  .up-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #f6e2cc;
+    font-weight: 600;
+    app-icon {
+      color: var(--copper-2);
+    }
+  }
+  .up-sub {
+    margin-top: 6px;
+    font-size: 0.9rem;
+    color: var(--text-2);
+    &.err {
+      color: var(--danger);
+    }
+  }
+  .up-bar {
+    margin-top: 8px;
+    height: 6px;
+    border-radius: 3px;
+    background: #2a231c;
+    overflow: hidden;
+    span {
+      display: block;
+      height: 100%;
+      background: linear-gradient(90deg, var(--copper), #ffd08a);
+    }
+  }
+  .up-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+}

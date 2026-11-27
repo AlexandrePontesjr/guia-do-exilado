@@ -15,8 +15,12 @@ export interface ModPart {
   shown?: string;
 }
 
+export type ModOrigin = 'crafted' | 'desecrated' | 'fractured' | 'essence' | 'corrupted' | null;
+
 export interface ItemMod {
   kind: ModKind;
+  /** Origem especial do modificador (craftado, profanado, fraturado...). */
+  origin?: ModOrigin;
   name?: string;
   tier?: number;
   tags?: string;
@@ -47,7 +51,19 @@ export interface ParsedItem {
 }
 
 const SEP = /^-{8}$/;
-const HEADER = /^\{ ?(Prefix|Suffix|Implicit|Unique|Desecrated|Corrupted|Rune|Enchant)?\s*Modifier(?:\s+"([^"]+)")?(?:\s*\((?:Tier|Rank):\s*(\d+)\))?(?:\s*—\s*(.+?))?\s*\}$/i;
+/**
+ * Cabeçalho de modificador do Ctrl+Alt+C, em qualquer combinação:
+ * { Prefix Modifier "Nome" (Tier: 1) — Tags }, { Crafted Suffix Modifier "of X" }, { Desecrated Prefix Modifier ... },
+ * { Fractured Prefix Modifier ... }, { Implicit Modifier — Charm }, { Unique Modifier }...
+ */
+const HEADER = /^\{\s*([A-Za-z ]*?)\s*Modifier(?:\s+"([^"]+)")?(?:\s*\((?:Tier|Rank):\s*(\d+)\))?(?:\s*—\s*(.+?))?\s*\}$/i;
+
+function headerKind(words: string): { kind: ModKind; origin: ModOrigin } {
+  const w = words.toLowerCase();
+  const origin: ModOrigin = /crafted|master/.test(w) ? 'crafted' : /desecrated/.test(w) ? 'desecrated' : /fractured/.test(w) ? 'fractured' : /essence/.test(w) ? 'essence' : /corrupted/.test(w) ? 'corrupted' : null;
+  const kind: ModKind = /prefix/.test(w) ? 'prefix' : /suffix/.test(w) ? 'suffix' : /implicit/.test(w) ? 'implicit' : /unique/.test(w) ? 'unique' : /rune/.test(w) ? 'rune' : /enchant/.test(w) ? 'enchant' : origin === 'desecrated' ? 'desecrated' : 'explicit';
+  return { kind, origin };
+}
 const RANGE = /([+-]?\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)[-–](-?\d+(?:\.\d+)?)\)/g;
 
 function parseLine(line: string): { parts: ModPart[]; rolls: number[] } {
@@ -152,13 +168,23 @@ export function parseItem(raw: string): ParsedItem | null {
       for (const l of sec) {
         const h = HEADER.exec(l);
         if (h) {
-          const k = (h[1] || 'explicit').toLowerCase();
-          cur = { kind: (['prefix', 'suffix', 'implicit', 'unique', 'rune', 'enchant', 'desecrated'].includes(k) ? k : 'explicit') as ModKind, name: h[2], tier: h[3] ? Number(h[3]) : undefined, tags: h[4], lines: [] };
+          const { kind, origin } = headerKind(h[1] || '');
+          cur = { kind, origin, name: h[2], tier: h[3] ? Number(h[3]) : undefined, tags: h[4], lines: [] };
+          item.mods.push(cur);
+          continue;
+        }
+        if (l.startsWith('{') && l.endsWith('}')) {
+          // Cabeçalho num formato que ainda não conhecemos: não deixa o texto vazar para o mod anterior.
+          cur = { kind: 'explicit', lines: [] };
           item.mods.push(cur);
           continue;
         }
         if (l.startsWith('(') && l.endsWith(')')) continue; // texto explicativo do jogo
-        if (!cur) continue;
+        if (!cur) {
+          // Linha de modificador antes de qualquer cabeçalho: não descarta.
+          cur = { kind: 'explicit', lines: [] };
+          item.mods.push(cur);
+        }
         const { text: t } = cleanSuffix(l.replace(/\s+—\s+Unscalable Value$/, ''));
         const { parts, rolls } = parseLine(t);
         cur.lines.push(parts);

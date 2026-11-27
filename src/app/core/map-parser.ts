@@ -60,7 +60,13 @@ function lineMatches(norm: string, pattern: string): boolean {
  * Lê um waystone já interpretado pelo item-parser e reconhece os modificadores de mapa.
  * ranks: nota de cada ID (0–4); hidden: IDs que o jogador escolheu esconder.
  */
-export function parseMap(item: ParsedItem, defs: MapModDef[], ranks: (id: string) => number, hidden: (id: string) => boolean): MapInfo {
+export function parseMap(
+  item: ParsedItem,
+  defs: MapModDef[],
+  ranks: (id: string) => number,
+  hidden: (id: string) => boolean,
+  label: (id: string) => string = (id) => MAP_MOD_LABELS[id] ?? id,
+): MapInfo {
   const tierProp = item.properties.find((p) => p.label === 'Waystone Tier');
   const tierMatch = /Tier (\d+)/.exec(item.base || item.name);
   const info: MapInfo = {
@@ -90,7 +96,7 @@ export function parseMap(item: ParsedItem, defs: MapModDef[], ranks: (id: string
           found.set(def.id, {
             id: def.id,
             type: def.type,
-            label: MAP_MOD_LABELS[def.id] ?? lines.join(' / '),
+            label: label(def.id),
             value: prev?.value && value ? prev.value + ' + ' + value : value || prev?.value || '',
             rank: ranks(def.id),
           });

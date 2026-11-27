@@ -7,9 +7,10 @@ import { GuideEngine } from './core/guide-engine.service';
 import { LogWatcherService } from './core/log-watcher.service';
 import { StateService } from './core/state.service';
 import { TimerService } from './core/timer.service';
+import { UpdateService } from './core/update.service';
 
 /** Janelas de overlay (HUD e item info) só exibem dados; o estado mora na janela principal. */
-export const isHudWindow = () => /^#\/(hud|item)/.test(location.hash);
+export const isHudWindow = () => /^#\/(hud|item|macros)/.test(location.hash);
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -22,12 +23,14 @@ export const appConfig: ApplicationConfig = {
       const guide = inject(GuideEngine);
       const timer = inject(TimerService);
       const log = inject(LogWatcherService);
+      const updates = inject(UpdateService);
       await Promise.all([data.load(), config.load()]);
       if (isHudWindow()) return; // o HUD só exibe o snapshot enviado pela janela principal
       await state.load();
       guide.init();
       timer.init();
       log.start();
+      updates.start();
     }),
   ],
 };

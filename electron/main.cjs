@@ -16,12 +16,13 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { LogWatcher } = require('./log-watcher.cjs');
 const { findClientLogs } = require('./poe-paths.cjs');
-const { foregroundInfo, sendAdvancedCopy, clipboardSequence } = require('./win32.cjs');
+const { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste } = require('./win32.cjs');
 const { JsonStore } = require('./store.cjs');
+const { Updater } = require('./updater.cjs');
 
 const DEV_URL = process.env.ELECTRON_DEV_URL || '';
-const HUD_SIZE = { width: 500, height: 134 };
-const ITEM_WIDTH = 640;
+const HUD_SIZE = { width: 500, height: 176 };
+const ITEM_WIDTH = 520;
 
 // Desenvolvimento/testes: pasta de dados separada (não mexe nas configurações reais).
 if (process.env.GDE_USER_DATA) app.setPath('userData', process.env.GDE_USER_DATA);
@@ -34,6 +35,14 @@ if (!app.requestSingleInstanceLock()) {
 let mainWin = null;
 let hudWin = null;
 let itemWin = null;
+let macroWin = null;
+let updater = null;
+let updateTimer = null;
+const macroState = { visible: false, shownAt: 0, height: 300 };
+// Enquanto um chat macro usa a área de transferência, o item info ignora as mudanças.
+let suppressClipUntil = 0;
+const MACRO_WIDTH = 380;
+const MACRO_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Escape'];
 let configStore;
 let stateStore;
 let config = {};
@@ -117,6 +126,7 @@ function startWatcher() {
 function pollEnv() {
   const fg = foregroundInfo();
   lastFg = fg;
+  if (macroState.visible && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || Date.now() - macroState.shownAt > 15000)) closeMacroMenu();
   const wantHotkeys = !fg.available || fg.poeFocused;
   if (wantHotkeys !== hotkeysActive) {
     hotkeysActive = wantHotkeys;
@@ -193,12 +203,17 @@ function defaultHudPosition() {
 function saveHudPosition() {
   if (!hudWin) return;
   const [x, y] = hudWin.getPosition();
-  config.hud = { ...(config.hud || {}), pos: { x, y } };
+  config.hud = { ...(config.hud || {}), pos: { x, y }, posH: HUD_SIZE.height };
   configStore.write(config);
 }
 
 function createHudWindow() {
-  const pos = config?.hud?.pos || defaultHudPosition();
+  let pos = config?.hud?.pos || defaultHudPosition();
+  // Se a altura do HUD mudou desde que a posição foi salva, mantém a parte de baixo no mesmo lugar.
+  if (config?.hud?.pos) {
+    const savedH = config.hud.posH || 134;
+    if (savedH !== HUD_SIZE.height) pos = { x: pos.x, y: pos.y - (HUD_SIZE.height - savedH) };
+  }
   hudWin = new BrowserWindow({
     ...HUD_SIZE,
     x: pos.x,
@@ -324,6 +339,10 @@ async function clipboardTickInner() {
   const seq = clipboardSequence();
   let changed = false;
   let text = null;
+  if (Date.now() < suppressClipUntil) {
+    lastSeq = seq;
+    return;
+  }
   if (seq !== null) {
     if (seq !== lastSeq) {
       lastSeq = seq;
@@ -377,13 +396,114 @@ function startClipboardWatch() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Chat macros                                                         */
+/* ------------------------------------------------------------------ */
+
+function macroItems() {
+  return Array.isArray(config?.macros?.items) ? config.macros.items.filter((m) => m && m.command).slice(0, 9) : [];
+}
+
+function createMacroWindow() {
+  macroWin = new BrowserWindow({
+    width: MACRO_WIDTH,
+    height: macroState.height,
+    show: false,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    focusable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    alwaysOnTop: true,
+    fullscreenable: false,
+    backgroundColor: '#00000000',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  macroWin.setAlwaysOnTop(true, 'screen-saver');
+  macroWin.loadURL(rendererUrl('macros'));
+  macroWin.on('closed', () => (macroWin = null));
+}
+
+function placeMacroWindow() {
+  const c = screen.getCursorScreenPoint();
+  const { bounds } = screen.getDisplayNearestPoint(c);
+  const h = Math.min(macroState.height, bounds.height - 20);
+  const x = Math.max(bounds.x + 10, Math.min(c.x - Math.round(MACRO_WIDTH / 2), bounds.x + bounds.width - MACRO_WIDTH - 10));
+  const y = Math.max(bounds.y + 10, Math.min(c.y - Math.round(h / 2), bounds.y + bounds.height - h - 10));
+  macroWin.setBounds({ x, y, width: MACRO_WIDTH, height: h });
+}
+
+function openMacroMenu() {
+  if (!macroWin || !foregroundInfo().poeFocused) return;
+  const items = macroItems();
+  if (!items.length) return;
+  send(macroWin, 'macros:show', items);
+  placeMacroWindow();
+  macroWin.showInactive();
+  macroState.visible = true;
+  macroState.shownAt = Date.now();
+  // Enquanto o menu está aberto, 1–9 escolhem e Esc fecha.
+  MACRO_KEYS.forEach((k, i) => {
+    try {
+      globalShortcut.register(k, () => (k === 'Escape' ? closeMacroMenu() : void runMacro(i)));
+    } catch {
+      /* tecla ocupada */
+    }
+  });
+}
+
+function closeMacroMenu() {
+  if (!macroState.visible) return;
+  macroState.visible = false;
+  for (const k of MACRO_KEYS) {
+    try {
+      globalShortcut.unregister(k);
+    } catch {
+      /* ignora */
+    }
+  }
+  macroWin?.hide();
+}
+
+/** Uma escolha do jogador = uma mensagem no chat (Enter, Ctrl+V, Enter). */
+async function sendChatCommand(command) {
+  const text = String(command || '').slice(0, 256);
+  if (!text || !foregroundInfo().poeFocused) return;
+  suppressClipUntil = Date.now() + 2000;
+  const previous = await readClipboardText();
+  await clipboard.writeText(text);
+  sendChatPaste();
+  dlog('chat macro', { command: text.split(' ')[0] });
+  // Devolve o que estava na área de transferência.
+  setTimeout(() => void clipboard.writeText(previous), 500);
+}
+
+async function runMacro(index) {
+  const item = macroItems()[index];
+  closeMacroMenu();
+  if (item) await sendChatCommand(item.command);
+}
+
+/* ------------------------------------------------------------------ */
 /* Atalhos (registrados só com o PoE2 em primeiro plano)              */
 /* ------------------------------------------------------------------ */
 
 function registerHotkeys() {
+  closeMacroMenu();
   globalShortcut.unregisterAll();
   if (!hotkeysActive) return;
   const hk = config?.hotkeys || {};
+  // Chat macros: só funcionam depois que o jogador escolhe uma tecla.
+  const bindFn = (accel, fn) => {
+    if (!accel) return;
+    try {
+      globalShortcut.register(accel, fn);
+    } catch (err) {
+      dlog('atalho falhou', { key: accel, err: err.message });
+    }
+  };
+  bindFn(hk.hideout, () => void sendChatCommand('/hideout'));
+  bindFn(hk.macroMenu, () => (macroState.visible ? closeMacroMenu() : openMacroMenu()));
   const bind = (accel, cmd) => {
     if (!accel) return;
     try {
@@ -442,7 +562,7 @@ function registerIpc() {
     applyHudLock();
     lastEnvKey = '';
     pollEnv();
-    for (const w of [mainWin, hudWin, itemWin]) if (w && !w.isDestroyed() && w.webContents !== e.sender) send(w, 'config:changed', config);
+    for (const w of [mainWin, hudWin, itemWin, macroWin]) if (w && !w.isDestroyed() && w.webContents !== e.sender) send(w, 'config:changed', config);
     return true;
   });
 
@@ -494,6 +614,15 @@ function registerIpc() {
     if (itemState.visible) placeItemWindow();
   });
   ipcMain.on('item:hide', () => hideItem());
+  ipcMain.handle('update:get', () => updater?.status ?? null);
+  ipcMain.handle('update:check', () => updater?.check());
+  ipcMain.handle('update:install', () => updater?.install());
+  ipcMain.on('macros:run', (_e, index) => void runMacro(Number(index)));
+  ipcMain.on('macros:close', () => closeMacroMenu());
+  ipcMain.on('macros:size', (_e, height) => {
+    macroState.height = Math.max(60, Math.min(700, Math.round(Number(height) || 300)));
+    if (macroState.visible) placeMacroWindow();
+  });
   ipcMain.on('item:interactive', (_e, on) => {
     if (itemWin) itemWin.setIgnoreMouseEvents(!on, { forward: true });
   });
@@ -579,7 +708,16 @@ app.whenReady().then(() => {
   createMainWindow();
   createHudWindow();
   createItemWindow();
+  createMacroWindow();
   registerHotkeys();
+
+  // Atualizador: confere a última Release do GitHub ao abrir e a cada 6 horas.
+  updater = new Updater((st) => send(mainWin, 'update:status', st), dlog);
+  const autoCheck = () => {
+    if (config?.updates?.autoCheck !== false) void updater.check();
+  };
+  setTimeout(autoCheck, 8000);
+  updateTimer = setInterval(autoCheck, 6 * 60 * 60 * 1000);
   startClipboardWatch();
 
   // A leitura do log começa quando a interface chama `log:restart` (pronta para receber eventos).
@@ -595,7 +733,14 @@ app.whenReady().then(() => {
         showItem(fs.readFileSync(process.env.GDE_SNAPSHOT_ITEM, 'utf8'));
         await new Promise((r) => setTimeout(r, 2500));
       }
-      for (const [name, win] of [['main', mainWin], ['hud', hudWin], ['item', itemWin]]) {
+      if (process.env.GDE_SNAPSHOT_MACROS) {
+        macroState.visible = true;
+        send(macroWin, 'macros:show', macroItems());
+        placeMacroWindow();
+        macroWin.showInactive();
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      for (const [name, win] of [['main', mainWin], ['hud', hudWin], ['item', itemWin], ['macros', macroWin]]) {
         if (!win) continue;
         try {
           const img = await win.webContents.capturePage();
@@ -620,6 +765,7 @@ app.on('will-quit', () => {
   if (envTimer) clearInterval(envTimer);
   if (autoDetectTimer) clearInterval(autoDetectTimer);
   if (clipTimer) clearInterval(clipTimer);
+  if (updateTimer) clearInterval(updateTimer);
   watcher?.stop();
 });
 

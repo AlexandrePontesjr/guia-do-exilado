@@ -67,6 +67,14 @@
             </div>
           </div>
 
+          @if (cfg.config().guide.showOptionals && s.optionals?.length) {
+            <ul class="optionals">
+              @for (o of s.optionals; track $index) {
+                <li><span class="opt-tag">{{ 'campaign.optional' | t }}</span> {{ o }}</li>
+              }
+            </ul>
+          }
+
           @if (s.notes?.length) {
             <ul class="notes">
               @for (n of s.notes; track $index) {

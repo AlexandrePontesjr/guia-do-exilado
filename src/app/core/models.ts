@@ -24,6 +24,8 @@ export interface GuideStep {
   title: string;
   target?: string;
   notes?: string[];
+  /** Conteúdo opcional mostrado embaixo do objetivo principal (não é um passo à parte). */
+  optionals?: string[];
   tags?: StepTag[];
 }
 
@@ -49,6 +51,15 @@ export interface SavedString {
   name: string;
   category: string;
   variants: string[];
+}
+
+export type UiLang = 'pt-BR' | 'en';
+export type GameNamesMode = 'both' | 'en' | 'pt';
+
+export interface ChatMacro {
+  id: string;
+  label: string;
+  command: string;
 }
 
 export interface GemList {
@@ -78,7 +89,10 @@ export interface AppConfig {
     hideOutsideCampaign: boolean;
     position?: { x: number; y: number };
   };
-  hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string };
+  hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string };
+  macros: { items: ChatMacro[] };
+  updates: { autoCheck: boolean };
+  ui: { lang: UiLang; gameNames: GameNamesMode };
   itemInfo: { enabled: boolean; omnikey: boolean };
   mapInfo: { enabled: boolean; ranks: Record<string, number>; hidden: Record<string, boolean> };
   regex: { gemLists: GemList[]; saved: SavedString[]; exactGemNames: boolean; seeded: boolean };
@@ -128,6 +142,7 @@ export interface HudSnapshot {
   stepTitle: string;
   stepKind: StepKind;
   stepNotes: string[];
+  optionals: string[];
   destination: string;
   progress: string;
   hasPrev: boolean;

@@ -1,0 +1,38 @@
+<div class="page">
+  <h2>{{ 'macros.title' | t }}</h2>
+  <p class="sub">{{ 'macros.subtitle' | t }}</p>
+  <p class="keys" [class.warn]="!keys().any">
+    @if (keys().any) {
+      {{ 'macros.keys' | t: { h: keys().h, m: keys().m } }}
+    } @else {
+      {{ 'macros.noKeys' | t }}
+    }
+  </p>
+
+  <section class="card list">
+    @for (m of items(); track m.id; let i = $index) {
+      <div class="row">
+        <span class="num">{{ i + 1 }}</span>
+        <label class="f">
+          <span>{{ 'macros.label' | t }}</span>
+          <input [value]="m.label" (change)="edit(i, 'label', $any($event.target).value)" />
+        </label>
+        <label class="f cmd">
+          <span>{{ 'macros.command' | t }}</span>
+          <input [value]="m.command" (change)="edit(i, 'command', $any($event.target).value)" spellcheck="false" />
+        </label>
+        <div class="actions">
+          <button class="btn small ghost" (click)="move(i, -1)" [disabled]="i === 0" [title]="'macros.up' | t">▲</button>
+          <button class="btn small ghost" (click)="move(i, 1)" [disabled]="i === items().length - 1" [title]="'macros.down' | t">▼</button>
+          <button class="btn small ghost danger" (click)="remove(i)" [title]="'macros.remove' | t"><app-icon name="trash" [size]="15" /></button>
+        </div>
+      </div>
+    }
+    <div class="foot">
+      <button class="btn small primary" (click)="add()" [disabled]="items().length >= max"><app-icon name="plus" [size]="15" /> {{ 'macros.add' | t }}</button>
+      <span class="muted">{{ 'macros.max' | t }}</span>
+    </div>
+  </section>
+
+  <p class="safety"><app-icon name="shield" [size]="16" /> {{ 'macros.safety' | t }}</p>
+</div>

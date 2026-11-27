@@ -1,5 +1,8 @@
+/* O painel fica colado embaixo da janela: com mais linhas, ele cresce para cima. */
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   height: 100vh;
   padding: 3px;
   user-select: none;
@@ -136,6 +139,13 @@
   }
   .dest-name {
     color: #ffc57e;
+  }
+  &.opt {
+    font-size: 13.5px;
+    color: #cbb8f5;
+    .opt-ic {
+      color: #a98be8;
+    }
   }
 }
 

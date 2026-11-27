@@ -29,6 +29,12 @@
           @let tp = titleParts(s.stepTitle);
           <span>{{ tp.pre }}<em>{{ tp.hl }}</em>{{ tp.post }}</span>
         </div>
+        @for (o of s.optionals.slice(0, 2); track $index) {
+          <div class="line opt">
+            <app-icon name="plus" [size]="15" [stroke]="2.2" class="opt-ic" />
+            <span>{{ o }}</span>
+          </div>
+        }
         @if (s.destination) {
           <div class="line dest">
             <app-icon name="pin" [size]="17" [stroke]="2" class="pin" />

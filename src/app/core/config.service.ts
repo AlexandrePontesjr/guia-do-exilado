@@ -18,8 +18,20 @@ export const DEFAULT_CONFIG: AppConfig = {
   guide: { leagueStart: true, showOptionals: true, autoAdvance: true },
   timer: { enabled: true, autoStart: true, pauseOnFocusLoss: true, pauseAfk: true, afkSeconds: 10, pauseInHideout: true },
   hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true },
-  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock' },
+  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: '', macroMenu: '' },
+  macros: {
+    items: [
+      { id: 'm-hideout', label: 'Hideout', command: '/hideout' },
+      { id: 'm-exit', label: 'Sair para a seleção', command: '/exit' },
+      { id: 'm-dnd', label: 'Não perturbe', command: '/dnd' },
+      { id: 'm-afk', label: 'AFK', command: '/afk' },
+      { id: 'm-played', label: 'Tempo jogado', command: '/played' },
+      { id: 'm-deaths', label: 'Mortes', command: '/deaths' },
+    ],
+  },
   itemInfo: { enabled: true, omnikey: true },
+  updates: { autoCheck: true },
+  ui: { lang: 'pt-BR', gameNames: 'both' },
   mapInfo: { enabled: true, ranks: {}, hidden: {} },
   regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false },
 };
@@ -51,6 +63,8 @@ export class ConfigService {
       cfg = { ...cfg, regex: { ...cfg.regex, saved: [...SEED_STRINGS, ...cfg.regex.saved], seeded: true } };
       await bridge.config.set(cfg);
     }
+    // Grava os padrões novos (ex.: macros) para o processo principal também enxergá-los.
+    if (JSON.stringify(stored ?? {}) !== JSON.stringify(cfg)) await bridge.config.set(cfg);
     this.config.set(cfg);
     this.loaded.set(true);
     // Mudanças feitas pelo processo principal (ex.: atalho de mostrar/ocultar HUD).

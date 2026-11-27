@@ -4,6 +4,7 @@ import { I18n, TPipe } from '../core/i18n/i18n';
 import { ItemMod, parseItem } from '../core/item-parser';
 import { ConfigService } from '../core/config.service';
 import { MapInfoService } from '../core/map-info.service';
+import { DataService } from '../core/data.service';
 import { MAP_MOD_TYPES } from '../core/map-mods-pt';
 
 /**
@@ -26,6 +27,12 @@ export class ItemInfoComponent implements AfterViewInit, OnDestroy {
   private ro: ResizeObserver | null = null;
 
   private maps = inject(MapInfoService);
+  private data = inject(DataService);
+
+  /** Nome do jogo em inglês, português ou os dois (Configurações → Idioma). */
+  protected gameName(en: string, kind?: 'classes' | 'bases' | 'uniques' | 'areas'): string {
+    return this.data.gameName(en, kind);
+  }
   private cfg = inject(ConfigService);
 
   /** Waystone copiado → painel de map-info no lugar do item info. */
@@ -56,7 +63,7 @@ export class ItemInfoComponent implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     const panel = this.host.nativeElement as HTMLElement;
     this.ro = new ResizeObserver(() => {
-      const el = panel.querySelector('.card-item') as HTMLElement | null;
+      const el = panel.querySelector('.card') as HTMLElement | null;
       if (el) bridge.item.size(Math.ceil(el.getBoundingClientRect().height) + 8);
     });
     this.ro.observe(panel);

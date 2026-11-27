@@ -1,15 +1,20 @@
-import { Injectable, Pipe, PipeTransform, inject, signal } from '@angular/core';
+import { Injectable, Pipe, PipeTransform, computed, inject } from '@angular/core';
+import { ConfigService } from '../config.service';
+import type { UiLang } from '../models';
+import { EN } from './en';
 import { PT_BR } from './pt-BR';
 
-const DICTS: Record<string, Record<string, string>> = { 'pt-BR': PT_BR };
+const DICTS: Record<UiLang, Record<string, string>> = { 'pt-BR': PT_BR, en: EN };
 
 @Injectable({ providedIn: 'root' })
 export class I18n {
-  readonly lang = signal<'pt-BR'>('pt-BR');
+  private cfg = inject(ConfigService);
+  /** Idioma da interface (Configurações → Idioma). */
+  readonly lang = computed<UiLang>(() => this.cfg.config().ui?.lang ?? 'pt-BR');
 
   t(key: string, params?: Record<string, string | number>): string {
     const dict = DICTS[this.lang()] ?? PT_BR;
-    let text = dict[key] ?? key;
+    let text = dict[key] ?? PT_BR[key] ?? key;
     if (params) for (const [k, v] of Object.entries(params)) text = text.replaceAll(`{${k}}`, String(v));
     return text;
   }

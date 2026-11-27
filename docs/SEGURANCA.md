@@ -14,7 +14,9 @@ aberto ao lado do jogo. Toda função nova precisa seguir as regras abaixo.
 | Regex/strings | Copia o texto para a área de transferência | Quem cola no jogo (Ctrl+F, Ctrl+V) é o jogador |
 | Item info | Lê a área de transferência quando o jogador copia um item (Ctrl+Alt+C) | Só lê texto que o próprio jogador copiou |
 | Omnikey (padrão **CapsLock**; pode ser trocada ou desligada) | Uma tecla escolhida pelo jogador gera **um** Ctrl+Alt+C (`keybd_event`), só com o PoE2 em primeiro plano | Copiar o item é uma ação local do cliente, não uma ação no servidor; uma tecla = uma cópia. É o mesmo que o Exile-UI e o Awakened PoE Trade fazem. É a **única** função que simula teclas; quem prefere zero automação usa Ctrl+Alt+C à mão |
+| Chat macros (só com tecla definida pelo jogador) | Cada escolha do jogador envia **uma** mensagem: Enter, Ctrl+V, Enter (`keybd_event`) com o PoE2 em primeiro plano; a área de transferência é restaurada depois | Uma tecla = uma mensagem no chat, como no Exile-UI. Sem tecla definida, nada é enviado |
 | Atalhos (omnikey e opcionais) | `globalShortcut` (RegisterHotKey), registrados só enquanto o PoE2 está em primeiro plano | Fora do jogo as teclas voltam ao normal; os atalhos de navegação só controlam o próprio app |
+| Atualizador | Consulta `api.github.com` (só a Release pública deste repositório) e baixa o EXE de `github.com`, conferindo tamanho e SHA-256 | Não envia dados do jogador; só o pedido público da Release. Pode ser desligado em Configurações |
 | Localizar o Client.txt | Procura nas pastas padrão da Steam, GGG e Epic | Não consulta o processo do jogo para achar o caminho |
 
 ## O que o app NUNCA faz
@@ -22,7 +24,8 @@ aberto ao lado do jogo. Toda função nova precisa seguir as regras abaixo.
 - Ler ou escrever a memória do jogo.
 - Injetar DLL, código ou *hooks* no processo do jogo.
 - Capturar a tela, fazer OCR ou ler pixels (nada de barra de EXP).
-- Enviar teclas, cliques ou macros ao jogo — exceto a omnikey opcional descrita acima (um Ctrl+Alt+C por tecla apertada).
+- Enviar teclas, cliques ou macros ao jogo — exceto a omnikey (um Ctrl+Alt+C por tecla apertada) e os chat macros (uma mensagem por escolha), descritos acima.
+- Enviar mais de uma ação por tecla apertada, ou qualquer ação sem o jogador apertar uma tecla.
 - Abrir *handle* do processo do jogo (`OpenProcess`).
 - Automatizar qualquer ação do jogo (a regra da GGG é: uma ação no servidor por tecla apertada pelo jogador).
 - Interceptar tráfego de rede do jogo.

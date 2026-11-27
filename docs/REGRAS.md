@@ -13,6 +13,11 @@ Valem para qualquer pessoa (ou IA) que contribua com o Guia do Exilado.
 - Logs de diagnóstico não guardam títulos de janelas nem conteúdo da área de transferência
   além da primeira linha de um item do jogo.
 
+## 1.1 Git e releases
+
+- Commit e push **só quando o autor autorizar**: o trabalho fica local e sobe em lotes, sem encher o histórico.
+- Todo push vem com um **Release no GitHub** contendo o EXE pronto (portátil + instalador), para quem só quer baixar e usar.
+
 ## 2. Anti-cheat e política da GGG
 
 Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:

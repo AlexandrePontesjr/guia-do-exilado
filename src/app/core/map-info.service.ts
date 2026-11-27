@@ -3,7 +3,8 @@ import { ConfigService } from './config.service';
 import { DataService } from './data.service';
 import type { ParsedItem } from './item-parser';
 import { MapInfo, parseMap } from './map-parser';
-import { MAP_MOD_DEFAULT_RANKS } from './map-mods-pt';
+import { MAP_MOD_DEFAULT_RANKS, MAP_MOD_LABELS } from './map-mods-pt';
+import { I18n } from './i18n/i18n';
 
 export const RANK_COUNT = 5;
 
@@ -12,6 +13,16 @@ export const RANK_COUNT = 5;
 export class MapInfoService {
   private cfg = inject(ConfigService);
   private data = inject(DataService);
+  private i18n = inject(I18n);
+
+  /** Rótulo do modificador: pt-BR curto, ou o texto do jogo em inglês quando o app está em inglês. */
+  label(id: string): string {
+    if (this.i18n.lang() === 'en') {
+      const def = this.data.mapMods().find((m) => m.id === id);
+      return def?.patterns[0]?.join(' / ') ?? (id === '000' ? 'unknown mods' : id);
+    }
+    return MAP_MOD_LABELS[id] ?? id;
+  }
 
   rank(id: string): number {
     const custom = this.cfg.config().mapInfo.ranks[id];
@@ -48,6 +59,7 @@ export class MapInfoService {
       this.data.mapMods(),
       (id) => this.rank(id),
       (id) => this.isHidden(id),
+      (id) => this.label(id),
     );
   }
 }

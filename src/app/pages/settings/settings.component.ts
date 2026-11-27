@@ -4,6 +4,7 @@ import { bridge } from '../../core/bridge';
 import { ConfigService } from '../../core/config.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
 import { LogWatcherService } from '../../core/log-watcher.service';
+import { UpdateService } from '../../core/update.service';
 import type { AppConfig } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
 
@@ -20,10 +21,12 @@ export class SettingsComponent {
   protected cfg = inject(ConfigService);
   protected log = inject(LogWatcherService);
   protected i18n = inject(I18n);
+  protected updates = inject(UpdateService);
 
   protected readonly candidates = signal<{ file: string; mtime: number }[]>([]);
-  protected readonly hotkeyNames: HotkeyName[] = ['omnikey', 'prev', 'next', 'pause', 'toggleHud'];
+  protected readonly hotkeyNames: HotkeyName[] = ['omnikey', 'hideout', 'macroMenu', 'prev', 'next', 'pause', 'toggleHud'];
   protected readonly isElectron = bridge.isElectron;
+  protected readonly gameNameModes = ['both', 'en', 'pt'] as const;
 
   constructor() {
     void bridge.log.candidates().then((c) => this.candidates.set(c));
@@ -51,7 +54,7 @@ export class SettingsComponent {
     this.cfg.patch('log', { character: name.trim() });
   }
 
-  protected bool(section: 'guide' | 'timer' | 'hud' | 'itemInfo', key: string, ev: Event): void {
+  protected bool(section: 'guide' | 'timer' | 'hud' | 'itemInfo' | 'updates', key: string, ev: Event): void {
     const v = (ev.target as HTMLInputElement).checked;
     this.cfg.patch(section, { [key]: v } as never);
   }

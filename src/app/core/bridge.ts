@@ -2,6 +2,18 @@ import type { AppConfig, EnvInfo, HudSnapshot, LogEvent, PersistedState } from '
 
 type Unsub = () => void;
 
+export interface UpdateStatus {
+  state: 'idle' | 'checking' | 'available' | 'none' | 'downloading' | 'installing' | 'error';
+  current: string;
+  kind: 'installed' | 'portable' | 'dev';
+  latest?: string;
+  url?: string;
+  notes?: string;
+  progress?: number;
+  error?: string;
+  checkedAt?: number;
+}
+
 export interface HudCommand {
   type: 'prev' | 'next' | 'openRoute' | 'pause';
 }
@@ -27,6 +39,18 @@ export interface ExiladoBridge {
     saveCsv(fileName: string, content: string): Promise<string>;
     openExports(): Promise<string>;
     openExternal(url: string): Promise<boolean>;
+  };
+  update: {
+    get(): Promise<UpdateStatus | null>;
+    check(): Promise<UpdateStatus>;
+    install(): Promise<void>;
+    onStatus(cb: (s: UpdateStatus) => void): Unsub;
+  };
+  macros: {
+    onShow(cb: (items: { label: string; command: string }[]) => void): Unsub;
+    run(index: number): void;
+    close(): void;
+    size(height: number): void;
   };
   item: {
     onShow(cb: (text: string) => void): Unsub;
@@ -84,6 +108,8 @@ function browserFallback(): ExiladoBridge {
       openExports: async () => '',
       openExternal: async (url) => (window.open(url, '_blank'), true),
     },
+    update: { get: async () => null, check: async () => ({ state: 'none', current: '0.0.0', kind: 'dev' }), install: async () => {}, onStatus: noop },
+    macros: { onShow: noop, run: () => {}, close: () => {}, size: () => {} },
     item: { onShow: noop, size: () => {}, hide: () => {}, interactive: () => {} },
     hud: {
       sendState: () => {},

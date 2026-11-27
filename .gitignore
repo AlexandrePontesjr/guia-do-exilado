@@ -47,3 +47,4 @@ Thumbs.db
 /release
 /.angular
 /.claude/settings.local.json
+/scripts/.privacy-patterns.txt

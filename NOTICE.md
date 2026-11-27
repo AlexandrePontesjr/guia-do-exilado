@@ -42,6 +42,12 @@ SOFTWARE.
 - **[poedb / poe2db](https://poe2db.tw/)**: dados de áreas e níveis usados pelo Exile-UI.
 - Faixas de nível recomendadas por área: Exile-UI.
 
+## Nomes em português
+
+`public/data/names-pt.json` (classes, bases, itens únicos e áreas) foi gerado por
+`scripts/import-poe2db-names.mjs` a partir das páginas em português do
+[poe2db](https://poe2db.tw/pt/), que reproduzem os nomes do cliente oficial em pt-BR.
+
 ## Guia da campanha
 
 `public/data/guide.json` foi **escrito do zero** para este projeto. O guia padrão

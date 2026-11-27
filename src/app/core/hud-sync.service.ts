@@ -46,6 +46,7 @@ export class HudSyncService {
       stepTitle: step?.title ?? '',
       stepKind: step?.kind ?? 'quest',
       stepNotes: step?.notes ?? [],
+      optionals: cfg.guide.showOptionals ? (step?.optionals ?? []) : [],
       destination: step?.target ? this.data.areaName(step.target) : '',
       progress: this.i18n.t('campaign.step', { n: this.guide.index() + 1, total: this.guide.steps().length }),
       hasPrev: this.guide.hasPrev(),

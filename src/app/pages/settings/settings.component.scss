@@ -78,6 +78,9 @@ code {
   &.warn {
     color: var(--warn) !important;
   }
+  &.ok {
+    color: var(--ok) !important;
+  }
 }
 
 .bad {
@@ -130,4 +133,27 @@ code {
 .copyright {
   font-size: 0.85rem;
   color: var(--muted) !important;
+}
+
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+  overflow: hidden;
+  align-self: flex-start;
+  button {
+    padding: 8px 16px;
+    background: #12100e;
+    border: none;
+    cursor: pointer;
+    color: var(--text-2);
+    & + button {
+      border-left: 1px solid var(--line-2);
+    }
+    &.on {
+      background: linear-gradient(180deg, #3e2516, #24160e);
+      color: #f6e6d2;
+    }
+  }
 }

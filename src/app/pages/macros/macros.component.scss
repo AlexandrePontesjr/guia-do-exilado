@@ -1,0 +1,92 @@
+:host {
+  display: block;
+}
+
+.page {
+  padding: 22px 28px 28px;
+  max-width: 1100px;
+  h2 {
+    font-size: 1.9rem;
+    color: #f1e6d6;
+  }
+}
+
+.sub {
+  margin: 6px 0 4px;
+  color: var(--muted);
+}
+
+.keys {
+  margin: 0 0 16px;
+  color: var(--text-2);
+  &.warn {
+    color: var(--warn);
+  }
+}
+
+.list {
+  padding: 8px 18px 14px;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.num {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--copper);
+  color: #120c07;
+  font-weight: 700;
+}
+
+.f {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  color: var(--muted);
+  font-size: 0.9rem;
+  &.cmd input {
+    font-family: Consolas, 'Cascadia Mono', monospace;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 12px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.safety {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 0.95rem;
+  app-icon {
+    color: var(--copper-2);
+    margin-top: 3px;
+  }
+}

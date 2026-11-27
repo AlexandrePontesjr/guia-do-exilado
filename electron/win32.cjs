@@ -79,6 +79,29 @@ function sendAdvancedCopy() {
   return true;
 }
 
+/**
+ * CHAT MACRO (só com atalho definido pelo jogador): Enter, Ctrl+V, Enter — abre o chat, cola o
+ * comando que o app pôs na área de transferência e envia. Uma tecla do jogador = uma mensagem,
+ * como o Exile-UI faz. Só é chamada com o PoE2 em primeiro plano.
+ */
+function sendChatPaste() {
+  const a = load();
+  if (!a) return false;
+  const VK_RETURN = 0x0d;
+  const VK_CONTROL = 0x11;
+  const VK_V = 0x56;
+  const KEYUP = 0x0002;
+  a.keybd_event(VK_RETURN, 0, 0, 0);
+  a.keybd_event(VK_RETURN, 0, KEYUP, 0);
+  a.keybd_event(VK_CONTROL, 0, 0, 0);
+  a.keybd_event(VK_V, 0, 0, 0);
+  a.keybd_event(VK_V, 0, KEYUP, 0);
+  a.keybd_event(VK_CONTROL, 0, KEYUP, 0);
+  a.keybd_event(VK_RETURN, 0, 0, 0);
+  a.keybd_event(VK_RETURN, 0, KEYUP, 0);
+  return true;
+}
+
 /** Número que o Windows incrementa a cada cópia (detecta até a mesma cópia repetida). */
 function clipboardSequence() {
   const a = load();
@@ -90,4 +113,4 @@ function clipboardSequence() {
   }
 }
 
-module.exports = { foregroundInfo, sendAdvancedCopy, clipboardSequence };
+module.exports = { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste };

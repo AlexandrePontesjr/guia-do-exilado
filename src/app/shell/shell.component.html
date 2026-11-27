@@ -17,6 +17,34 @@
     }
   </nav>
 
+  @if (updates.status(); as up) {
+    @if (up.state === 'available' || up.state === 'downloading' || up.state === 'installing' || (up.state === 'error' && up.latest)) {
+      <div class="update">
+        <div class="up-title"><app-icon name="download" [size]="18" /> {{ 'update.available' | t: { v: up.latest ?? '' } }}</div>
+        @switch (up.state) {
+          @case ('downloading') {
+            <div class="up-bar"><span [style.width.%]="(up.progress ?? 0) * 100"></span></div>
+            <div class="up-sub">{{ 'update.downloading' | t: { p: ((up.progress ?? 0) * 100).toFixed(0) } }}</div>
+          }
+          @case ('installing') {
+            <div class="up-sub">{{ 'update.installing' | t }}</div>
+          }
+          @default {
+            @if (up.state === 'error') {
+              <div class="up-sub err">{{ up.error }}</div>
+            }
+            <div class="up-actions">
+              @if (up.kind !== 'dev') {
+                <button class="btn small primary" (click)="updates.install()">{{ 'update.install' | t }}</button>
+              }
+              <button class="btn small ghost" (click)="openRelease(up.url)">{{ 'update.notes' | t }}</button>
+            </div>
+          }
+        }
+      </div>
+    }
+  }
+
   <div class="status">
     <div class="status-row" [title]="log.file() || ''">
       <span class="dot" [class.on]="log.status() === 'ok'" [class.bad]="log.status() === 'not-found' || log.status() === 'error'"></span>

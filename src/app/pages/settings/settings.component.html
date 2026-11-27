@@ -2,6 +2,27 @@
   <h2>{{ 'settings.title' | t }}</h2>
 
   <div class="grid">
+    <!-- Idioma -->
+    <section class="card sec">
+      <h3>{{ 'settings.language' | t }}</h3>
+      <div class="field">
+        <span class="lbl">{{ 'settings.uiLang' | t }}</span>
+        <div class="seg">
+          <button [class.on]="c().ui.lang === 'pt-BR'" (click)="cfg.patch('ui', { lang: 'pt-BR' })">Português (Brasil)</button>
+          <button [class.on]="c().ui.lang === 'en'" (click)="cfg.patch('ui', { lang: 'en' })">English</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="lbl">{{ 'settings.gameNames' | t }}</span>
+        <div class="seg">
+          @for (m of gameNameModes; track m) {
+            <button [class.on]="c().ui.gameNames === m" (click)="cfg.patch('ui', { gameNames: m })">{{ 'settings.gameNames.' + m | t }}</button>
+          }
+        </div>
+        <p class="hint">{{ 'settings.languageHint' | t }}</p>
+      </div>
+    </section>
+
     <!-- Log -->
     <section class="card sec">
       <h3>{{ 'settings.log' | t }}</h3>
@@ -93,6 +114,28 @@
       <p class="hint">{{ 'settings.itemInfoHint' | t }}</p>
       <label class="switch"><input type="checkbox" [checked]="c().itemInfo.omnikey" (change)="bool('itemInfo', 'omnikey', $event)" /> {{ 'settings.omnikeyEnabled' | t }}</label>
       <p class="hint warn">{{ 'settings.omnikeyWarn' | t }}</p>
+    </section>
+
+    <!-- Atualizações -->
+    <section class="card sec">
+      <h3><app-icon name="download" [size]="18" /> {{ 'update.title' | t }}</h3>
+      @if (updates.status(); as up) {
+        <p>{{ 'update.current' | t }}: <strong>{{ up.current }}</strong> ({{ 'update.kind.' + up.kind | t }})</p>
+        @switch (up.state) {
+          @case ('checking') { <p class="hint">{{ 'update.checking' | t }}</p> }
+          @case ('none') { <p class="hint">{{ 'update.upToDate' | t }}</p> }
+          @case ('available') { <p class="hint ok">{{ 'update.available' | t: { v: up.latest ?? '' } }}</p> }
+          @case ('error') { <p class="hint warn">{{ 'update.error' | t: { e: up.error ?? '' } }}</p> }
+        }
+      }
+      <label class="switch"><input type="checkbox" [checked]="c().updates.autoCheck" (change)="bool('updates', 'autoCheck', $event)" /> {{ 'update.auto' | t }}</label>
+      <div class="row">
+        <button class="btn small" (click)="updates.check()"><app-icon name="reset" [size]="16" /> {{ 'update.checkNow' | t }}</button>
+        @if (updates.status()?.state === 'available' && updates.status()?.kind !== 'dev') {
+          <button class="btn small primary" (click)="updates.install()">{{ 'update.install' | t }}</button>
+        }
+      </div>
+      <p class="hint">{{ 'update.hint' | t }}</p>
     </section>
 
     <!-- Segurança e créditos -->
