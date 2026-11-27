@@ -129,7 +129,7 @@ O arquivo [`public/data/guide.json`](public/data/guide.json) tem um passo por ob
 - `tags`: `leaguestart` ou `twink`.
 - Os IDs de área estão em `public/data/areas.json`.
 
-O Ato 4 e os Interlúdios estão marcados como **rascunho** e precisam de revisão.
+O guia cobre os Atos 1–4 e os Interlúdios 1–3. Os Atos 5 e 6 do poe2db ainda não existem no jogo e ficam de fora. Correções da comunidade são bem-vindas.
 
 ### Atualizando dados de áreas e gemas
 

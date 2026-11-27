@@ -6,7 +6,7 @@
     "authors": [
       "Guia do Exilado"
     ],
-    "note": "Guia escrito do zero para este projeto. Atos 1 a 3 revisados manualmente; Ato 4 e Interlúdios são uma rota básica (rascunho) que precisa de revisão da comunidade."
+    "note": "Guia escrito do zero para este projeto. Rota conferida com as áreas e missões do poe2db; revisões da comunidade são bem-vindas."
   },
   "acts": [
     {
@@ -736,7 +736,6 @@
     },
     {
       "act": 4,
-      "draft": true,
       "steps": [
         {
           "id": "a4-01",
@@ -924,7 +923,7 @@
           "title": "Conclua Heart of the Tribe",
           "target": "p1_town",
           "notes": [
-            "Fim do Ato 4. Os Interlúdios vêm a seguir."
+            "Fim do Ato 4: o Interlúdio 1 começa em The Refuge."
           ],
           "rewards": [
             {
@@ -937,7 +936,6 @@
     },
     {
       "act": 5,
-      "draft": true,
       "steps": [
         {
           "id": "i1-01",
@@ -951,14 +949,20 @@
           "area": "p1_1",
           "kind": "travel",
           "title": "Atravesse Scorched Farmlands",
-          "target": "p1_2"
+          "target": "p1_2",
+          "notes": [
+            "Chefe da área: Isolde and Heldra."
+          ]
         },
         {
           "id": "i1-03",
           "area": "p1_2",
           "kind": "travel",
           "title": "Atravesse Stones of Serle",
-          "target": "p1_3"
+          "target": "p1_3",
+          "notes": [
+            "Chefe da área: Siora, Blade of the Mists."
+          ]
         },
         {
           "id": "i1-04",
@@ -972,14 +976,20 @@
           "area": "p1_4",
           "kind": "travel",
           "title": "Atravesse Holten até Wolvenhold",
-          "target": "p1_5"
+          "target": "p1_5",
+          "notes": [
+            "Chefe da área: Sigbert and Godwin."
+          ]
         },
         {
           "id": "i1-06",
           "area": "p1_5",
           "kind": "travel",
           "title": "Siga para Holten Estate",
-          "target": "p1_6"
+          "target": "p1_6",
+          "notes": [
+            "Chefe da área: Oswin, the Dread Warden."
+          ]
         },
         {
           "id": "i1-07",
@@ -988,6 +998,7 @@
           "title": "Conclua Holten Estate",
           "target": "p2_town",
           "notes": [
+            "Chefe da área: Thane Wulfric and Lady Elswyth.",
             "Fim do Interlúdio 1."
           ]
         }
@@ -995,7 +1006,6 @@
     },
     {
       "act": 6,
-      "draft": true,
       "steps": [
         {
           "id": "i2-01",
@@ -1009,7 +1019,10 @@
           "area": "p2_1",
           "kind": "travel",
           "title": "Atravesse Khari Crossing",
-          "target": "p2_2"
+          "target": "p2_2",
+          "notes": [
+            "Chefe da área: Akthi and Anundr."
+          ]
         },
         {
           "id": "i2-03",
@@ -1023,14 +1036,20 @@
           "area": "p2_3",
           "kind": "travel",
           "title": "Atravesse Sel Khari Sanctuary",
-          "target": "p2_5"
+          "target": "p2_5",
+          "notes": [
+            "Chefe da área: Elzarah, the Cobra Lord."
+          ]
         },
         {
           "id": "i2-05",
           "area": "p2_5",
           "kind": "travel",
           "title": "Atravesse Galai Gates até Qimah",
-          "target": "p2_6"
+          "target": "p2_6",
+          "notes": [
+            "Chefe da área: Vornas, the Fell Flame."
+          ]
         },
         {
           "id": "i2-06",
@@ -1046,6 +1065,7 @@
           "title": "Conclua Qimah Reservoir",
           "target": "p3_town",
           "notes": [
+            "Chefe da área: Azmadi, the Faridun Prince.",
             "Fim do Interlúdio 2."
           ]
         }
@@ -1053,7 +1073,6 @@
     },
     {
       "act": 7,
-      "draft": true,
       "steps": [
         {
           "id": "i3-01",
@@ -1074,21 +1093,30 @@
           "area": "p3_2",
           "kind": "travel",
           "title": "Atravesse Kriar Village",
-          "target": "p3_3"
+          "target": "p3_3",
+          "notes": [
+            "Chefe da área: Lythara, the Wayward Spear."
+          ]
         },
         {
           "id": "i3-04",
           "area": "p3_3",
           "kind": "travel",
           "title": "Atravesse Glacial Tarn até Howling Caves",
-          "target": "p3_4"
+          "target": "p3_4",
+          "notes": [
+            "Chefe da área: Rakkar, the Frozen Talon."
+          ]
         },
         {
           "id": "i3-05",
           "area": "p3_4",
           "kind": "travel",
           "title": "Siga para Kriar Peaks",
-          "target": "p3_5"
+          "target": "p3_5",
+          "notes": [
+            "Chefe da área: The Abominable Yeti."
+          ]
         },
         {
           "id": "i3-06",
@@ -1102,7 +1130,10 @@
           "area": "p3_6",
           "kind": "travel",
           "title": "Siga para Cuachic Vault",
-          "target": "p3_7"
+          "target": "p3_7",
+          "notes": [
+            "Chefe da área: Stormgore, the Guardian."
+          ]
         },
         {
           "id": "i3-08",
@@ -1111,7 +1142,8 @@
           "title": "Conclua Cuachic Vault",
           "target": "g_endgame_town",
           "notes": [
-            "Fim da campanha. Bem-vindo ao endgame!"
+            "Chefe da área: Zolin and Zelina.",
+            "Fim do Interlúdio 3."
           ]
         }
       ]

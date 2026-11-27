@@ -54,7 +54,7 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 
 ## Limitações conhecidas
 
-- Guia: Ato 4 e Interlúdios são rascunho; Atos 1–3 escritos de memória, precisam de revisão em jogo.
+- Guia: o selo "rascunho" saiu do Ato 4 e dos Interlúdios (rota conferida com o poe2db, sem teste em jogo). Interlúdios (= "Act 6" do poe2db: Refuge, Khari Bazaar, Glade) ganharam os chefes de cada área (poe2db), mas o poe2db não lista as missões deles. O "Act 5" (Oriath) do poe2db não tem lista de áreas/IDs: fica de fora até o jogo trazer os dados.
 - Atalhos globais não aceitam botões do mouse (limitação do Electron/RegisterHotKey).
 - Item info ainda não mostra nível de item necessário por tier nem preço.
 - Map-info: notas padrão são um ponto de partida; modificadores novos do jogo aparecem como "não reconhecidos" até o `map-mods.json` ser atualizado.
@@ -71,10 +71,11 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 
 ## Histórico de entregas
 
-- **Próxima (local)**:
+- **0.3.3**:
   - Abas "Profit Calculator" e "Craft" reservadas ("em breve").
-  - Rodapé: o "por Zahduk" saiu e entrou o selo do canal (ao vivo na Twitch ↔ YouTube). Robô `.github/workflows/twitch-status.yml` grava o status na branch `status` (segredos da Twitch no GitHub, ver docs/TWITCH_STATUS.md). Falta o autor criar o app na Twitch e cadastrar os segredos.
+  - Rodapé: o "por Zahduk" saiu e entrou o selo do canal (ao vivo na Twitch ↔ YouTube). Robô `.github/workflows/twitch-status.yml` grava o status na branch `status` (segredos da Twitch já cadastrados; ver docs/TWITCH_STATUS.md).
   - Popups de item/waystone 30% menores; propriedades do waystone com estrela e mínimo.
+  - Sem SignPath: o autor envia os EXEs à Microsoft; `release.yml` virou build manual de conferência.
 
 - **0.3.2**:
   - Layout novo: navegação no topo, aba Campanha no estilo do mockup (quests à esquerda, área em destaque, barra de progresso do ato) e página **Atos** com o cronômetro.
