@@ -1,0 +1,38 @@
+# Segurança, anti-cheat e política da GGG
+
+O objetivo é que o Guia do Exilado seja tão "passivo" quanto um navegador
+aberto ao lado do jogo. Toda função nova precisa seguir as regras abaixo.
+
+## O que o app faz
+
+| Ação | Como | Por que é seguro |
+| --- | --- | --- |
+| Lê o log do jogo | Lê `logs/Client.txt` ou `LatestClient.txt` do disco, por *polling* a cada 500 ms | É um arquivo de texto que o próprio jogo grava; ferramentas da comunidade fazem isso há anos |
+| Sabe se o jogo está em foco | `GetForegroundWindow` + `GetClassNameW` + `GetWindowTextW` (user32), via `koffi` | Só consulta qual janela está na frente (classe `POEWindowClass`). **Não abre o processo do jogo** |
+| Detecta AFK | `powerMonitor.getSystemIdleTime()` do Electron | É a inatividade do Windows inteiro, não do jogo |
+| Overlay (HUD) | Janela transparente, sempre no topo, `focusable: false`, clique atravessando | É uma janela comum do Windows; não desenha dentro do jogo nem injeta nada |
+| Regex/strings | Copia o texto para a área de transferência | Quem cola no jogo (Ctrl+F, Ctrl+V) é o jogador |
+| Item info | Lê a área de transferência quando o jogador copia um item (Ctrl+Alt+C) | Só lê texto que o próprio jogador copiou |
+| Omnikey (padrão **CapsLock**; pode ser trocada ou desligada) | Uma tecla escolhida pelo jogador gera **um** Ctrl+Alt+C (`keybd_event`), só com o PoE2 em primeiro plano | Copiar o item é uma ação local do cliente, não uma ação no servidor; uma tecla = uma cópia. É o mesmo que o Exile-UI e o Awakened PoE Trade fazem. É a **única** função que simula teclas; quem prefere zero automação usa Ctrl+Alt+C à mão |
+| Atalhos (omnikey e opcionais) | `globalShortcut` (RegisterHotKey), registrados só enquanto o PoE2 está em primeiro plano | Fora do jogo as teclas voltam ao normal; os atalhos de navegação só controlam o próprio app |
+| Localizar o Client.txt | Procura nas pastas padrão da Steam, GGG e Epic | Não consulta o processo do jogo para achar o caminho |
+
+## O que o app NUNCA faz
+
+- Ler ou escrever a memória do jogo.
+- Injetar DLL, código ou *hooks* no processo do jogo.
+- Capturar a tela, fazer OCR ou ler pixels (nada de barra de EXP).
+- Enviar teclas, cliques ou macros ao jogo — exceto a omnikey opcional descrita acima (um Ctrl+Alt+C por tecla apertada).
+- Abrir *handle* do processo do jogo (`OpenProcess`).
+- Automatizar qualquer ação do jogo (a regra da GGG é: uma ação no servidor por tecla apertada pelo jogador).
+- Interceptar tráfego de rede do jogo.
+
+## Notas
+
+- O HUD funciona com o jogo em **janela** ou **tela cheia sem bordas** (*windowed fullscreen*).
+  Em tela cheia exclusiva, nenhum overlay comum aparece.
+- A política oficial de ferramentas de terceiros está na página de
+  [Developer Docs](https://www.pathofexile.com/developer/docs) e nos Termos de Uso
+  da GGG. Em caso de dúvida sobre um recurso novo, ele não entra.
+- O executável não é assinado digitalmente. O Windows SmartScreen pode avisar na
+  primeira execução; isso não tem relação com o anti-cheat.

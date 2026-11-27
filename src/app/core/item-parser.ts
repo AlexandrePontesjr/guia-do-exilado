@@ -1,0 +1,197 @@
+/**
+ * Lê o texto que o PoE2 coloca na área de transferência ao copiar um item.
+ * - Ctrl+C: texto básico (sem tiers).
+ * - Ctrl+Alt+C: texto avançado, com cabeçalhos { Prefix Modifier "Nome" (Tier: N) — Tags } e faixas 45(40-49).
+ */
+
+export type Rarity = 'Normal' | 'Magic' | 'Rare' | 'Unique' | 'Currency' | 'Gem' | string;
+export type ModKind = 'prefix' | 'suffix' | 'implicit' | 'unique' | 'rune' | 'enchant' | 'desecrated' | 'explicit';
+
+export interface ModPart {
+  text?: string;
+  value?: number;
+  min?: number;
+  max?: number;
+  shown?: string;
+}
+
+export interface ItemMod {
+  kind: ModKind;
+  name?: string;
+  tier?: number;
+  tags?: string;
+  lines: ModPart[][];
+  /** Média da qualidade da rolagem (0..1) nos valores com faixa. */
+  roll?: number;
+}
+
+export interface ParsedItem {
+  itemClass: string;
+  rarity: Rarity;
+  name: string;
+  base: string;
+  itemLevel?: number;
+  quality?: number;
+  levelReq?: number;
+  attrs: { label: string; value: string }[];
+  properties: { label: string; value: string }[];
+  sockets?: string;
+  mods: ItemMod[];
+  corrupted: boolean;
+  unidentified: boolean;
+  mirrored: boolean;
+  advanced: boolean;
+  prefixes: number;
+  suffixes: number;
+  maxAffixes: number;
+}
+
+const SEP = /^-{8}$/;
+const HEADER = /^\{ ?(Prefix|Suffix|Implicit|Unique|Desecrated|Corrupted|Rune|Enchant)?\s*Modifier(?:\s+"([^"]+)")?(?:\s*\((?:Tier|Rank):\s*(\d+)\))?(?:\s*—\s*(.+?))?\s*\}$/i;
+const RANGE = /([+-]?\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)[-–](-?\d+(?:\.\d+)?)\)/g;
+
+function parseLine(line: string): { parts: ModPart[]; rolls: number[] } {
+  const parts: ModPart[] = [];
+  const rolls: number[] = [];
+  let last = 0;
+  for (const m of line.matchAll(RANGE)) {
+    if (m.index! > last) parts.push({ text: line.slice(last, m.index) });
+    const value = parseFloat(m[1]);
+    const min = parseFloat(m[2]);
+    const max = parseFloat(m[3]);
+    parts.push({ value, min, max, shown: m[1] });
+    if (max !== min) rolls.push(Math.max(0, Math.min(1, (Math.abs(value) - Math.abs(min)) / (Math.abs(max) - Math.abs(min)))));
+    last = m.index! + m[0].length;
+  }
+  if (last < line.length) parts.push({ text: line.slice(last) });
+  return { parts, rolls };
+}
+
+function cleanSuffix(line: string): { text: string; kind?: ModKind } {
+  const m = /\s\((implicit|rune|enchant|desecrated|crafted|fractured)\)$/i.exec(line);
+  if (!m) return { text: line };
+  const k = m[1].toLowerCase();
+  return { text: line.slice(0, m.index), kind: k === 'crafted' || k === 'fractured' ? 'explicit' : (k as ModKind) };
+}
+
+export function parseItem(raw: string): ParsedItem | null {
+  const text = raw.replace(/\r/g, '').trim();
+  if (!/^Item Class: /m.test(text)) return null;
+  const sections = text.split('\n').reduce<string[][]>(
+    (acc, line) => {
+      if (SEP.test(line.trim())) acc.push([]);
+      else acc[acc.length - 1].push(line.trim());
+      return acc;
+    },
+    [[]],
+  ).filter((s) => s.length);
+
+  const head = sections[0] ?? [];
+  const get = (k: string) => head.find((l) => l.startsWith(k + ': '))?.slice(k.length + 2) ?? '';
+  const names = head.filter((l) => !/^(Item Class|Rarity): /.test(l));
+  const item: ParsedItem = {
+    itemClass: get('Item Class'),
+    rarity: get('Rarity'),
+    name: names[0] ?? '',
+    base: names[1] ?? '',
+    attrs: [],
+    properties: [],
+    mods: [],
+    corrupted: false,
+    unidentified: false,
+    mirrored: false,
+    advanced: false,
+    prefixes: 0,
+    suffixes: 0,
+    maxAffixes: 0,
+  };
+
+  let afterItemLevel = false;
+  for (const sec of sections.slice(1)) {
+    const first = sec[0];
+    if (sec.length === 1 && /^(Corrupted|Unidentified|Mirrored)$/.test(first)) {
+      if (first === 'Corrupted') item.corrupted = true;
+      if (first === 'Unidentified') item.unidentified = true;
+      if (first === 'Mirrored') item.mirrored = true;
+      continue;
+    }
+    if (first.startsWith('Item Level: ')) {
+      item.itemLevel = parseInt(first.slice(12), 10);
+      afterItemLevel = true;
+      continue;
+    }
+    if (first === 'Requirements:' || first.startsWith('Requires ')) {
+      for (const l of sec.slice(1)) {
+        const m = /^(Level|Str|Dex|Int|Strength|Dexterity|Intelligence): (\d+)/.exec(l);
+        if (!m) continue;
+        if (m[1] === 'Level') item.levelReq = Number(m[2]);
+        else item.attrs.push({ label: m[1].slice(0, 3), value: m[2] });
+      }
+      continue;
+    }
+    // Formato do PoE2 numa linha só: "Requires: Level 55, 30 Str, 20 Int"
+    if (first.startsWith('Requires: ')) {
+      for (const part of first.slice(10).split(',')) {
+        const lv = /Level (\d+)/.exec(part);
+        const at = /(\d+)\s+(Str|Dex|Int)/.exec(part);
+        if (lv) item.levelReq = Number(lv[1]);
+        else if (at) item.attrs.push({ label: at[2], value: at[1] });
+      }
+      continue;
+    }
+    if (first.startsWith('Sockets: ')) {
+      item.sockets = first.slice(9).trim();
+      continue;
+    }
+    if (first.startsWith('Note: ')) continue;
+
+    // Seção de modificadores avançados (Ctrl+Alt+C)
+    if (sec.some((l) => l.startsWith('{'))) {
+      item.advanced = true;
+      let cur: ItemMod | null = null;
+      for (const l of sec) {
+        const h = HEADER.exec(l);
+        if (h) {
+          const k = (h[1] || 'explicit').toLowerCase();
+          cur = { kind: (['prefix', 'suffix', 'implicit', 'unique', 'rune', 'enchant', 'desecrated'].includes(k) ? k : 'explicit') as ModKind, name: h[2], tier: h[3] ? Number(h[3]) : undefined, tags: h[4], lines: [] };
+          item.mods.push(cur);
+          continue;
+        }
+        if (l.startsWith('(') && l.endsWith(')')) continue; // texto explicativo do jogo
+        if (!cur) continue;
+        const { text: t } = cleanSuffix(l.replace(/\s+—\s+Unscalable Value$/, ''));
+        const { parts, rolls } = parseLine(t);
+        cur.lines.push(parts);
+        if (rolls.length) cur.roll = ((cur.roll ?? 0) * (cur.lines.length - 1) + rolls.reduce((a, b) => a + b, 0) / rolls.length) / cur.lines.length;
+      }
+      continue;
+    }
+
+    // Propriedades (antes do Item Level): "Armour: 120 (augmented)"
+    if (!afterItemLevel) {
+      for (const l of sec) {
+        const m = /^([^:]+):\s*(.+)$/.exec(l);
+        if (!m) continue;
+        const label = m[1];
+        const value = m[2].replace(/\s*\((augmented|unmet)\)/g, '');
+        if (label === 'Quality') item.quality = parseInt(value.replace(/[^\d]/g, ''), 10);
+        else item.properties.push({ label, value });
+      }
+      continue;
+    }
+
+    // Ctrl+C básico: linhas de modificadores sem cabeçalho
+    if (sec.every((l) => /\d|\(implicit\)|\(rune\)|\(enchant\)/.test(l))) {
+      for (const l of sec) {
+        const { text: t, kind } = cleanSuffix(l);
+        const { parts } = parseLine(t);
+        item.mods.push({ kind: kind ?? (item.rarity === 'Unique' ? 'unique' : 'explicit'), lines: [parts] });
+      }
+    }
+  }
+
+  item.prefixes = item.mods.filter((m) => m.kind === 'prefix').length;
+  item.suffixes = item.mods.filter((m) => m.kind === 'suffix').length;
+  item.maxAffixes = item.rarity === 'Rare' ? 3 : item.rarity === 'Magic' ? 1 : 0;
+  return item;
+}

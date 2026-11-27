@@ -1,0 +1,55 @@
+# Regras do projeto
+
+Valem para qualquer pessoa (ou IA) que contribua com o Guia do Exilado.
+
+## 1. Privacidade do autor
+
+- O projeto é publicado sob o nome criativo **Zahduk**.
+- **Nunca** colocar nome real, e-mail pessoal, caminhos de pasta do usuário (`C:\Users\...`)
+  ou qualquer dado pessoal em código, commits, issues, releases ou documentação.
+- Commits usam a identidade local do repositório (`git config user.name "Zahduk"` e um
+  e-mail `noreply` do GitHub). Não use a identidade global da máquina.
+- Antes de cada push ou release, procure por dados pessoais nos arquivos e no `app.asar`.
+- Logs de diagnóstico não guardam títulos de janelas nem conteúdo da área de transferência
+  além da primeira linha de um item do jogo.
+
+## 2. Anti-cheat e política da GGG
+
+Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:
+
+- Pode: ler o `Client.txt`, ler a área de transferência, ver qual janela está em primeiro plano,
+  desenhar janelas próprias por cima do jogo.
+- Não pode: ler/escrever memória do jogo, injetar código, capturar a tela/OCR, abrir handle do processo
+  do jogo, automatizar ações no servidor.
+- Simular teclas só no padrão "uma tecla do jogador = uma ação local" (ex.: omnikey → Ctrl+Alt+C),
+  sempre com o PoE2 em primeiro plano, documentado e com opção de desligar.
+- Atalhos só ficam registrados com o PoE2 em foco.
+
+## 3. Créditos e licenças
+
+- Manter o aviso de copyright do Exile-UI (MIT, (c) 2022 Lailloken) em [NOTICE.md](../NOTICE.md).
+- Creditar fontes de dados: Path of Building, poedb/poe2db, Exile-UI.
+- O guia da campanha é autoral. Não copiar guias de terceiros (exile-leveling, guia do u/xebtria, etc.)
+  sem permissão explícita.
+
+## 4. Idioma e texto
+
+- Interface em **pt-BR** desde o início: todo texto visível vai em `src/app/core/i18n/pt-BR.ts`.
+- Nomes de áreas, itens e chefes ficam em inglês (como no cliente do jogo).
+- Arquivos sempre em **UTF-8 sem BOM**. No Windows PowerShell 5.1, não use `Get-Content`/`Set-Content`
+  sem `-Encoding` para editar código: isso corrompe acentos.
+
+## 5. Design
+
+- Tema escuro, detalhes em cobre/laranja, tipografia serifada (EB Garamond + Cinzel), azul para destaques no HUD.
+- Overlays (HUD, item info) priorizam **legibilidade sobre o jogo**: fundo quase preto, texto branco grande,
+  destaques em laranja/verde.
+
+## 6. Como testar
+
+- `npm run dev`: interface com recarga. `npm run dist`: gera instalador e portátil em `release/`.
+- Teste sem o jogo:
+  - Rode o Electron com `GDE_USER_DATA` (pasta de dados separada) e `GDE_SNAPSHOT_DIR`; ele captura as janelas em PNG e fecha.
+  - Para simular eventos, escreva linhas num Client.txt falso.
+  - `GDE_SNAPSHOT_ITEM` aponta para um texto de item.
+- Toda mudança visível ao jogador deve ser conferida em captura antes da entrega.

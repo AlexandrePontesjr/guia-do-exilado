@@ -1,0 +1,161 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h2>{{ 'regex.title' | t }}</h2>
+      <p class="sub">{{ 'regex.subtitle' | t }}</p>
+    </div>
+    <div class="seg">
+      <button [class.on]="tab() === 'gems'" (click)="tab.set('gems')">{{ 'regex.tab.gems' | t }}</button>
+      <button [class.on]="tab() === 'saved'" (click)="tab.set('saved')">{{ 'regex.tab.saved' | t }}</button>
+    </div>
+  </header>
+
+  @if (tab() === 'gems') {
+    <div class="gems-layout">
+      <section class="card picker">
+        <div class="filters">
+          <input class="grow" type="search" [placeholder]="'regex.search' | t" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+          <select [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
+            <option value="all">{{ 'regex.type.all' | t }}</option>
+            <option value="skill">{{ 'regex.type.skill' | t }}</option>
+            <option value="spirit">{{ 'regex.type.spirit' | t }}</option>
+            <option value="support">{{ 'regex.type.support' | t }}</option>
+          </select>
+          <select [ngModel]="attrFilter()" (ngModelChange)="attrFilter.set($event)">
+            <option value="all">{{ 'regex.attr.all' | t }}</option>
+            <option value="str">{{ 'regex.attr.str' | t }}</option>
+            <option value="dex">{{ 'regex.attr.dex' | t }}</option>
+            <option value="int">{{ 'regex.attr.int' | t }}</option>
+            <option value="none">{{ 'regex.attr.none' | t }}</option>
+          </select>
+        </div>
+        <ul class="gem-list">
+          @for (g of filtered(); track g.name) {
+            <li>
+              <label [class.sel]="selectedSet().has(g.name)">
+                <input type="checkbox" [checked]="selectedSet().has(g.name)" (change)="toggleGem(g.name)" />
+                <span class="attr" [class]="'a-' + g.attr" [title]="attrLabel(g.attr)"></span>
+                <span class="gname">{{ display(g.name) }}</span>
+                <span class="gtype">{{ 'regex.type.' + g.type | t }}</span>
+              </label>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <section class="side">
+        <div class="card block">
+          <div class="block-head">
+            <h3>{{ 'regex.selected' | t }} ({{ selected().length }})</h3>
+            <button class="btn small ghost" (click)="selected.set([])" [disabled]="!selected().length">{{ 'regex.clear' | t }}</button>
+          </div>
+          @if (selected().length) {
+            <div class="chips">
+              @for (n of selected(); track n) {
+                <button class="chip removable" (click)="toggleGem(n)">{{ display(n) }} <span>×</span></button>
+              }
+            </div>
+          } @else {
+            <p class="muted">{{ 'regex.emptySelection' | t }}</p>
+          }
+        </div>
+
+        <div class="card block">
+          <div class="block-head">
+            <h3>{{ 'regex.output' | t }}</h3>
+            <label class="switch"><input type="checkbox" [checked]="exact()" (change)="setExact($any($event.target).checked)" /> {{ 'regex.exact' | t }}</label>
+          </div>
+          <p class="hint">{{ 'regex.outputHint' | t }}</p>
+          @for (o of outputs(); track $index) {
+            <div class="output">
+              <div class="o-head">
+                <span class="muted">{{ 'regex.part' | t: { n: $index + 1 } }}</span>
+                <span class="count" [class.over]="o.length > limit">{{ 'regex.chars' | t: { n: o.length } }}</span>
+              </div>
+              <code>{{ o }}</code>
+              <button class="btn small primary" (click)="copy(o)"><app-icon name="copy" [size]="16" /> {{ 'regex.copy' | t }}</button>
+            </div>
+          }
+        </div>
+
+        <div class="card block">
+          <h3>{{ 'regex.lists' | t }}</h3>
+          <div class="save-row">
+            <input class="grow" [placeholder]="'regex.listName' | t" [ngModel]="listName()" (ngModelChange)="listName.set($event)" />
+            <button class="btn small" (click)="saveList()" [disabled]="!listName().trim() || !selected().length">{{ 'regex.saveList' | t }}</button>
+          </div>
+          <ul class="lists">
+            @for (l of gemLists(); track l.id) {
+              <li>
+                <span class="lname">{{ l.name }} <span class="muted">({{ l.gems.length }})</span></span>
+                <button class="btn small" (click)="loadList(l.id)">{{ 'regex.load' | t }}</button>
+                <button class="btn small ghost danger" (click)="deleteList(l.id)" [title]="'regex.delete' | t"><app-icon name="trash" [size]="15" /></button>
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    </div>
+  } @else {
+    <div class="saved-layout">
+      <div class="saved-toolbar">
+        <input class="grow" type="search" [placeholder]="'regex.saved.filter' | t" [ngModel]="savedFilter()" (ngModelChange)="savedFilter.set($event)" />
+        <button class="btn primary small" (click)="newString()"><app-icon name="plus" [size]="16" /> {{ 'regex.saved.new' | t }}</button>
+      </div>
+
+      @if (editing(); as e) {
+        <div class="card editor">
+          <div class="row2">
+            <label>{{ 'regex.saved.name' | t }}<input [ngModel]="e.name" (ngModelChange)="patchEditing('name', $event)" /></label>
+            <label>{{ 'regex.saved.category' | t }}<input [ngModel]="e.category" (ngModelChange)="patchEditing('category', $event)" /></label>
+          </div>
+          <label>
+            {{ 'regex.saved.variants' | t }}
+            <textarea rows="4" [ngModel]="editVariants()" (ngModelChange)="editVariants.set($event)"></textarea>
+          </label>
+          <div class="var-counts">
+            @for (v of variantLines(); track $index) {
+              @if (v.trim()) {
+                <span class="count" [class.over]="v.trim().length > limit">{{ $index + 1 }}: {{ v.trim().length }}/250</span>
+              }
+            }
+          </div>
+          <div class="editor-actions">
+            <button class="btn small" (click)="editing.set(null)">{{ 'regex.saved.cancel' | t }}</button>
+            <button class="btn small primary" (click)="saveEditing()" [disabled]="!e.name.trim()">{{ 'regex.saved.save' | t }}</button>
+          </div>
+        </div>
+      }
+
+      @for (g of savedGroups(); track g.category) {
+        <h4 class="cat">{{ g.category }}</h4>
+        <div class="saved-grid">
+          @for (s of g.items; track s.id) {
+            <article class="card saved-item">
+              <header>
+                <h3>{{ s.name }}</h3>
+                <div class="item-actions">
+                  <button class="btn small ghost" (click)="edit(s)" [title]="'regex.saved.edit' | t"><app-icon name="edit" [size]="15" /></button>
+                  <button class="btn small ghost danger" (click)="deleteSaved(s.id)" [title]="'regex.delete' | t"><app-icon name="trash" [size]="15" /></button>
+                </div>
+              </header>
+              @for (v of s.variants; track $index) {
+                <div class="variant">
+                  <code>{{ v }}</code>
+                  <span class="count" [class.over]="v.length > limit">{{ v.length }}</span>
+                  <button class="btn small" (click)="copy(v)"><app-icon name="copy" [size]="15" /> {{ 'regex.copy' | t }}</button>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      } @empty {
+        <p class="muted">{{ 'regex.saved.empty' | t }}</p>
+      }
+    </div>
+  }
+
+  @if (toast()) {
+    <div class="toast">{{ toast() }}</div>
+  }
+</div>

@@ -1,0 +1,95 @@
+# Guia do Exilado
+
+Companheiro de campanha para **Path of Exile 2**, em **português do Brasil**.
+Ele lê o log do jogo, mostra a próxima etapa num overlay discreto, cronometra a run
+por ato e gera buscas (regex) para colar no jogo.
+
+Projeto open source (MIT), inspirado no [Exile-UI](https://github.com/Lailloken/Exile-UI)
+e reescrito em **Angular + Electron**. Créditos completos em [NOTICE.md](NOTICE.md).
+
+## Funções
+
+- **Campanha (Act Tracker)**
+  - Guia dos Atos 1–4 e dos Interlúdios 1–3, com abas por ato e linha do tempo das etapas.
+  - Avança sozinho quando você entra na área de destino (lida do `Client.txt`).
+  - Se você pular etapas, sincroniza ao entrar numa área mais à frente.
+  - Liga e desliga passos opcionais e de início de liga.
+  - Nível do personagem (pelo log) e indicador de nível da área: acima/abaixo, faixa recomendada.
+- **Cronômetro**
+  - Total e por ato.
+  - Pausa automática quando o jogo perde o foco, no AFK (> 10 s, configurável), no hideout (opcional) e na tela de login.
+  - Export CSV por ato em `Documentos\Guia do Exilado\campanhas-poe2.csv`.
+- **Overlay (HUD)**
+  - Janela transparente, sempre no topo, com clique atravessando.
+  - Mostra ato, objetivo, destino, timers, nível e um botão "Ver rota".
+  - Só os botões capturam o mouse.
+- **Item info**
+  - Passe o mouse sobre um item no jogo e aperte **Ctrl+Alt+C**: um painel aparece ao lado do cursor.
+  - Mostra prefixos/sufixos livres, tier de cada modificador, faixa (min–max) e quanto a rolagem está perto do máximo.
+  - Some quando você afasta o mouse. Nenhuma tecla é enviada ao jogo.
+  - **Omnikey** (padrão: **CapsLock**, pode ser trocada ou desligada): com o PoE2 em primeiro plano, a tecla vira um Ctrl+Alt+C, como no Exile-UI. Fora do jogo o CapsLock funciona normalmente.
+- **Regex**
+  - **Gemas**: escolha gemas (filtro por tipo e atributo) e gere buscas de até 250 caracteres, divididas em partes. Dá para salvar listas.
+  - **Strings salvas**: biblioteca de buscas suas, com variações e categorias.
+  - Tudo é copiado para a área de transferência: no jogo, **Ctrl+F → Ctrl+V**.
+
+## Segurança (anti-cheat)
+
+O app só **lê o Client.txt**, **a área de transferência** e **qual janela está em primeiro plano**.
+Ele não lê memória, não injeta código e não captura a tela. A única função que simula
+teclas é a omnikey (CapsLock por padrão, pode ser desligada): uma tecla sua = um Ctrl+Alt+C, só com o jogo em primeiro plano.
+Detalhes em [docs/SEGURANCA.md](docs/SEGURANCA.md).
+
+> Use o jogo em **janela** ou **tela cheia sem bordas** para o HUD aparecer por cima.
+
+## Desenvolvimento
+
+Requisitos: Node.js 22+.
+
+```bash
+npm install
+npm run dev        # Angular (porta 4300) + Electron com recarga
+npm run app        # build de produção + Electron
+npm run dist       # gera o instalador e a versão portátil em release/
+```
+
+Estrutura:
+
+```
+electron/            processo principal (janelas, IPC, leitura do log, foco)
+  log-watcher.cjs    tail do Client.txt (área, nível, login)
+  win32.cjs          janela em primeiro plano (somente leitura)
+  poe-paths.cjs      localiza o Client.txt (Steam/GGG/Epic)
+src/app/core/        serviços: LogWatcher, GuideEngine, Timer, Level, HudSync, i18n
+src/app/pages/       Campanha, Regex, Configurações
+src/app/hud/         overlay
+public/data/         areas.json, gems.json (derivados) e guide.json (autoral)
+```
+
+### Editando o guia
+
+O arquivo [`public/data/guide.json`](public/data/guide.json) tem um passo por objetivo:
+
+```json
+{ "id": "a1-05", "area": "g1_2", "kind": "boss", "title": "Derrote Beira of the Rotten Pack",
+  "target": "g1_4", "notes": ["…"], "tags": ["optional"] }
+```
+
+- `area`: onde o passo acontece.
+- `target`: área cuja entrada avança o guia.
+- `kind`: `boss | quest | travel | optional | town`.
+- `tags`: `optional`, `leaguestart` ou `twink`.
+- Os IDs de área estão em `public/data/areas.json`.
+
+O Ato 4 e os Interlúdios estão marcados como **rascunho** e precisam de revisão.
+
+### Atualizando dados de áreas e gemas
+
+```bash
+node scripts/import-exileui-data.mjs "<pasta do Exile-UI clonado>"
+```
+
+## Licença
+
+MIT. Veja [LICENSE](LICENSE) e [NOTICE.md](NOTICE.md).
+Path of Exile é marca da Grinding Gear Games; este projeto não é afiliado à GGG.

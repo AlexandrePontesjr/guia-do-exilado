@@ -1,0 +1,102 @@
+@if (item(); as it) {
+  <div class="card-item">
+    <header [class]="rarityClass(it.rarity)">
+      <div class="name">{{ it.name }}</div>
+      @if (it.base) {
+        <div class="base">{{ it.base }}</div>
+      }
+      <div class="sub">
+        <span>{{ it.itemClass }}</span>
+        @if (it.itemLevel) {
+          <span>· {{ 'item.ilvl' | t }} <strong>{{ it.itemLevel }}</strong></span>
+        }
+        @if (it.levelReq) {
+          <span>· {{ 'item.req' | t }} {{ it.levelReq }}</span>
+        }
+        @if (it.quality) {
+          <span>· {{ 'item.quality' | t }} {{ it.quality }}%</span>
+        }
+      </div>
+    </header>
+
+    @if (it.maxAffixes) {
+      <div class="slots">
+        <span class="slot-label">{{ 'item.prefixes' | t }}</span>
+        @for (s of slots(it.prefixes, it.maxAffixes); track $index) {
+          <i [class.on]="s"></i>
+        }
+        <span class="slot-label right">{{ 'item.suffixes' | t }}</span>
+        @for (s of slots(it.suffixes, it.maxAffixes); track $index) {
+          <i [class.on]="s"></i>
+        }
+        @if (it.prefixes < it.maxAffixes || it.suffixes < it.maxAffixes) {
+          <span class="open">{{ 'item.open' | t: { p: it.maxAffixes - it.prefixes, s: it.maxAffixes - it.suffixes } }}</span>
+        }
+      </div>
+    }
+
+    @if (it.properties.length || it.sockets) {
+      <div class="props">
+        @for (p of it.properties; track p.label) {
+          <span>{{ p.label }}: <strong>{{ p.value }}</strong></span>
+        }
+        @if (it.sockets) {
+          <span>{{ 'item.sockets' | t }}: <strong>{{ it.sockets }}</strong></span>
+        }
+      </div>
+    }
+
+    @for (group of [otherMods(), affixMods()]; track $index) {
+      @if (group.length) {
+        <ul class="mods">
+          @for (m of group; track $index) {
+            <li [class]="m.kind" [style.--roll.%]="m.roll != null ? pct(m.roll) : 0">
+              <span class="badge" [class]="tierClass(m)">
+                @if (kindLabel(m)) {
+                  <b>{{ kindLabel(m) }}</b>
+                }
+                @if (m.tier != null) {
+                  T{{ m.tier }}
+                } @else if (!kindLabel(m)) {
+                  {{ 'item.kind.' + m.kind | t }}
+                }
+              </span>
+              <span class="txt">
+                @for (line of m.lines; track $index) {
+                  <span class="line">@for (p of line; track $index) {@if (p.text != null) {<span>{{ p.text }}</span>} @else {<span class="val">{{ p.shown }}</span><span class="range">({{ p.min }}–{{ p.max }})</span>}}</span>
+                }
+                @if (m.name) {
+                  <span class="mname">{{ m.name }}</span>
+                }
+              </span>
+              @if (m.roll != null) {
+                <span class="roll" [class]="rollClass(m.roll)" [title]="('item.roll' | t) + ': ' + pct(m.roll) + '%'">{{ pct(m.roll) }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+
+    @if (!it.advanced && it.mods.length) {
+      <p class="hint">{{ 'item.basicHint' | t }}</p>
+    }
+    <footer>
+      @if (it.corrupted) {
+        <span class="corrupted">{{ 'item.corrupted' | t }}</span>
+      }
+      @if (it.unidentified) {
+        <span class="unid">{{ 'item.unidentified' | t }}</span>
+      }
+      @if (it.mirrored) {
+        <span>{{ 'item.mirrored' | t }}</span>
+      }
+    </footer>
+
+    <nav class="links" (mouseenter)="interactive(true)" (mouseleave)="interactive(false)">
+      @for (l of links(); track l.url) {
+        <button (click)="open(l.url)">{{ l.label }}</button>
+      }
+    </nav>
+  </div>
+}

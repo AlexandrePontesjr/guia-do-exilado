@@ -1,0 +1,52 @@
+<div class="titlebar"></div>
+<aside class="sidebar">
+  <div class="brand">
+    <app-emblem class="emblem" />
+    <div class="brand-text">
+      <h1>Guia do<br />Exilado</h1>
+      <div class="brand-rule"><span></span><i></i><span></span></div>
+    </div>
+  </div>
+
+  <nav>
+    @for (item of nav; track item.path) {
+      <a [routerLink]="item.path" routerLinkActive="active" class="nav-item">
+        <app-icon [name]="item.icon" [size]="26" [stroke]="1.4" />
+        <span>{{ item.label | t }}</span>
+      </a>
+    }
+  </nav>
+
+  <div class="status">
+    <div class="status-row" [title]="log.file() || ''">
+      <span class="dot" [class.on]="log.status() === 'ok'" [class.bad]="log.status() === 'not-found' || log.status() === 'error'"></span>
+      <span>
+        @switch (log.status()) {
+          @case ('ok') { {{ 'log.watching' | t }} }
+          @case ('not-found') { {{ 'log.notFound' | t }} }
+          @case ('error') { {{ 'log.error' | t }} }
+          @default { {{ 'log.status' | t }}… }
+        }
+      </span>
+    </div>
+    @if (log.level()) {
+      <div class="status-row char">
+        <strong>{{ log.character() }}</strong>
+        <span class="muted">{{ log.className() }} · {{ 'level.char' | t }} {{ log.level() }}</span>
+      </div>
+    }
+    <div class="timer-mini">
+      <app-icon name="timer" [size]="18" />
+      <span class="t-total">{{ timer.totalLabel() }}</span>
+      <span class="muted">·</span>
+      <span class="muted">{{ 'timer.' + timer.status() | t }}</span>
+      @if (timer.status() === 'paused') {
+        <span class="reason">({{ timerReason() }})</span>
+      }
+    </div>
+  </div>
+</aside>
+
+<main class="content">
+  <router-outlet />
+</main>

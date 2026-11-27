@@ -1,0 +1,61 @@
+# Avisos de terceiros e créditos
+
+## Exile-UI
+
+O Guia do Exilado reimplementa, em Angular + Electron, ideias e funções do
+[Exile-UI](https://github.com/Lailloken/Exile-UI) (Act-Tracker e search-strings).
+Nenhum código AutoHotkey foi copiado. Os arquivos `public/data/areas.json` e
+`public/data/gems.json` foram **derivados** dos dados do Exile-UI pelo script
+`scripts/import-exileui-data.mjs`. Por isso, o aviso de copyright e a licença
+dele são reproduzidos abaixo:
+
+```
+MIT License
+
+Copyright (c) 2022 Lailloken
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Fontes de dados
+
+- **[Path of Building (PoE2)](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2)**:
+  dados de gemas usados pelo Exile-UI.
+- **[poedb / poe2db](https://poe2db.tw/)**: dados de áreas e níveis usados pelo Exile-UI.
+- Faixas de nível recomendadas por área: Exile-UI.
+
+## Guia da campanha
+
+`public/data/guide.json` foi **escrito do zero** para este projeto. O guia padrão
+do Exile-UI não foi usado: o README dele informa que o guia deriva do
+[exile-leveling](https://github.com/HeartofPhos/exile-leveling), e há indicação de
+que a versão de PoE2 deriva do guia de u/xebtria. Contribuições ao guia precisam ser
+autorais, ou ter permissão explícita do autor original.
+
+## Fontes tipográficas
+
+- [Cinzel](https://fonts.google.com/specimen/Cinzel) e
+  [EB Garamond](https://fonts.google.com/specimen/EB+Garamond), sob a SIL Open Font
+  License 1.1 (distribuídas via Fontsource).
+
+## Marca
+
+Path of Exile é marca registrada da Grinding Gear Games. Este projeto não é
+afiliado, endossado nem patrocinado pela Grinding Gear Games. Os nomes de áreas
+aparecem em inglês, como no cliente do jogo, apenas para fins de referência.

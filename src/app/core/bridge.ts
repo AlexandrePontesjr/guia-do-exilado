@@ -1,0 +1,109 @@
+import type { AppConfig, EnvInfo, HudSnapshot, LogEvent, PersistedState } from './models';
+
+type Unsub = () => void;
+
+export interface HudCommand {
+  type: 'prev' | 'next' | 'openRoute' | 'pause';
+}
+
+export interface ExiladoBridge {
+  isElectron: boolean;
+  config: {
+    get(): Promise<Partial<AppConfig> | null>;
+    set(cfg: AppConfig): Promise<boolean>;
+    onChanged(cb: (cfg: Partial<AppConfig>) => void): Unsub;
+  };
+  state: { get(): Promise<PersistedState | null>; set(data: PersistedState): Promise<boolean> };
+  log: {
+    onEvent(cb: (ev: LogEvent) => void): Unsub;
+    status(): Promise<{ file: string | null }>;
+    restart(): Promise<{ file: string | null }>;
+    candidates(): Promise<{ file: string; mtime: number; size: number }[]>;
+    pick(): Promise<string | null>;
+  };
+  env: { onUpdate(cb: (env: EnvInfo) => void): Unsub };
+  clipboard: { write(text: string): Promise<boolean> };
+  files: {
+    saveCsv(fileName: string, content: string): Promise<string>;
+    openExports(): Promise<string>;
+    openExternal(url: string): Promise<boolean>;
+  };
+  item: {
+    onShow(cb: (text: string) => void): Unsub;
+    size(height: number): void;
+    hide(): void;
+    interactive(on: boolean): void;
+  };
+  hud: {
+    sendState(s: HudSnapshot): void;
+    onState(cb: (s: HudSnapshot) => void): Unsub;
+    ready(): void;
+    onRequestState(cb: () => void): Unsub;
+    command(cmd: HudCommand): void;
+    onCommand(cb: (cmd: HudCommand) => void): Unsub;
+    setInteractive(v: boolean): void;
+    dragStart(): void;
+    dragEnd(): void;
+    resetPosition(): void;
+  };
+}
+
+/** Implementação de navegador (ng serve sem Electron) para desenvolver a interface. */
+function browserFallback(): ExiladoBridge {
+  const noop = () => () => {};
+  const read = <T>(k: string): T | null => {
+    try {
+      return JSON.parse(localStorage.getItem(k) || 'null') as T;
+    } catch {
+      return null;
+    }
+  };
+  const write = (k: string, v: unknown) => localStorage.setItem(k, JSON.stringify(v));
+  return {
+    isElectron: false,
+    config: {
+      get: async () => read('gde-config'),
+      set: async (c) => (write('gde-config', c), true),
+      onChanged: noop,
+    },
+    state: {
+      get: async () => read('gde-state'),
+      set: async (s) => (write('gde-state', s), true),
+    },
+    log: {
+      onEvent: noop,
+      status: async () => ({ file: null }),
+      restart: async () => ({ file: null }),
+      candidates: async () => [],
+      pick: async () => null,
+    },
+    env: { onUpdate: noop },
+    clipboard: { write: async (t) => (await navigator.clipboard?.writeText(t), true) },
+    files: {
+      saveCsv: async (name) => name,
+      openExports: async () => '',
+      openExternal: async (url) => (window.open(url, '_blank'), true),
+    },
+    item: { onShow: noop, size: () => {}, hide: () => {}, interactive: () => {} },
+    hud: {
+      sendState: () => {},
+      onState: noop,
+      ready: () => {},
+      onRequestState: noop,
+      command: () => {},
+      onCommand: noop,
+      setInteractive: () => {},
+      dragStart: () => {},
+      dragEnd: () => {},
+      resetPosition: () => {},
+    },
+  };
+}
+
+declare global {
+  interface Window {
+    exilado?: ExiladoBridge;
+  }
+}
+
+export const bridge: ExiladoBridge = window.exilado ?? browserFallback();

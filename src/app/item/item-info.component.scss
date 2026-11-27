@@ -1,0 +1,286 @@
+/* Legível por cima do jogo: fundo preto, Cinzel grande e branca, contraste alto (como o Exile-UI). */
+:host {
+  display: block;
+  padding: 4px;
+  user-select: none;
+}
+
+.card-item {
+  background: rgba(0, 0, 0, 0.95);
+  border: 1px solid #7a6650;
+  border-radius: 6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font-family: var(--font-title);
+  font-size: 19px;
+  font-weight: 600;
+  overflow: hidden;
+}
+
+header {
+  text-align: center;
+  padding: 10px 14px 9px;
+  border-bottom: 1px solid #5a4733;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent);
+  .name {
+    font-weight: 700;
+    font-size: 26px;
+    line-height: 1.15;
+  }
+  .base {
+    font-weight: 700;
+    font-size: 21px;
+  }
+  .sub {
+    margin-top: 5px;
+    font-size: 16px;
+    color: #cfc3b3;
+    display: flex;
+    gap: 7px;
+    justify-content: center;
+    flex-wrap: wrap;
+    strong {
+      color: #fff;
+    }
+  }
+  &.r-normal .name,
+  &.r-normal .base {
+    color: #e6e6e6;
+  }
+  &.r-magic .name,
+  &.r-magic .base {
+    color: #9b9bff;
+  }
+  &.r-rare .name,
+  &.r-rare .base {
+    color: #fff06a;
+  }
+  &.r-unique .name,
+  &.r-unique .base {
+    color: #ff8f3a;
+  }
+  &.r-currency .name {
+    color: #d8c690;
+  }
+  &.r-gem .name {
+    color: #2fe0d4;
+  }
+}
+
+.slots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  font-size: 16px;
+  color: #cfc3b3;
+  border-bottom: 1px solid #3a2f25;
+  .slot-label {
+    margin-right: 3px;
+    &.right {
+      margin-left: 14px;
+    }
+  }
+  i {
+    width: 13px;
+    height: 13px;
+    transform: rotate(45deg);
+    border: 2px solid #8a7660;
+    &.on {
+      background: #ff9a3c;
+      border-color: #ff9a3c;
+    }
+  }
+  .open {
+    margin-left: auto;
+    color: #5cf07a;
+  }
+}
+
+.props {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 7px 14px;
+  font-size: 16px;
+  color: #cfc3b3;
+  border-bottom: 1px solid #3a2f25;
+  strong {
+    color: #a9c9f5;
+  }
+}
+
+.mods {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid #3a2f25;
+  li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-top: 1px solid #1d1813;
+    /* barra da rolagem no fundo da linha */
+    background: linear-gradient(90deg, rgba(255, 140, 40, 0.22) var(--roll, 0%), transparent var(--roll, 0%));
+    &:first-child {
+      border-top: none;
+    }
+    &.implicit .txt,
+    &.rune .txt,
+    &.enchant .txt {
+      color: #a9c9f5;
+    }
+    &.unique .txt {
+      color: #b9a6ff;
+    }
+  }
+}
+
+.badge {
+  flex: none;
+  min-width: 62px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 3px 6px;
+  border-radius: 4px;
+  border: 1px solid #4a3d30;
+  color: #e6dccf;
+  display: inline-flex;
+  gap: 5px;
+  justify-content: center;
+  &.t-1 {
+    background: #2ee65a;
+    border-color: #2ee65a;
+    color: #000;
+  }
+  &.t-2 {
+    background: #1d6b2c;
+    border-color: #3ac25a;
+    color: #fff;
+  }
+  &.t-3 {
+    background: #2a3d22;
+    border-color: #5c8a4a;
+    color: #e6ffe0;
+  }
+  &.t-4 {
+    background: #2a241d;
+    color: #fff;
+  }
+  &.t-low {
+    background: #1b1612;
+    color: #a3968a;
+  }
+  &.t-none {
+    color: #a9c9f5;
+  }
+}
+
+.txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  .line {
+    color: #fff;
+    text-shadow: 0 1px 2px #000;
+  }
+  .val {
+    color: #fff;
+    font-weight: 700;
+  }
+  .range {
+    color: #b8aa98;
+    font-size: 15px;
+    margin: 0 0 0 2px;
+  }
+  .mname {
+    font-family: var(--font-body);
+    font-size: 14px;
+    color: #a3968a;
+    font-style: italic;
+    font-weight: 400;
+  }
+}
+
+/* Caixa com a % da rolagem (0 = mínimo da faixa, 100 = máximo) */
+.roll {
+  flex: none;
+  width: 54px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 700;
+  border-radius: 4px;
+  color: #000;
+  &.r-top {
+    background: #2ee65a;
+  }
+  &.r-good {
+    background: #ff9a3c;
+  }
+  &.r-mid {
+    background: #c8a060;
+  }
+  &.r-low {
+    background: #6a5a48;
+    color: #fff;
+  }
+}
+
+.hint {
+  margin: 0;
+  padding: 7px 14px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: #cfc3b3;
+  font-style: italic;
+  font-weight: 400;
+}
+
+footer {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  padding: 6px 10px;
+  font-size: 17px;
+  &:empty {
+    display: none;
+  }
+  .corrupted,
+  .unid {
+    color: #ff4a3a;
+  }
+}
+
+/* Links para sites de referência */
+.links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid #3a2f25;
+  button {
+    font-family: var(--font-title);
+    font-size: 15px;
+    font-weight: 700;
+    text-align: left;
+    padding: 8px 12px;
+    color: #fff;
+    background: #0b0907;
+    border: none;
+    border-top: 1px solid #1d1813;
+    border-right: 1px solid #1d1813;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    &:hover {
+      background: #2a1a0d;
+      color: #ffb25c;
+    }
+  }
+}

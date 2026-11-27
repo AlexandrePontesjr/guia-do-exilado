@@ -1,0 +1,219 @@
+:host {
+  display: block;
+  height: 100vh;
+  padding: 3px;
+  user-select: none;
+  background: transparent;
+}
+
+/* Legibilidade em cima do jogo: fundo quase preto, texto branco e grande, destaques em laranja. */
+.panel {
+  position: relative;
+  border-radius: 9px;
+  border: 1px solid #5a4733;
+  background: rgba(4, 4, 4, 0.93);
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 220, 180, 0.08);
+  padding: 6px 8px 0;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 15%;
+    right: 15%;
+    top: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--copper-2), transparent);
+  }
+  &.dragging {
+    border-color: var(--copper-2);
+  }
+}
+
+/* Alça de arrastar (canto superior direito) */
+.grip {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #3b3026;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: grab;
+  touch-action: none;
+  fill: #9a8a76;
+  &:hover {
+    fill: var(--copper-2);
+    border-color: var(--copper-dim);
+  }
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.where {
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #a9c9f5;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 30px 3px;
+  text-align: center;
+}
+
+.main {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-bottom: 6px;
+}
+
+.chev {
+  width: 26px;
+  height: 46px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: none;
+  background: transparent;
+  color: #d8ccbb;
+  cursor: pointer;
+  border-radius: 5px;
+  &:hover:not(:disabled) {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+  }
+  &:disabled {
+    opacity: 0.2;
+    cursor: default;
+  }
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 2px;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-title);
+  font-size: 15.5px;
+  font-weight: 600;
+  color: #ffffff;
+  text-shadow: 0 1px 2px #000;
+  line-height: 1.35;
+  min-width: 0;
+  > span:last-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  em {
+    font-style: normal;
+    color: #ff9a3c;
+  }
+  app-icon {
+    flex: none;
+  }
+  .obj-ic {
+    color: #ff9a3c;
+  }
+  .pin {
+    color: #7fb2f0;
+  }
+  .dest-name {
+    color: #ffc57e;
+  }
+}
+
+.muted {
+  color: #a3968a;
+  flex: none;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  border-top: 1px solid #3a3027;
+  padding: 5px 4px 6px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.f-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #e6dccf;
+  app-icon {
+    color: #c9b9a4;
+  }
+  strong {
+    font-weight: 600;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+  &.paused strong {
+    color: #8f8478;
+  }
+  &.lvl-ok {
+    color: var(--ok);
+  }
+  &.lvl-edge {
+    color: var(--edge);
+  }
+  &.lvl-warn {
+    color: var(--warn);
+  }
+  &.lvl-danger {
+    color: var(--danger);
+  }
+  &[class*='lvl-'] strong {
+    color: inherit;
+  }
+}
+
+.vsep {
+  width: 1px;
+  height: 15px;
+  background: #4a3d30;
+}
+
+button.route {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #ffad5c;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font: inherit;
+  app-icon {
+    color: #ffad5c;
+  }
+  &:hover {
+    background: rgba(255, 173, 92, 0.12);
+    color: #ffd0a0;
+  }
+}
+
+.waiting {
+  padding: 8px 10px 12px;
+  text-align: center;
+  color: #a3968a;
+  font-size: 14px;
+}

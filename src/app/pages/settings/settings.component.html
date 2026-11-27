@@ -1,0 +1,113 @@
+<div class="page">
+  <h2>{{ 'settings.title' | t }}</h2>
+
+  <div class="grid">
+    <!-- Log -->
+    <section class="card sec">
+      <h3>{{ 'settings.log' | t }}</h3>
+      <div class="field">
+        <span class="lbl">{{ 'settings.logFile' | t }}</span>
+        <label class="radio">
+          <input type="radio" name="logmode" [checked]="!c().log.file" (change)="setLogFile(null)" />
+          {{ 'settings.logAuto' | t }}
+        </label>
+        @for (cand of candidates(); track cand.file) {
+          <label class="radio">
+            <input type="radio" name="logmode" [checked]="c().log.file === cand.file" (change)="setLogFile(cand.file)" />
+            <code>{{ cand.file }}</code>
+          </label>
+        }
+        @if (c().log.file && !candidates().some(x => x.file === c().log.file)) {
+          <label class="radio">
+            <input type="radio" name="logmode" checked />
+            <code>{{ c().log.file }}</code>
+          </label>
+        }
+        <div class="row">
+          <button class="btn small" (click)="pickLog()"><app-icon name="folder" [size]="16" /> {{ 'settings.logPick' | t }}</button>
+          <button class="btn small" (click)="restartLog()"><app-icon name="reset" [size]="16" /> {{ 'settings.logRestart' | t }}</button>
+        </div>
+        <p class="hint">
+          {{ 'settings.logCurrent' | t }}:
+          @if (log.file()) { <code>{{ log.file() }}</code> } @else { <span class="bad">{{ 'log.notFound' | t }}</span> }
+        </p>
+      </div>
+      <div class="field">
+        <span class="lbl">{{ 'settings.character' | t }}</span>
+        <input [ngModel]="c().log.character" (change)="setCharacter($any($event.target).value)" placeholder="—" />
+        <p class="hint">{{ 'settings.characterHint' | t }}</p>
+      </div>
+    </section>
+
+    <!-- Guia -->
+    <section class="card sec">
+      <h3>{{ 'settings.guide' | t }}</h3>
+      <label class="switch"><input type="checkbox" [checked]="c().guide.leagueStart" (change)="bool('guide', 'leagueStart', $event)" /> {{ 'settings.leagueStart' | t }}</label>
+      <label class="switch"><input type="checkbox" [checked]="c().guide.showOptionals" (change)="bool('guide', 'showOptionals', $event)" /> {{ 'settings.showOptionals' | t }}</label>
+      <label class="switch"><input type="checkbox" [checked]="c().guide.autoAdvance" (change)="bool('guide', 'autoAdvance', $event)" /> {{ 'settings.autoAdvance' | t }}</label>
+
+      <h3 class="mt">{{ 'settings.timer' | t }}</h3>
+      <label class="switch"><input type="checkbox" [checked]="c().timer.enabled" (change)="bool('timer', 'enabled', $event)" /> {{ 'settings.timerEnabled' | t }}</label>
+      <label class="switch"><input type="checkbox" [checked]="c().timer.autoStart" (change)="bool('timer', 'autoStart', $event)" /> {{ 'settings.autoStart' | t }}</label>
+      <label class="switch"><input type="checkbox" [checked]="c().timer.pauseOnFocusLoss" (change)="bool('timer', 'pauseOnFocusLoss', $event)" /> {{ 'settings.pauseFocus' | t }}</label>
+      @if (isElectron && !log.env().focusDetection) {
+        <p class="hint warn">{{ 'settings.focusUnavailable' | t }}</p>
+      }
+      <label class="switch"><input type="checkbox" [checked]="c().timer.pauseAfk" (change)="bool('timer', 'pauseAfk', $event)" /> {{ 'settings.pauseAfk' | t }}</label>
+      <div class="inline">
+        <span>{{ 'settings.afkSeconds' | t }}</span>
+        <input type="number" min="5" max="600" class="num" [ngModel]="c().timer.afkSeconds" (change)="setAfk($any($event.target).value)" />
+      </div>
+      <label class="switch"><input type="checkbox" [checked]="c().timer.pauseInHideout" (change)="bool('timer', 'pauseInHideout', $event)" /> {{ 'settings.pauseHideout' | t }}</label>
+    </section>
+
+    <!-- HUD -->
+    <section class="card sec">
+      <h3>{{ 'settings.hud' | t }}</h3>
+      <label class="switch"><input type="checkbox" [checked]="c().hud.enabled" (change)="bool('hud', 'enabled', $event)" /> {{ 'settings.hudEnabled' | t }}</label>
+      <p class="hint">{{ 'settings.hudHint' | t }}</p>
+      <label class="switch"><input type="checkbox" [checked]="c().hud.onlyWithGame" (change)="bool('hud', 'onlyWithGame', $event)" /> {{ 'settings.hudOnlyGame' | t }}</label>
+      <label class="switch"><input type="checkbox" [checked]="c().hud.hideOutsideCampaign" (change)="bool('hud', 'hideOutsideCampaign', $event)" /> {{ 'settings.hudCampaignOnly' | t }}</label>
+      <label class="switch"><input type="checkbox" [checked]="c().hud.showTimers" (change)="bool('hud', 'showTimers', $event)" /> {{ 'settings.hudTimers' | t }}</label>
+      <div class="inline">
+        <span>{{ 'settings.hudOpacity' | t }}</span>
+        <input type="range" min="0.4" max="1" step="0.02" [value]="c().hud.opacity" (input)="setOpacity($any($event.target).value)" />
+        <span class="muted">{{ (c().hud.opacity * 100).toFixed(0) }}%</span>
+      </div>
+      <button class="btn small" (click)="resetHud()">{{ 'settings.hudReset' | t }}</button>
+    </section>
+
+    <!-- Atalhos e Item info -->
+    <section class="card sec">
+      <h3>{{ 'settings.hotkeys' | t }}</h3>
+      <p class="hint">{{ 'settings.hotkeysHint' | t }}</p>
+      @for (h of hotkeyNames; track h) {
+        <div class="inline hk" [class.disabled]="h === 'omnikey' && !c().itemInfo.omnikey">
+          <span>{{ 'settings.hk.' + h | t }}</span>
+          <input class="hk-input" readonly [value]="c().hotkeys[h] || ('settings.hk.none' | t)" (keydown)="captureHotkey(h, $event)" />
+        </div>
+      }
+
+      <h3 class="mt">{{ 'settings.itemInfo' | t }}</h3>
+      <label class="switch"><input type="checkbox" [checked]="c().itemInfo.enabled" (change)="bool('itemInfo', 'enabled', $event)" /> {{ 'settings.itemInfoEnabled' | t }}</label>
+      <p class="hint">{{ 'settings.itemInfoHint' | t }}</p>
+      <label class="switch"><input type="checkbox" [checked]="c().itemInfo.omnikey" (change)="bool('itemInfo', 'omnikey', $event)" /> {{ 'settings.omnikeyEnabled' | t }}</label>
+      <p class="hint warn">{{ 'settings.omnikeyWarn' | t }}</p>
+    </section>
+
+    <!-- Segurança e créditos -->
+    <section class="card sec">
+      <h3><app-icon name="shield" [size]="18" /> {{ 'settings.safety' | t }}</h3>
+      <p>{{ 'settings.safetyText' | t }}</p>
+      <h3 class="mt"><app-icon name="info" [size]="18" /> {{ 'settings.about' | t }}</h3>
+      <p>{{ 'settings.aboutText' | t }}</p>
+      <div class="links">
+        <a (click)="openUrl('https://github.com/Lailloken/Exile-UI')">Exile-UI</a>
+        <a (click)="openUrl('https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2')">Path of Building</a>
+        <a (click)="openUrl('https://poe2db.tw/')">poe2db</a>
+        <a (click)="openUrl('https://www.pathofexile.com/developer/docs')">GGG — Developer Docs</a>
+      </div>
+      <p class="copyright">Exile-UI — Copyright (c) 2022 Lailloken — MIT License.</p>
+    </section>
+  </div>
+</div>
