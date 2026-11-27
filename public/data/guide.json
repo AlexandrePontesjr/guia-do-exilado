@@ -55,9 +55,14 @@
                 "quest": "Treacherous Ground",
                 "items": "100 Gold, Uncut Support Gem",
                 "from": "Renly"
-              }
+              },
+              "en": "The Devourer (Mud Burrow)"
             },
-            "Acampamento misterioso: gema não lapidada"
+            {
+              "text": "Acampamento misterioso",
+              "en": "Mysterious Camp",
+              "items": "Uncut Skill Gem"
+            }
           ]
         },
         {
@@ -70,8 +75,16 @@
             "Anote a entrada de The Grim Tangle (cogumelos brilhantes) para depois."
           ],
           "optionals": [
-            "The Brambleghast (arena): gema não lapidada",
-            "Cabana da bruxa: frascos + gema de suporte"
+            {
+              "text": "The Brambleghast (arena)",
+              "en": "The Brambleghast (arena)",
+              "items": "Uncut Skill Gem"
+            },
+            {
+              "text": "Cabana da bruxa",
+              "en": "Witch's Hut",
+              "items": "Flasks, Uncut Support Gem"
+            }
           ]
         },
         {
@@ -85,7 +98,11 @@
             "Volte à cidade por portal."
           ],
           "optionals": [
-            "Arsenal (Refined Arms): armas"
+            {
+              "text": "Arsenal (Refined Arms)",
+              "en": "Refined Arms",
+              "items": "Weapons"
+            }
           ]
         },
         {
@@ -132,7 +149,11 @@
           "title": "Atravesse The Grim Tangle",
           "target": "g1_7",
           "optionals": [
-            "The Rotten Druid: gema de suporte"
+            {
+              "text": "The Rotten Druid",
+              "en": "The Rotten Druid",
+              "items": "Uncut Support Gem"
+            }
           ]
         },
         {
@@ -142,7 +163,11 @@
           "title": "Ative o waypoint e entre no Tomb of the Consort",
           "target": "g1_9",
           "optionals": [
-            "Ruína antiga (borda): anel"
+            {
+              "text": "Ruína antiga (borda do mapa)",
+              "en": "Ancient Ruin (map edge)",
+              "items": "Ring"
+            }
           ]
         },
         {
@@ -152,7 +177,11 @@
           "title": "Derrote Asinia e pegue a primeira chave",
           "target": "g1_7",
           "optionals": [
-            "Tesouro do túmulo: gema de suporte"
+            {
+              "text": "Tesouro do túmulo",
+              "en": "Tomb treasure",
+              "items": "Uncut Support Gem"
+            }
           ]
         },
         {
@@ -169,7 +198,11 @@
           "title": "Derrote Draven e pegue a segunda chave",
           "target": "g1_7",
           "optionals": [
-            "Riquezas esquecidas: gema de suporte"
+            {
+              "text": "Riquezas esquecidas",
+              "en": "Forgotten Riches",
+              "items": "Uncut Support Gem"
+            }
           ]
         },
         {
@@ -206,7 +239,11 @@
             "Ative o waypoint e anote a entrada de Ogham Farmlands."
           ],
           "optionals": [
-            "Ritual extra: gema não lapidada"
+            {
+              "text": "Ritual extra",
+              "en": "Extra ritual",
+              "items": "Uncut Skill Gem"
+            }
           ],
           "rewards": [
             {
@@ -242,7 +279,11 @@
             "As estradas levam até a casa com o alaúde."
           ],
           "optionals": [
-            "Crop Circle: gema não lapidada"
+            {
+              "text": "Crop Circle",
+              "en": "Crop Circle",
+              "items": "Uncut Skill Gem"
+            }
           ],
           "rewards": [
             {
@@ -297,7 +338,11 @@
           "title": "Atravesse Vastiri Outskirts e derrote Rathbreaker",
           "target": "g2_town",
           "optionals": [
-            "Raided Camp: gema de suporte"
+            {
+              "text": "Raided Camp",
+              "en": "Raided Camp",
+              "items": "Uncut Support Gem"
+            }
           ]
         },
         {
@@ -439,7 +484,11 @@
           "title": "Ative o relicário e entre na Titan Grotto",
           "target": "g2_7",
           "optionals": [
-            "Túmulo: gema de espírito"
+            {
+              "text": "Túmulo",
+              "en": "Tomb",
+              "items": "Uncut Spirit Gem"
+            }
           ]
         },
         {
@@ -518,8 +567,16 @@
           "title": "Atravesse Sandswept Marsh",
           "target": "g3_town",
           "optionals": [
-            "Rootdredge (arena): gema não lapidada",
-            "Árvore do pântano: anel"
+            {
+              "text": "Rootdredge (arena)",
+              "en": "Rootdredge (arena)",
+              "items": "Uncut Skill Gem"
+            },
+            {
+              "text": "Árvore do pântano",
+              "en": "Marsh tree",
+              "items": "Ring"
+            }
           ]
         },
         {
@@ -541,7 +598,8 @@
               "reward": {
                 "quest": "The Slithering Dead",
                 "items": "Venom Draught of Stone, Artificer's Orb"
-              }
+              },
+              "en": "Venom Crypts: hand in the venom"
             }
           ]
         },
@@ -581,7 +639,8 @@
               "reward": {
                 "quest": "Tribal Vengeance",
                 "items": "Thawing Charm"
-              }
+              },
+              "en": "Ignagduk, the Bog Witch (Azak Bog)"
             }
           ]
         },
@@ -606,7 +665,10 @@
           "title": "Encontre a entrada de Apex of Filth",
           "target": "g3_11",
           "optionals": [
-            "Mektul (Molten Vault): chefe opcional"
+            {
+              "text": "Mektul (Molten Vault)",
+              "en": "Mektul (Molten Vault)"
+            }
           ]
         },
         {
@@ -642,7 +704,8 @@
               "reward": {
                 "quest": "Treasures of Utzaal",
                 "items": "1000 Gold, Uncut Skill Gem Level 11, Artificer's Orb"
-              }
+              },
+              "en": "Treasures of Utzaal (optional quest)"
             }
           ]
         },
@@ -749,7 +812,8 @@
               "reward": {
                 "quest": "Whakapanu Island",
                 "items": "Uncut Skill Gem Level 12"
-              }
+              },
+              "en": "Whakapanu Island quest"
             }
           ]
         },
@@ -779,7 +843,8 @@
               "reward": {
                 "quest": "Abandoned Prison",
                 "items": "Amber Amulet, Uncut Skill Gem Level 12"
-              }
+              },
+              "en": "Abandoned Prison quest"
             }
           ]
         },

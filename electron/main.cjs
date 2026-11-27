@@ -11,18 +11,40 @@
  *  - Única exceção: a omnikey (CapsLock por padrão, pode ser desligada), que transforma UMA tecla
  *    apertada pelo jogador em UM Ctrl+Alt+C (cópia do item, ação local do cliente), como o Exile-UI.
  */
-const { app, BrowserWindow, ipcMain, clipboard, powerMonitor, shell, dialog, screen, globalShortcut } = require('electron');
+const { app, BrowserWindow, ipcMain, clipboard, powerMonitor, shell, dialog, screen, globalShortcut, Tray, Menu, nativeImage, protocol, net } = require('electron');
+const { pathToFileURL } = require('url');
 const path = require('node:path');
 const fs = require('node:fs');
 const { LogWatcher } = require('./log-watcher.cjs');
 const { findClientLogs } = require('./poe-paths.cjs');
-const { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste } = require('./win32.cjs');
+const { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap } = require('./win32.cjs');
 const { JsonStore } = require('./store.cjs');
 const { Updater } = require('./updater.cjs');
 
 const DEV_URL = process.env.ELECTRON_DEV_URL || '';
-const HUD_SIZE = { width: 540, height: 200 };
-const ITEM_WIDTH = 520;
+/**
+ * Overlays (HUD, item info, macros) escalam com a altura da tela, como o Exile-UI:
+ * 1080p = 100%, 1440p ≈ 133%, 4K ≈ 200%; o jogador ainda ajusta em Configurações → HUD.
+ */
+function overlayZoom() {
+  const { bounds } = screen.getPrimaryDisplay();
+  const user = Number(config?.hud?.scale) || 1;
+  return Math.max(0.75, Math.min(3, (bounds.height / 1080) * user));
+}
+const BASE_HUD = { width: 440, height: 300 };
+function hudSize() {
+  const z = overlayZoom();
+  return { width: Math.round(BASE_HUD.width * z), height: Math.round(BASE_HUD.height * z) };
+}
+function itemWidth() {
+  return Math.round(600 * overlayZoom());
+}
+function macroWidth() {
+  return Math.round(380 * overlayZoom());
+}
+function applyZoom(win) {
+  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(overlayZoom());
+}
 
 // Desenvolvimento/testes: pasta de dados separada (não mexe nas configurações reais).
 if (process.env.GDE_USER_DATA) app.setPath('userData', process.env.GDE_USER_DATA);
@@ -37,12 +59,14 @@ let hudWin = null;
 let itemWin = null;
 let macroWin = null;
 let updater = null;
+// Janela principal por cima do jogo (segurando ESC ou "Ver rota"); volta a minimizar ao clicar no jogo.
+let overGame = false;
+let escTimer = null;
 let updateTimer = null;
 const macroState = { visible: false, shownAt: 0, height: 300 };
 // Enquanto um chat macro usa a área de transferência, o item info ignora as mudanças.
 let suppressClipUntil = 0;
-const MACRO_WIDTH = 380;
-const MACRO_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Escape'];
+const MACRO_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
 let configStore;
 let stateStore;
 let config = {};
@@ -82,6 +106,27 @@ function isCampaignArea(id) {
 
 function exportsDir() {
   return path.join(app.getPath('documents'), 'Guia do Exilado');
+}
+
+/*
+ * Overlays (HUD, item info, macros) carregam por outra origem (gde://overlay) porque o zoom do
+ * Chromium vale por origem: com tudo em file://, o zoom dos overlays aumentava a janela principal.
+ */
+protocol.registerSchemesAsPrivileged([{ scheme: 'gde', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+const RENDERER_DIR = path.join(__dirname, '..', 'dist', 'guia-do-exilado', 'browser');
+
+function registerOverlayProtocol() {
+  protocol.handle('gde', (req) => {
+    const rel = decodeURIComponent(new URL(req.url).pathname).replace(/^\/+/, '') || 'index.html';
+    const file = path.normalize(path.join(RENDERER_DIR, rel));
+    if (!file.startsWith(RENDERER_DIR)) return new Response('', { status: 404 });
+    return net.fetch(pathToFileURL(file).toString());
+  });
+}
+
+function overlayUrl(hash) {
+  if (DEV_URL) return `${DEV_URL.replace('localhost', '127.0.0.1')}/#/${hash}`;
+  return `gde://overlay/index.html#/${hash}`;
 }
 
 function rendererUrl(hash) {
@@ -160,6 +205,116 @@ function pollEnv() {
 /* Janelas                                                             */
 /* ------------------------------------------------------------------ */
 
+/** Mostra a janela principal por cima do jogo (tela cheia sem bordas), como o menu do Exile-UI. */
+function showMainOverGame() {
+  if (!mainWin) return;
+  overGame = true;
+  overGameAt = Date.now();
+  mainWin.setAlwaysOnTop(true, 'screen-saver');
+  if (mainWin.isMinimized()) mainWin.restore();
+  mainWin.show();
+  mainWin.focus();
+  mainWin.moveTop();
+}
+
+/** Mostra a janela principal normalmente (bandeja, segunda instância, "Ver rota"). */
+function showMain() {
+  if (!mainWin) return;
+  if (mainWin.isMinimized()) mainWin.restore();
+  mainWin.show();
+  mainWin.focus();
+}
+
+/** Esconde a janela principal (o app continua rodando, com ícone na bandeja). */
+function hideMain() {
+  if (!mainWin || mainWin.isDestroyed()) return;
+  overGame = false;
+  mainWin.setAlwaysOnTop(false);
+  mainWin.hide();
+}
+
+/**
+ * ESC com o PoE2 em foco, como o Exile-UI (Hotkeys_ESC):
+ * - Segurou por 250 ms: abre o Guia por cima do jogo; o jogo não recebe o ESC (não pausa).
+ * - Toque rápido: primeiro fecha o que for nosso (menu de macros, item info); se não houver nada,
+ *   devolve UM ESC ao jogo.
+ */
+let escWatch = null;
+let escHeld = false;
+let overGameAt = 0;
+function onEscHotkey() {
+  if (escWatch) return; // repetição automática da tecla enquanto está pressionada
+  const started = Date.now();
+  const holdMs = config?.window?.escHoldMs || 250;
+  let opened = false;
+  escHeld = true;
+  escWatch = setInterval(() => {
+    const down = isKeyDown(0x1b);
+    if (down && !opened && Date.now() - started >= holdMs) {
+      opened = true;
+      hideItem();
+      if (macroState.visible) closeMacroMenu();
+      showMainOverGame();
+    }
+    if (!down || Date.now() - started > 10000) {
+      clearInterval(escWatch);
+      escWatch = null;
+      escHeld = false;
+      if (opened) return;
+      if (macroState.visible) closeMacroMenu();
+      else if (itemState.visible) hideItem();
+      else passEscToGame();
+    }
+  }, 20);
+}
+
+/** Devolve o ESC ao jogo: solta o atalho, manda a tecla e registra de novo. */
+function passEscToGame() {
+  try {
+    globalShortcut.unregister('Escape');
+  } catch {
+    /* ignora */
+  }
+  sendKeyTap(0x1b);
+  setTimeout(() => {
+    if (hotkeysActive && config?.window?.escMenu !== false) {
+      try {
+        globalShortcut.register('Escape', onEscHotkey);
+      } catch {
+        /* ignora */
+      }
+    }
+  }, 60);
+}
+
+/* Ícone na bandeja (ao lado do relógio): abrir, esconder e sair. */
+let tray = null;
+let quitting = false;
+function createTray() {
+  const file = path.join(__dirname, '..', 'dist', 'guia-do-exilado', 'browser', 'favicon.png');
+  let img = nativeImage.createFromPath(file);
+  if (!img.isEmpty()) img = img.resize({ width: 16, height: 16, quality: 'best' });
+  tray = new Tray(img);
+  tray.setToolTip('Guia do Exilado');
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: 'Abrir o Guia', click: () => showMain() },
+      { type: 'separator' },
+      {
+        label: 'Sair',
+        click: () => {
+          quitting = true;
+          app.quit();
+        },
+      },
+    ]),
+  );
+  tray.on('click', () => {
+    if (mainWin?.isVisible() && !mainWin.isMinimized()) hideMain();
+    else showMain();
+  });
+}
+
 function createMainWindow() {
   mainWin = new BrowserWindow({
     width: 1320,
@@ -170,7 +325,7 @@ function createMainWindow() {
     backgroundColor: '#0c0b0a',
     title: 'Guia do Exilado',
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#0c0b0a', symbolColor: '#c9a27a', height: 34 },
+    titleBarOverlay: { color: '#0c0b0a', symbolColor: '#c9a27a', height: 40 },
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -180,7 +335,43 @@ function createMainWindow() {
     },
   });
   mainWin.loadURL(rendererUrl('campanha'));
-  mainWin.once('ready-to-show', () => mainWin.show());
+  // Zoom antigo guardado no perfil (de quando os overlays também eram file://): a janela principal fica em 100%.
+  mainWin.webContents.on('did-finish-load', () => mainWin?.webContents.setZoomFactor(1));
+  mainWin.once('ready-to-show', () => {
+    // Começa escondido, só com o ícone na bandeja (Configurações → Janela); aparece segurando ESC no jogo.
+    if (config?.window?.startMinimized !== false && !process.env.GDE_SNAPSHOT_DIR) return;
+    mainWin.show();
+  });
+  // ESC dentro do Guia aberto sobre o jogo: esconde e volta para o jogo.
+  // Ignora o ESC que ainda está segurado desde a abertura (e a repetição automática).
+  mainWin.webContents.on('before-input-event', (ev, input) => {
+    if (input.key !== 'Escape' || input.type !== 'keyDown' || !overGame) return;
+    if (escHeld || input.isAutoRepeat || Date.now() - overGameAt < 400) return;
+    ev.preventDefault();
+    hideMain();
+  });
+  // Fechar no X só esconde: o app segue rodando na bandeja (sair pelo menu do ícone).
+  mainWin.on('close', (ev) => {
+    if (quitting || process.env.GDE_SNAPSHOT_DIR) return;
+    ev.preventDefault();
+    hideMain();
+  });
+  mainWin.on('blur', () => {
+    if (!overGame) return;
+    // Logo depois de abrir (ESC ainda segurado), o jogo pode puxar o foco de volta: não esconde, reafirma.
+    if (escHeld || Date.now() - overGameAt < 800) {
+      setTimeout(() => {
+        if (overGame && mainWin && !mainWin.isFocused()) mainWin.focus();
+      }, 30);
+      return;
+    }
+    overGame = false;
+    mainWin.setAlwaysOnTop(false);
+    // Clicou no jogo: o Guia some (continua na bandeja).
+    setTimeout(() => {
+      if (!overGame && foregroundInfo().poeFocused) mainWin?.hide();
+    }, 50);
+  });
   mainWin.on('closed', () => {
     mainWin = null;
     app.quit();
@@ -195,27 +386,28 @@ function createMainWindow() {
 function defaultHudPosition() {
   const { bounds } = screen.getPrimaryDisplay();
   return {
-    x: Math.round(bounds.x + (bounds.width - HUD_SIZE.width) / 2),
-    y: Math.round(bounds.y + bounds.height - HUD_SIZE.height - Math.round(bounds.height * 0.11)),
+    x: Math.round(bounds.x + (bounds.width - hudSize().width) / 2),
+    y: Math.round(bounds.y + bounds.height - hudSize().height),
   };
 }
 
 function saveHudPosition() {
   if (!hudWin) return;
   const [x, y] = hudWin.getPosition();
-  config.hud = { ...(config.hud || {}), pos: { x, y }, posH: HUD_SIZE.height };
+  config.hud = { ...(config.hud || {}), pos: { x, y }, posH: hudSize().height, posV: 3 };
   configStore.write(config);
 }
 
 function createHudWindow() {
-  let pos = config?.hud?.pos || defaultHudPosition();
+  // posV 3: posições salvas com o tamanho antigo do HUD são descartadas.
+  let pos = config?.hud?.posV === 3 && config?.hud?.pos ? config.hud.pos : defaultHudPosition();
   // Se a altura do HUD mudou desde que a posição foi salva, mantém a parte de baixo no mesmo lugar.
-  if (config?.hud?.pos) {
+  if (config?.hud?.posV === 3 && config?.hud?.pos) {
     const savedH = config.hud.posH || 134;
-    if (savedH !== HUD_SIZE.height) pos = { x: pos.x, y: pos.y - (HUD_SIZE.height - savedH) };
+    if (savedH !== hudSize().height) pos = { x: pos.x, y: pos.y - (hudSize().height - savedH) };
   }
   hudWin = new BrowserWindow({
-    ...HUD_SIZE,
+    ...hudSize(),
     x: pos.x,
     y: pos.y,
     show: false,
@@ -239,12 +431,13 @@ function createHudWindow() {
   hudWin.setAlwaysOnTop(true, 'screen-saver');
   hudWin.setVisibleOnAllWorkspaces(true);
   applyHudLock();
-  hudWin.loadURL(rendererUrl('hud'));
+  hudWin.loadURL(overlayUrl('hud'));
+  hudWin.webContents.on('did-finish-load', () => applyZoom(hudWin));
   hudWin.on('closed', () => (hudWin = null));
   // Garante o tamanho fixo mesmo se o Windows reescalar a janela.
   hudWin.on('resize', () => {
     const b = hudWin.getBounds();
-    if (b.width !== HUD_SIZE.width || b.height !== HUD_SIZE.height) hudWin.setBounds({ x: b.x, y: b.y, ...HUD_SIZE });
+    if (b.width !== hudSize().width || b.height !== hudSize().height) hudWin.setBounds({ x: b.x, y: b.y, ...hudSize() });
   });
   lastEnvKey = '';
 }
@@ -261,7 +454,7 @@ function applyHudLock() {
 
 function createItemWindow() {
   itemWin = new BrowserWindow({
-    width: ITEM_WIDTH,
+    width: itemWidth(),
     height: itemState.height,
     show: false,
     frame: false,
@@ -277,7 +470,8 @@ function createItemWindow() {
   });
   itemWin.setAlwaysOnTop(true, 'screen-saver');
   itemWin.setIgnoreMouseEvents(true, { forward: true });
-  itemWin.loadURL(rendererUrl('item'));
+  itemWin.loadURL(overlayUrl('item'));
+  itemWin.webContents.on('did-finish-load', () => applyZoom(itemWin));
   itemWin.on('closed', () => (itemWin = null));
 }
 
@@ -292,10 +486,10 @@ function placeItemWindow() {
   const h = Math.min(itemState.height, bounds.height - 20);
   // À direita do cursor; se não couber, à esquerda.
   let x = c.x + 28;
-  if (x + ITEM_WIDTH > bounds.x + bounds.width) x = c.x - ITEM_WIDTH - 28;
+  if (x + itemWidth() > bounds.x + bounds.width) x = c.x - itemWidth() - 28;
   let y = c.y - Math.round(h / 3);
   y = Math.max(bounds.y + 10, Math.min(y, bounds.y + bounds.height - h - 10));
-  itemWin.setBounds({ x: Math.round(x), y: Math.round(y), width: ITEM_WIDTH, height: h });
+  itemWin.setBounds({ x: Math.round(x), y: Math.round(y), width: itemWidth(), height: h });
 }
 
 function showItem(text) {
@@ -405,7 +599,7 @@ function macroItems() {
 
 function createMacroWindow() {
   macroWin = new BrowserWindow({
-    width: MACRO_WIDTH,
+    width: macroWidth(),
     height: macroState.height,
     show: false,
     frame: false,
@@ -420,7 +614,8 @@ function createMacroWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   macroWin.setAlwaysOnTop(true, 'screen-saver');
-  macroWin.loadURL(rendererUrl('macros'));
+  macroWin.loadURL(overlayUrl('macros'));
+  macroWin.webContents.on('did-finish-load', () => applyZoom(macroWin));
   macroWin.on('closed', () => (macroWin = null));
 }
 
@@ -428,9 +623,9 @@ function placeMacroWindow() {
   const c = screen.getCursorScreenPoint();
   const { bounds } = screen.getDisplayNearestPoint(c);
   const h = Math.min(macroState.height, bounds.height - 20);
-  const x = Math.max(bounds.x + 10, Math.min(c.x - Math.round(MACRO_WIDTH / 2), bounds.x + bounds.width - MACRO_WIDTH - 10));
+  const x = Math.max(bounds.x + 10, Math.min(c.x - Math.round(macroWidth() / 2), bounds.x + bounds.width - macroWidth() - 10));
   const y = Math.max(bounds.y + 10, Math.min(c.y - Math.round(h / 2), bounds.y + bounds.height - h - 10));
-  macroWin.setBounds({ x, y, width: MACRO_WIDTH, height: h });
+  macroWin.setBounds({ x, y, width: macroWidth(), height: h });
 }
 
 function openMacroMenu() {
@@ -503,6 +698,7 @@ function registerHotkeys() {
     }
   };
   bindFn(hk.hideout, () => void sendChatCommand('/hideout'));
+  if (config?.window?.escMenu !== false) bindFn('Escape', onEscHotkey);
   bindFn(hk.macroMenu, () => (macroState.visible ? closeMacroMenu() : openMacroMenu()));
   const bind = (accel, cmd) => {
     if (!accel) return;
@@ -559,6 +755,15 @@ function registerIpc() {
     if (prev?.log?.file !== config?.log?.file || prev?.log?.character !== config?.log?.character) startWatcher();
     if (JSON.stringify(prev?.hotkeys) !== JSON.stringify(config?.hotkeys) || prev?.itemInfo?.omnikey !== config?.itemInfo?.omnikey) registerHotkeys();
     startClipboardWatch();
+    if (prev?.hud?.scale !== config?.hud?.scale) {
+      for (const w of [hudWin, itemWin, macroWin]) applyZoom(w);
+      if (hudWin) {
+        const b = hudWin.getBounds();
+        const size = hudSize();
+        hudWin.setBounds({ x: b.x, y: b.y + b.height - size.height, ...size });
+        saveHudPosition();
+      }
+    }
     applyHudLock();
     lastEnvKey = '';
     pollEnv();
@@ -610,7 +815,8 @@ function registerIpc() {
   });
 
   ipcMain.on('item:size', (_e, height) => {
-    itemState.height = Math.max(80, Math.min(900, Math.round(Number(height) || 300)));
+    // A janela mede em px de CSS; com zoom, o tamanho real é maior.
+    itemState.height = Math.max(80, Math.min(1600, Math.round((Number(height) || 300) * overlayZoom())));
     if (itemState.visible) placeItemWindow();
   });
   ipcMain.on('item:hide', () => hideItem());
@@ -620,7 +826,7 @@ function registerIpc() {
   ipcMain.on('macros:run', (_e, index) => void runMacro(Number(index)));
   ipcMain.on('macros:close', () => closeMacroMenu());
   ipcMain.on('macros:size', (_e, height) => {
-    macroState.height = Math.max(60, Math.min(700, Math.round(Number(height) || 300)));
+    macroState.height = Math.max(60, Math.min(1200, Math.round((Number(height) || 300) * overlayZoom())));
     if (macroState.visible) placeMacroWindow();
   });
   ipcMain.on('item:interactive', (_e, on) => {
@@ -633,11 +839,7 @@ function registerIpc() {
     send(mainWin, 'hud:request-state', null);
   });
   ipcMain.on('hud:command', (_e, cmd) => {
-    if (cmd?.type === 'openRoute' && mainWin) {
-      if (mainWin.isMinimized()) mainWin.restore();
-      mainWin.show();
-      mainWin.focus();
-    }
+    if (cmd?.type === 'openRoute' && mainWin) showMainOverGame();
     send(mainWin, 'hud:command', cmd);
   });
   ipcMain.on('hud:interactive', (_e, interactive) => {
@@ -647,7 +849,7 @@ function registerIpc() {
   ipcMain.on('hud:reset-position', () => {
     if (!hudWin) return;
     const p = defaultHudPosition();
-    hudWin.setBounds({ ...p, ...HUD_SIZE });
+    hudWin.setBounds({ ...p, ...hudSize() });
     saveHudPosition();
   });
   // Arrastar pela alça: o HUD segue o cursor até o botão ser solto.
@@ -661,7 +863,7 @@ function registerIpc() {
       if (!hudWin) return;
       const p = screen.getCursorScreenPoint();
       // setBounds com tamanho fixo: setPosition em monitores com escala (125%, 150%) faz a janela crescer.
-      hudWin.setBounds({ x: p.x - off.x, y: p.y - off.y, ...HUD_SIZE });
+      hudWin.setBounds({ x: p.x - off.x, y: p.y - off.y, ...hudSize() });
     }, 10);
   });
   ipcMain.on('hud:drag-end', () => {
@@ -676,11 +878,9 @@ function registerIpc() {
 /* Ciclo de vida                                                       */
 /* ------------------------------------------------------------------ */
 
-app.on('second-instance', () => {
-  if (mainWin) {
-    if (mainWin.isMinimized()) mainWin.restore();
-    mainWin.focus();
-  }
+app.on('second-instance', () => showMain());
+app.on('before-quit', () => {
+  quitting = true;
 });
 
 app.whenReady().then(() => {
@@ -705,7 +905,9 @@ app.whenReady().then(() => {
   });
 
   registerIpc();
+  registerOverlayProtocol();
   createMainWindow();
+  createTray();
   createHudWindow();
   createItemWindow();
   createMacroWindow();
@@ -722,6 +924,7 @@ app.whenReady().then(() => {
 
   // A leitura do log começa quando a interface chama `log:restart` (pronta para receber eventos).
   envTimer = setInterval(pollEnv, 1000);
+
 
   // Apenas para desenvolvimento: captura as duas janelas em PNG e fecha (GDE_SNAPSHOT_DIR=pasta).
   if (process.env.GDE_SNAPSHOT_DIR) {
@@ -753,7 +956,7 @@ app.whenReady().then(() => {
         await mainWin.webContents.executeJavaScript(`location.hash = '#/${route}'`);
         await new Promise((r) => setTimeout(r, 1500));
         const img = await mainWin.webContents.capturePage();
-        fs.writeFileSync(path.join(dir, 'main-' + route + '.png'), img.toPNG());
+        fs.writeFileSync(path.join(dir, 'main-' + route.replace(/[^a-z0-9]+/gi, '-') + '.png'), img.toPNG());
       }
       app.quit();
     }, Number(process.env.GDE_SNAPSHOT_DELAY || 5000));
@@ -766,6 +969,7 @@ app.on('will-quit', () => {
   if (autoDetectTimer) clearInterval(autoDetectTimer);
   if (clipTimer) clearInterval(clipTimer);
   if (updateTimer) clearInterval(updateTimer);
+  if (escTimer) clearInterval(escTimer);
   watcher?.stop();
 });
 

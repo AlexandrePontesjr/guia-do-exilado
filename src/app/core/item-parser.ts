@@ -219,5 +219,37 @@ export function parseItem(raw: string): ParsedItem | null {
   item.prefixes = item.mods.filter((m) => m.kind === 'prefix').length;
   item.suffixes = item.mods.filter((m) => m.kind === 'suffix').length;
   item.maxAffixes = item.rarity === 'Rare' ? 3 : item.rarity === 'Magic' ? 1 : 0;
+  if (item.rarity === 'Magic' && !item.base) item.base = magicBase(item);
   return item;
+}
+
+/** Item mágico só tem uma linha de nome ("Prefixo Base of Sufixo"): tira os nomes dos afixos. */
+function magicBase(item: ParsedItem): string {
+  let base = item.name;
+  for (const m of item.mods) {
+    if (!m.name) continue;
+    if (m.kind === 'prefix' && base.startsWith(m.name + ' ')) base = base.slice(m.name.length + 1);
+    if (m.kind === 'suffix' && base.endsWith(' ' + m.name)) base = base.slice(0, -(m.name.length + 1));
+  }
+  return base.trim();
+}
+
+/** Classes cuja página no poe2db é dividida pelo atributo da defesa (Body_Armours_str_int etc.). */
+const DEFENCE_CLASSES = /^(Body Armours|Helmets|Gloves|Boots|Shields)$/;
+
+/**
+ * Página de modificadores do poe2db para o item: "Body_Armours_dex", "Helmets_str_int", "Bows"...
+ * A defesa diz o atributo: Armour = str, Evasion = dex, Energy Shield = int.
+ */
+export function modifiersPage(item: ParsedItem): string {
+  const cls = item.itemClass.trim();
+  if (!cls) return '';
+  if (!DEFENCE_CLASSES.test(cls)) return cls;
+  const has = (re: RegExp) => item.properties.some((p) => re.test(p.label));
+  const attrs = [
+    has(/^Armour/i) ? 'str' : '',
+    has(/^Evasion/i) ? 'dex' : '',
+    has(/^Energy Shield/i) ? 'int' : '',
+  ].filter(Boolean);
+  return attrs.length ? cls + '_' + attrs.join('_') : cls;
 }

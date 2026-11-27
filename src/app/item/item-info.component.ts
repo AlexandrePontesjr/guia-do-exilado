@@ -1,11 +1,11 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, inject, signal } from '@angular/core';
 import { bridge } from '../core/bridge';
 import { I18n, TPipe } from '../core/i18n/i18n';
-import { ItemMod, parseItem } from '../core/item-parser';
+import { ItemMod, modifiersPage, parseItem } from '../core/item-parser';
 import { ConfigService } from '../core/config.service';
 import { MapInfoService } from '../core/map-info.service';
 import { DataService } from '../core/data.service';
-import { MAP_MOD_TYPES } from '../core/map-mods-pt';
+import type { MapModHit } from '../core/map-parser';
 
 /**
  * Item info: aparece perto do cursor quando um item do PoE2 é copiado
@@ -42,10 +42,37 @@ export class ItemInfoComponent implements AfterViewInit, OnDestroy {
     return this.maps.parse(it);
   });
 
-  protected readonly mapGroups = computed(() => {
+  /** Lista completa (aberta pelo "Ver outros"); começa recolhida a cada waystone novo. */
+  protected readonly expanded = signal(false);
+
+  /**
+   * Resumo do waystone: os modificadores que importam (nota 3–4; ou 2 se não houver)
+   * ficam à vista, o resto vai para "Ver outros".
+   */
+  protected readonly verdict = computed(() => {
     const mp = this.mapInfo();
-    if (!mp) return [];
-    return MAP_MOD_TYPES.map((type) => ({ type, mods: mp.mods.filter((m) => m.type === type) })).filter((g) => g.mods.length);
+    const empty = [] as MapModHit[];
+    if (!mp) return { key: empty, wanted: empty, rest: empty, interest: 0, dangerText: '' };
+    // Pontos de atenção: notas 3–4 (ou 2, se não houver nada pior).
+    const cut = mp.mods.some((m) => m.rank >= 3) ? 3 : 2;
+    const key = mp.mods.filter((m) => m.rank >= cut);
+    const wanted = mp.mods.filter((m) => (m.interest ?? 0) > 0 && m.rank < cut).sort((x, y) => (y.interest ?? 0) - (x.interest ?? 0));
+    const hideNeutral = this.cfg.config().mapInfo.hideNeutral;
+    const rest = mp.mods.filter((m) => m.rank < cut && !(m.interest ?? 0) && !(hideNeutral && m.rank === 0));
+    // Interesse do mapa: a maior estrela entre os mods; propriedades que batem o mínimo contam como desejável.
+    let interest = Math.max(0, ...mp.mods.map((m) => m.interest ?? 0));
+    if (!interest && mp.summary.some((s) => s.ok)) interest = 1;
+    const n = key.length;
+    const one = n === 1 ? '1' : 'N';
+    const dangerText =
+      mp.danger >= 4
+        ? this.i18n.t('map.verdict.avoid' + one, { n })
+        : mp.danger === 3
+          ? this.i18n.t('map.verdict.danger' + one, { n })
+          : mp.danger === 2
+            ? this.i18n.t('map.verdict.warn' + one, { n })
+            : this.i18n.t('map.verdict.ok');
+    return { key, wanted, rest, interest, dangerText };
   });
 
   protected cycle(id: string): void {
@@ -57,7 +84,10 @@ export class ItemInfoComponent implements AfterViewInit, OnDestroy {
 
   constructor() {
     document.body.classList.add('hud-mode');
-    this.unsub = bridge.item.onShow((text) => this.raw.set(text));
+    this.unsub = bridge.item.onShow((text) => {
+      this.expanded.set(this.cfg.config().mapInfo.compact === false);
+      this.raw.set(text);
+    });
   }
 
   ngAfterViewInit(): void {
@@ -95,13 +125,15 @@ export class ItemInfoComponent implements AfterViewInit, OnDestroy {
   protected readonly links = computed(() => {
     const it = this.item();
     if (!it) return [];
-    const wiki = (page: string) => 'https://www.poe2wiki.net/wiki/' + encodeURIComponent(page.replace(/ /g, '_'));
+    // A busca da wiki cai direto na página quando o nome existe (e lista resultados quando não).
+    const wiki = (page: string) => 'https://www.poe2wiki.net/index.php?search=' + encodeURIComponent(page);
+    const db = (page: string) => 'https://poe2db.tw/us/' + encodeURIComponent(page.replace(/ /g, '_'));
     const out: { label: string; url: string }[] = [];
     const main = it.rarity === 'Unique' || !it.base ? it.name : it.base;
     if (main) out.push({ label: 'Wiki: ' + main, url: wiki(main) });
-    if (it.itemClass) out.push({ label: 'Wiki: ' + it.itemClass, url: wiki(it.itemClass) });
-    const base = it.base || it.name;
-    if (base) out.push({ label: this.i18n.t('item.link.poe2db'), url: 'https://poe2db.tw/us/' + encodeURIComponent(base.replace(/ /g, '_')) });
+    if (main) out.push({ label: 'poe2db: ' + main, url: db(main) });
+    const modsPage = modifiersPage(it);
+    if (modsPage) out.push({ label: this.i18n.t('item.link.poe2db'), url: db(modsPage) + '#ModifiersCalc' });
     out.push({ label: 'Craft of Exile', url: 'https://www.craftofexile.com/?game=poe2' });
     return out;
   });

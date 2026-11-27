@@ -1,0 +1,140 @@
+:host {
+  display: block;
+}
+
+.page {
+  padding: 28px clamp(24px, 4vw, 70px) 30px;
+}
+
+.eyebrow {
+  font-family: var(--font-title);
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  font-size: 0.95rem;
+  color: #c9c2b6;
+}
+
+.copper-rule {
+  margin: 10px 0 12px;
+  width: 130px;
+}
+
+h1 {
+  font-family: var(--font-body);
+  font-size: 3rem;
+  font-weight: 600;
+  color: #f4ebde;
+  margin: 0 0 24px;
+}
+
+.timer {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  flex-wrap: wrap;
+  padding: 18px 24px;
+  margin-bottom: 24px;
+  > app-icon {
+    color: var(--copper-2);
+  }
+}
+
+.clock {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  .lbl {
+    color: var(--muted);
+  }
+  .val {
+    font-size: 1.7rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+}
+
+.state {
+  color: var(--muted);
+  &.running {
+    color: var(--ok);
+  }
+  &.finished {
+    color: var(--copper-2);
+  }
+}
+
+.timer-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.act {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  min-height: 150px;
+  padding: 22px 26px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text);
+  transition: border-color 0.15s, transform 0.1s;
+  &:hover {
+    border-color: var(--copper-dim);
+  }
+  &.current {
+    border-color: var(--copper);
+    box-shadow: 0 0 18px rgba(227, 120, 50, 0.15);
+  }
+}
+
+.a-name {
+  font-family: var(--font-title);
+  font-size: 1.45rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.a-draft {
+  font-size: 1rem;
+  color: var(--edge);
+}
+
+.a-bar {
+  height: 8px;
+  margin-top: auto;
+  border-radius: 4px;
+  background: #1d1814;
+  overflow: hidden;
+  span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, #9c5a2c, var(--copper-2));
+  }
+}
+
+.a-meta {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 1.15rem;
+}
+
+.a-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}

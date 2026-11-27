@@ -45,7 +45,7 @@ export class HudSyncService {
     return {
       actLabel: step ? this.i18n.actLabel(step.act) : '',
       areaName: step ? this.data.areaName(step.area) : this.i18n.t('hud.waiting'),
-      stepTitle: step?.title ?? '',
+      stepTitle: step ? this.data.localize(step.title) : '',
       stepKind: step?.kind ?? 'quest',
       stepNotes: step?.notes ?? [],
       optionals: cfg.guide.showOptionals ? (step?.optionals ?? []).map((o) => this.rewards.optional(o)) : [],

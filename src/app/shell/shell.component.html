@@ -1,80 +1,70 @@
-<div class="titlebar"></div>
-<aside class="sidebar">
+<header class="topbar">
   <div class="brand">
     <app-emblem class="emblem" />
     <div class="brand-text">
-      <h1>Guia do<br />Exilado</h1>
-      <div class="brand-rule"><span></span><i></i><span></span></div>
+      <span class="name">Guia do<br />Exilado</span>
+      <span class="rule"><i></i><b></b><i></i></span>
     </div>
   </div>
 
-  <nav>
+  <nav class="topnav">
     @for (item of nav; track item.path) {
-      <a [routerLink]="item.path" routerLinkActive="active" class="nav-item">
-        <app-icon [name]="item.icon" [size]="26" [stroke]="1.4" />
-        <span>{{ item.label | t }}</span>
-      </a>
+      <a [routerLink]="item.path" routerLinkActive="active" class="nav-item">{{ item.label | t }}</a>
     }
   </nav>
+</header>
+
+<main class="content">
+  <router-outlet />
+</main>
+
+<footer class="statusbar">
+  <div class="st-item" [title]="log.file() || ''">
+    <span class="dot" [class.on]="log.status() === 'ok'" [class.bad]="log.status() === 'not-found' || log.status() === 'error'"></span>
+    @switch (log.status()) {
+      @case ('ok') { {{ 'log.watching' | t }} }
+      @case ('not-found') { {{ 'log.notFound' | t }} }
+      @case ('error') { {{ 'log.error' | t }} }
+      @default { {{ 'log.status' | t }}… }
+    }
+  </div>
+  @if (log.level()) {
+    <div class="st-item">
+      <strong>{{ log.character() }}</strong>
+      <span class="muted">{{ log.className() }} · {{ 'level.char' | t }} {{ log.level() }}</span>
+    </div>
+  }
+  <div class="st-item">
+    <app-icon name="timer" [size]="15" />
+    <span class="val">{{ timer.totalLabel() }}</span>
+    <span class="muted">{{ 'timer.' + timer.status() | t }}</span>
+    @if (timer.status() === 'paused') {
+      <span class="muted reason">({{ timerReason() }})</span>
+    }
+  </div>
 
   @if (updates.status(); as up) {
     @if (up.state === 'available' || up.state === 'downloading' || up.state === 'installing' || (up.state === 'error' && up.latest)) {
-      <div class="update">
-        <div class="up-title"><app-icon name="download" [size]="18" /> {{ 'update.available' | t: { v: up.latest ?? '' } }}</div>
+      <div class="st-item update">
+        <app-icon name="download" [size]="15" />
+        <span>{{ 'update.available' | t: { v: up.latest ?? '' } }}</span>
         @switch (up.state) {
           @case ('downloading') {
-            <div class="up-bar"><span [style.width.%]="(up.progress ?? 0) * 100"></span></div>
-            <div class="up-sub">{{ 'update.downloading' | t: { p: ((up.progress ?? 0) * 100).toFixed(0) } }}</div>
+            <span class="muted">{{ 'update.downloading' | t: { p: ((up.progress ?? 0) * 100).toFixed(0) } }}</span>
           }
           @case ('installing') {
-            <div class="up-sub">{{ 'update.installing' | t }}</div>
+            <span class="muted">{{ 'update.installing' | t }}</span>
           }
           @default {
-            @if (up.state === 'error') {
-              <div class="up-sub err">{{ up.error }}</div>
+            @if (up.kind !== 'dev') {
+              <button class="link" (click)="updates.install()">{{ 'update.install' | t }}</button>
             }
-            <div class="up-actions">
-              @if (up.kind !== 'dev') {
-                <button class="btn small primary" (click)="updates.install()">{{ 'update.install' | t }}</button>
-              }
-              <button class="btn small ghost" (click)="openRelease(up.url)">{{ 'update.notes' | t }}</button>
-            </div>
+            <button class="link muted" (click)="openRelease(up.url)">{{ 'update.notes' | t }}</button>
           }
         }
       </div>
     }
   }
 
-  <div class="status">
-    <div class="status-row" [title]="log.file() || ''">
-      <span class="dot" [class.on]="log.status() === 'ok'" [class.bad]="log.status() === 'not-found' || log.status() === 'error'"></span>
-      <span>
-        @switch (log.status()) {
-          @case ('ok') { {{ 'log.watching' | t }} }
-          @case ('not-found') { {{ 'log.notFound' | t }} }
-          @case ('error') { {{ 'log.error' | t }} }
-          @default { {{ 'log.status' | t }}… }
-        }
-      </span>
-    </div>
-    @if (log.level()) {
-      <div class="status-row char">
-        <strong>{{ log.character() }}</strong>
-        <span class="muted">{{ log.className() }} · {{ 'level.char' | t }} {{ log.level() }}</span>
-      </div>
-    }
-    <div class="timer-mini">
-      <app-icon name="timer" [size]="18" />
-      <span class="t-total">{{ timer.totalLabel() }}</span>
-      <span class="muted">·</span>
-      <span class="muted">{{ 'timer.' + timer.status() | t }}</span>
-      @if (timer.status() === 'paused') {
-        <span class="reason">({{ timerReason() }})</span>
-      }
-    </div>
-  </div>
-</aside>
-
-<main class="content">
-  <router-outlet />
-</main>
+  <span class="by"><span class="z">Z</span> {{ 'app.by' | t }}</span>
+</footer>

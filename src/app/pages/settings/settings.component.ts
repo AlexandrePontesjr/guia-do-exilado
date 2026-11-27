@@ -26,7 +26,7 @@ export class SettingsComponent {
   protected readonly candidates = signal<{ file: string; mtime: number }[]>([]);
   protected readonly hotkeyNames: HotkeyName[] = ['omnikey', 'hideout', 'macroMenu', 'prev', 'next', 'pause', 'toggleHud'];
   protected readonly isElectron = bridge.isElectron;
-  protected readonly gameNameModes = ['both', 'en', 'pt'] as const;
+  protected readonly gameNameModes = ['en', 'pt'] as const;
 
   constructor() {
     void bridge.log.candidates().then((c) => this.candidates.set(c));
@@ -54,7 +54,7 @@ export class SettingsComponent {
     this.cfg.patch('log', { character: name.trim() });
   }
 
-  protected bool(section: 'guide' | 'timer' | 'hud' | 'itemInfo' | 'updates', key: string, ev: Event): void {
+  protected bool(section: 'guide' | 'timer' | 'hud' | 'itemInfo' | 'updates' | 'window', key: string, ev: Event): void {
     const v = (ev.target as HTMLInputElement).checked;
     this.cfg.patch(section, { [key]: v } as never);
   }
@@ -62,6 +62,10 @@ export class SettingsComponent {
   protected setAfk(v: number): void {
     const n = Math.max(5, Math.min(600, Math.round(Number(v) || 10)));
     this.cfg.patch('timer', { afkSeconds: n });
+  }
+
+  protected setScale(v: number): void {
+    this.cfg.patch('hud', { scale: Math.max(0.6, Math.min(1.6, Number(v) || 1)) });
   }
 
   protected setOpacity(v: number): void {

@@ -13,12 +13,14 @@ export interface MapModHit {
   label: string;
   value: string;
   rank: number;
+  /** Interesse para o farm: 0 nenhum, 1 desejável, 2 prioritário. */
+  interest?: number;
 }
 
 export interface MapInfo {
   name: string;
   tier?: number;
-  summary: { label: string; value: string }[];
+  summary: { label: string; value: string; prop: string; ok?: boolean }[];
   mods: MapModHit[];
   unknown: string[];
   corrupted: boolean;
@@ -72,7 +74,7 @@ export function parseMap(
   const info: MapInfo = {
     name: item.name,
     tier: tierProp ? parseInt(tierProp.value, 10) : tierMatch ? Number(tierMatch[1]) : undefined,
-    summary: item.properties.filter((p) => SUMMARY[p.label]).map((p) => ({ label: SUMMARY[p.label], value: p.value })),
+    summary: item.properties.filter((p) => SUMMARY[p.label]).map((p) => ({ label: SUMMARY[p.label], value: p.value, prop: p.label })),
     mods: [],
     unknown: [],
     corrupted: item.corrupted,

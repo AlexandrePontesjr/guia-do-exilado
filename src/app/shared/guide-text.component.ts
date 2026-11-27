@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { DataService } from '../core/data.service';
 import type { RewardItem } from '../core/models';
 import { GameIconComponent } from './game-icon.component';
 
@@ -6,6 +7,10 @@ const KEYWORDS: [RegExp, string][] = [
   [/^waypoints?$/i, 'waypoint'],
   [/^portal$/i, 'portal'],
   [/^checkpoints?$/i, 'checkpoint'],
+  [/^(entrada|entrance)$/i, 'entrance'],
+  [/^arena$/i, 'arena'],
+  // NPCs de missão (o ícone do minimapa ajuda a achar quem procurar)
+  [/^(Renly|Una|Leitis|Finn|Zarka|Asala|Alva|Oswald|Dannig|Servi|Shambrin|Halani|Sekhema|Rhodri|Tujen|Hilda|Doryani)$/, 'npc'],
 ];
 
 /** Texto do guia com ícones antes de palavras-chave (waypoint, portal, checkpoint). */
@@ -19,8 +24,10 @@ const KEYWORDS: [RegExp, string][] = [
 export class GuideTextComponent {
   readonly text = input('');
   readonly iconSize = input(16);
+  private data = inject(DataService);
   protected readonly parts = computed(() =>
-    this.text()
+    this.data
+      .localize(this.text())
       .split(/(\s+)/)
       .map((w) => {
         const clean = w.replace(/[.,:;!?)]+$/, '');

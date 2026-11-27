@@ -47,6 +47,8 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 - **Atualizador**: confere a última Release do GitHub ao abrir e a cada 6 h; a versão instalada se atualiza e reabre, a portátil baixa o novo EXE na mesma pasta e o abre. Confere tamanho e SHA-256.
 - **Idioma**: app em português ou inglês; nomes do jogo (áreas, classes, bases, únicos) em inglês, português ou os dois, com tradução do poe2db.
 - **Guia com recompensas**: cada passo mostra a recompensa oficial da missão (poe2db), com ícone e nome EN/PT; opcionais mostram a recompensa em ícones no HUD. Ícones próprios (gemas, ouro, livro, patuá, runa, anel, waypoint, portal, checkpoint...).
+- **Idioma dos nomes**: inglês (como no cliente) ou português; no modo português o texto do guia também troca áreas, chefes e itens pelos nomes oficiais em pt-BR.
+- **Janela por cima do jogo**: segurar ESC com o PoE2 em foco abre o Guia por cima do jogo; ao clicar no jogo ele volta para a barra de tarefas. Começa minimizado.
 - **Morte não avança o guia**: o renascimento depois de "has been slain" é ignorado.
 - **Diagnóstico**: `%APPDATA%\guia-do-exilado\debug.log`.
 
@@ -68,6 +70,23 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 1. **Minor QoL tools**: avaliar item por item do `qol tools.ahk` (alarme/timer, notas, etc.).
 
 ## Histórico de entregas
+
+- **0.3.2**:
+  - Layout novo: navegação no topo, aba Campanha no estilo do mockup (quests à esquerda, área em destaque, barra de progresso do ato) e página **Atos** com o cronômetro.
+  - Overlays escalam com a resolução (base 1080p) + ajuste de tamanho do HUD nas Configurações.
+  - HUD começa encostado embaixo, no centro (como o Exile-UI).
+  - Segurar ESC abre o Guia sem pausar o jogo; toque curto continua sendo ESC normal.
+  - Nomes do jogo só em inglês ou só em português; ícones do Exile-UI; só recompensas importantes.
+  - HUD mais estreito com texto bem maior; item info com texto maior.
+  - Atalhos padrão: F5 = hideout, F3 = menu de macros.
+  - Links do item info: wiki pela busca, poe2db da base e página de modificadores certa (ex.: Body_Armours_dex).
+  - App roda escondido com ícone na bandeja; segurar ESC (250 ms, como o Exile-UI) abre o Guia sobre o jogo; o X só esconde.
+  - Overlays em outra origem (gde://overlay): o zoom deles não mexe mais na janela principal (era por isso que o HUD ficava pequeno no jogo).
+  - Map-info novo: resumo do perigo no overlay (resto em "Ver outros"), página com contadores, abas, perfis por build, exportar/importar e regex de waystones.
+  - Frascos fora das recompensas importantes; página Atos ocupa a tela toda.
+  - HUD: "(opcional)" antes das missões opcionais. Página Mapas dividida ~70/30, cada coluna com rolagem própria.
+  - Regex: abas Criar / Biblioteca (buscas prontas por classe) / Minhas Regex (favoritos, coleções); "O que esta busca encontra?"; favoritas sugeridas na Campanha ao chegar na cidade.
+  - Map-info com interesse de farm (estrelas: desejável/prioritário), perfis de farm separados dos de build (modelos Currency, Gold, Experience, Essence, Strongbox), valores mínimos (raridade, quantidade, pack size, monstros raros, waystones) e busca em 3 modos: evitar, encontrar e combinar. Tokens evitam as linhas extras dos mods atuais ("more Waystones found", "more Pack size"...), conferidas no poe2db.
 
 - **0.3.0**:
   - Regex de vendedor (bases, defesa, raridade e modificadores) no lugar das gemas.

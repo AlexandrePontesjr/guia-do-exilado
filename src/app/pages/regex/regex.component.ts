@@ -6,9 +6,10 @@ import { I18n, TPipe } from '../../core/i18n/i18n';
 import { SEARCH_LIMIT } from '../../core/regex';
 import { VENDOR_CLASSES, VENDOR_GROUPS, buildVendorRegex } from '../../core/vendor-regex';
 import type { SavedString } from '../../core/models';
+import { REGEX_LIBRARY } from '../../core/regex-library';
 import { IconComponent } from '../../shared/icon.component';
 
-type Tab = 'vendor' | 'saved';
+type Tab = 'vendor' | 'library' | 'saved';
 
 /**
  * Módulo Regex: gera buscas e só as copia para a área de transferência.
@@ -26,7 +27,8 @@ export class RegexComponent {
   protected i18n = inject(I18n);
 
   protected readonly limit = SEARCH_LIMIT;
-  protected readonly tab = signal<Tab>('vendor');
+  /** Aba inicial; aceita #/regex?tab=library|saved (links e testes). */
+  protected readonly tab = signal<Tab>((/[?&]tab=(library|saved)/.exec(location.hash)?.[1] as Tab) ?? 'vendor');
   protected readonly toast = signal('');
 
   /* ---------- Vendedor ---------- */
@@ -54,10 +56,8 @@ export class RegexComponent {
 
   /** Nome da opção conforme a preferência de nomes do jogo (inglês, português ou os dois). */
   protected label(o: { en: string; pt: string }): { main: string; sub: string } {
-    const mode = this.cfg.config().ui?.gameNames ?? 'both';
-    if (mode === 'en' || this.i18n.lang() === 'en') return { main: o.en, sub: mode === 'both' && o.pt !== o.en ? o.pt : '' };
-    if (mode === 'pt') return { main: o.pt, sub: '' };
-    return { main: o.pt, sub: o.pt !== o.en ? o.en : '' };
+    // Nomes do jogo no idioma escolhido (só inglês ou só português).
+    return { main: this.cfg.config().ui?.gameNames === 'pt' ? o.pt : o.en, sub: '' };
   }
 
   protected toggleClass(id: string): void {
@@ -107,8 +107,49 @@ export class RegexComponent {
     this.flash(this.i18n.t('regex.vendor.savedOk'));
   }
 
-  /* ---------- Strings salvas ---------- */
+  /**
+   * "O que esta busca encontra?": a seleção atual em linguagem simples,
+   * para quem não sabe ler a expressão.
+   */
+  protected readonly explain = computed(() => {
+    const names = (groups: typeof VENDOR_CLASSES, has: (g: string, id: string) => boolean) =>
+      groups.flatMap((g) => g.options.filter((o) => has(g.id, o.id)).map((o) => this.label(o).main));
+    const classes = names(VENDOR_CLASSES, (_g, id) => this.classes().has(id));
+    const mods = names(VENDOR_GROUPS, (g, id) => this.isOn(g, id));
+    if (this.moveSpeed()) mods.unshift(this.i18n.t('regex.explain.move', { n: this.moveSpeed() }));
+    const extra: string[] = [];
+    if (this.minItemLevel()) extra.push(this.i18n.t('regex.explain.ilvl', { n: this.minItemLevel() }));
+    if (this.maxReqLevel()) extra.push(this.i18n.t('regex.explain.req', { n: this.maxReqLevel() }));
+    return { classes, mods, extra };
+  });
+
+  /* ---------- Biblioteca (buscas prontas) ---------- */
+  protected readonly libFilter = signal('');
+  protected readonly library = computed(() => {
+    const q = this.libFilter().trim().toLowerCase();
+    const pt = this.i18n.lang() !== 'en';
+    const list = REGEX_LIBRARY.map((e) => ({ ...e, ...(pt ? e.pt : e.en) })).filter(
+      (e) => !q || e.name.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q) || e.text.toLowerCase().includes(q),
+    );
+    return [
+      { id: 'essentials', items: list.filter((e) => e.section === 'essentials') },
+      { id: 'class', items: list.filter((e) => e.section === 'class') },
+    ].filter((g) => g.items.length);
+  });
+
+  /** Copia uma busca da biblioteca para "Minhas Regex" (já como favorita). */
+  protected saveFromLibrary(e: { name: string; text: string }): void {
+    this.cfg.update((c) => ({
+      ...c,
+      regex: { ...c.regex, saved: [{ id: crypto.randomUUID(), name: e.name, category: this.i18n.t('regex.tab.library'), variants: [e.text], fav: true }, ...c.regex.saved] },
+    }));
+    this.flash(this.i18n.t('regex.lib.savedOk'));
+  }
+
+  /* ---------- Minhas Regex (strings salvas) ---------- */
   protected readonly savedFilter = signal('');
+  protected readonly onlyFav = signal(false);
+  protected readonly importing = signal<string | null>(null);
   protected readonly editing = signal<SavedString | null>(null);
   protected readonly editVariants = signal('');
 
@@ -116,17 +157,44 @@ export class RegexComponent {
     const q = this.savedFilter().trim().toLowerCase();
     return this.cfg
       .config()
-      .regex.saved.filter((s) => !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || s.variants.some((v) => v.toLowerCase().includes(q)));
+      .regex.saved.filter((s) => !this.onlyFav() || s.fav)
+      .filter((s) => !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || s.variants.some((v) => v.toLowerCase().includes(q)))
+      .sort((a, b) => Number(!!b.fav) - Number(!!a.fav));
   });
 
-  protected readonly savedGroups = computed(() => {
-    const map = new Map<string, SavedString[]>();
-    for (const s of this.saved()) {
-      const k = s.category || '—';
-      map.set(k, [...(map.get(k) ?? []), s]);
+  protected toggleFav(id: string): void {
+    this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.map((s) => (s.id === id ? { ...s, fav: !s.fav } : s)) } }));
+  }
+
+  /** Coleção inteira em texto (para compartilhar junto com guias de build). */
+  protected async exportCollection(): Promise<void> {
+    const items = this.cfg.config().regex.saved.map(({ name, category, variants, fav }) => ({ name, category, variants, fav: !!fav }));
+    await bridge.clipboard.write(JSON.stringify({ app: 'guia-do-exilado', kind: 'regex-collection', items }));
+    this.flash(this.i18n.t('regex.saved.exported'));
+  }
+
+  protected importCollection(): void {
+    try {
+      const o = JSON.parse((this.importing() ?? '').trim());
+      if (o?.kind !== 'regex-collection' || !Array.isArray(o.items)) throw new Error();
+      const items: SavedString[] = o.items
+        .filter((i: unknown) => i && typeof (i as SavedString).name === 'string' && Array.isArray((i as SavedString).variants))
+        .slice(0, 300)
+        .map((i: SavedString) => ({
+          id: crypto.randomUUID(),
+          name: String(i.name).slice(0, 80),
+          category: String(i.category ?? '').slice(0, 40),
+          variants: i.variants.filter((v) => typeof v === 'string').map((v) => v.slice(0, 500)).slice(0, 10),
+          fav: !!i.fav,
+        }));
+      if (!items.length) throw new Error();
+      this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: [...items, ...c.regex.saved] } }));
+      this.importing.set(null);
+      this.flash(this.i18n.t('regex.saved.imported', { n: items.length }));
+    } catch {
+      this.flash(this.i18n.t('regex.saved.importBad'));
     }
-    return [...map.entries()].map(([category, items]) => ({ category, items }));
-  });
+  }
 
   protected newString(): void {
     this.editing.set({ id: '', name: '', category: '', variants: [] });

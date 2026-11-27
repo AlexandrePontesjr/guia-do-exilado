@@ -1,0 +1,58 @@
+<div class="page">
+  <header class="head">
+    <span class="eyebrow">{{ 'acts.eyebrow' | t }}</span>
+    <div class="copper-rule"></div>
+    <h1>{{ 'acts.title' | t }}</h1>
+  </header>
+
+  <section class="card timer">
+    <app-icon name="timer" [size]="26" />
+    <div class="clock">
+      <span class="lbl">{{ 'timer.total' | t }}</span>
+      <span class="val">{{ timer.totalLabel() }}</span>
+    </div>
+    <div class="clock">
+      <span class="lbl">{{ i18n.actLabel(timer.currentAct()) }}</span>
+      <span class="val">{{ timer.actLabel() }}</span>
+    </div>
+    <span class="state" [class]="timer.status()">
+      {{ 'timer.' + timer.status() | t }}
+      @if (timer.status() === 'paused') {
+        — {{ 'timer.reason.' + timer.pauseReason() | t }}
+      }
+    </span>
+    <div class="timer-actions">
+      @if (timer.status() === 'idle' || timer.status() === 'finished') {
+        <button class="btn small" (click)="timer.start()"><app-icon name="play" [size]="16" /> {{ 'timer.start' | t }}</button>
+      } @else {
+        <button class="btn small" (click)="timer.togglePause()">
+          <app-icon [name]="timer.manualPause() ? 'play' : 'pause'" [size]="16" />
+          {{ (timer.manualPause() ? 'timer.resume' : 'timer.pause') | t }}
+        </button>
+      }
+      <button class="btn small danger" (click)="resetTimer()" [disabled]="!timer.run()"><app-icon name="reset" [size]="16" /> {{ 'timer.reset' | t }}</button>
+      <button class="btn small" (click)="exportCsv()"><app-icon name="download" [size]="16" /> {{ 'timer.exportCsv' | t }}</button>
+      <button class="btn small ghost" (click)="openFolder()" [title]="'timer.openFolder' | t"><app-icon name="folder" [size]="16" /></button>
+    </div>
+  </section>
+
+  <div class="grid">
+    @for (c of cards(); track c.act) {
+      <button class="card act" [class.current]="c.current" (click)="open(c.act)">
+        <span class="a-name">{{ i18n.actLabel(c.act) }}</span>
+        @if (c.draft) {
+          <span class="a-draft">{{ 'act.draft' | t }}</span>
+        }
+        <div class="a-bar"><span [style.width.%]="c.pct"></span></div>
+        <div class="a-meta">
+          <span>{{ 'acts.steps' | t: { done: c.done, total: c.total } }}</span>
+          <span class="a-time"><app-icon name="timer" [size]="14" /> {{ c.time }}</span>
+        </div>
+      </button>
+    }
+  </div>
+
+  @if (toast()) {
+    <div class="toast">{{ toast() }}</div>
+  }
+</div>

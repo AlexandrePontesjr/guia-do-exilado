@@ -1,80 +1,114 @@
 <div class="page">
   <div class="tabs" role="tablist">
-    @for (a of acts(); track a) {
-      <button
-        class="tab"
-        role="tab"
-        [class.active]="viewAct() === a"
-        [class.current]="guide.currentAct() === a"
-        (click)="viewAct.set(a)"
-      >
+    @for (a of acts(); track a; let i = $index) {
+      @if (a === 5) {
+        <span class="tab-sep"></span>
+      }
+      <button class="tab" role="tab" [class.active]="viewAct() === a" [class.current]="guide.currentAct() === a" (click)="viewAct.set(a)">
         {{ i18n.actLabel(a, true) }}
       </button>
     }
   </div>
 
   <div class="layout">
-    <section class="hero card">
-      @let s = step();
-      <div class="scene-wrap">
-        <app-scene [act]="s?.act ?? 1" [seed]="s?.area ?? ''" />
-        <div class="scene-fade"></div>
-        @if (s && log.areaId() === s.area) {
-          <span class="here chip"><app-icon name="compass" [size]="15" /> {{ 'campaign.youAreHere' | t }}</span>
+    <!-- Coluna da esquerda: objetivo atual + quests do ato -->
+    <aside class="quests">
+      <div class="marks"><span class="mk big"></span><span class="mk"></span></div>
+      @if (step(); as cur) {
+        <h4>{{ 'campaign.mainObjective' | t }}</h4>
+        <button class="current-obj" (click)="viewAct.set(cur.act)">
+          <span class="caret">▾</span> {{ areaName(cur.area) }}
+        </button>
+      }
+      <h4>{{ 'campaign.quests' | t }}</h4>
+      @if (isDraftAct()) {
+        <p class="draft"><app-icon name="info" [size]="14" /> {{ 'act.draftHint' | t }}</p>
+      }
+      <ol class="qlist">
+        @for (st of viewSteps(); track st.id) {
+          @let state = stepState(st);
+          <li [class]="state" [class.in-area]="inArea(st)">
+            <button (click)="guide.goTo(st.id)" [title]="localize(st.title)">
+              @if (state === 'current') {
+                <app-icon [name]="st.kind === 'boss' ? 'skull' : 'diamond'" [size]="17" class="q-ic hot" />
+                <span class="caret">▾</span>
+              } @else if (state === 'done') {
+                <app-icon name="check" [size]="14" [stroke]="2.4" class="q-ic" />
+              } @else {
+                <span class="q-diamond" [class.boss]="st.kind === 'boss'"></span>
+              }
+              <span class="q-name">{{ areaName(st.area) }}</span>
+            </button>
+          </li>
         }
-      </div>
+      </ol>
+    </aside>
 
+    <!-- Conteúdo: passo atual -->
+    <section class="detail">
+      @let s = step();
+      <div class="art">
+        <app-scene [act]="s?.act ?? 1" [seed]="s?.area ?? ''" />
+      </div>
       @if (s) {
-        <div class="hero-body">
-          <div class="eyebrow-line">
-            <span class="eyebrow big">{{ i18n.actLabel(s.act) }} · {{ areaName(s.area) }}</span>
-            <span class="progress">{{ 'campaign.step' | t: { n: guide.index() + 1, total: guide.steps().length } }}</span>
-          </div>
+        <div class="detail-body">
+          <span class="eyebrow">{{ i18n.actLabel(s.act) }}</span>
           <div class="copper-rule"></div>
+          <h1 class="area-title">
+            {{ areaName(s.area) }}
+            @if (log.areaId() === s.area) {
+              <span class="here"><app-icon name="compass" [size]="14" /> {{ 'campaign.youAreHere' | t }}</span>
+            }
+          </h1>
 
           <div class="objective">
             <div class="obj-icon" [class.boss]="s.kind === 'boss'">
-              <app-icon [name]="stepIcon(s)" [size]="30" [stroke]="1.5" />
+              <app-icon [name]="stepIcon(s)" [size]="26" [stroke]="1.5" />
             </div>
-            <h2><app-guide-text [text]="s.title" [iconSize]="26" /></h2>
+            <h2><app-guide-text [text]="s.title" [iconSize]="24" /></h2>
           </div>
+          @if (s.notes?.length) {
+            <p class="desc"><app-guide-text [text]="s.notes![0]" /></p>
+          }
 
-          <div class="divider"></div>
-
-          <div class="meta-row">
+          <div class="meta">
             @if (s.target) {
               <div class="destination">
-                <app-icon name="pin" [size]="22" />
-                <span class="muted">{{ 'campaign.nextDestination' | t }}</span>
-                <app-icon name="arrowRight" [size]="22" class="arrow" />
+                <app-icon name="pin" [size]="20" />
+                <span class="lbl">{{ 'campaign.nextDestination' | t }}</span>
+                <app-icon name="arrowRight" [size]="20" class="arrow" />
                 <span class="dest-name">{{ areaName(s.target) }}</span>
               </div>
             }
-            <div class="level" [class]="'lvl-' + level.state()" [title]="level.stateKey() | t">
-              @if (level.charLevel()) {
-                <span>{{ 'level.char' | t }} {{ level.charLevel() }}</span>
-                @if (level.areaLevel() != null) {
-                  <span class="sep">·</span>
-                  <span>{{ 'level.area' | t }} {{ level.areaLevel() }}</span>
-                  <strong>({{ level.diffLabel() }})</strong>
-                }
-              } @else {
-                <span>{{ 'level.none' | t }}</span>
+            <span class="step-count">{{ 'campaign.step' | t: { n: guide.index() + 1, total: guide.steps().length } }}</span>
+          </div>
+
+          <div class="level" [class]="'lvl-' + level.state()" [title]="level.stateKey() | t">
+            @if (level.charLevel()) {
+              <span>{{ 'level.char' | t }} {{ level.charLevel() }}</span>
+              @if (level.areaLevel() != null) {
+                <span class="sep">·</span>
+                <span>{{ 'level.area' | t }} {{ level.areaLevel() }}</span>
+                <strong>({{ level.diffLabel() }})</strong>
               }
-              @if (level.recommended()) {
-                <span class="rec">{{ 'level.recommended' | t }}: {{ level.recommended() }}</span>
-              }
-            </div>
+            } @else {
+              <span>{{ 'level.none' | t }}</span>
+            }
+            @if (level.recommended()) {
+              <span class="rec">{{ 'level.recommended' | t }}: {{ level.recommended() }}</span>
+            }
           </div>
 
           @if (s.rewards?.length) {
-            <div class="rewards">
-              <span class="rw-tag">{{ 'campaign.reward' | t }}</span>
-              @for (r of s.rewards; track $index) {
-                @let rw = rewards.forReward(r);
-                <app-reward-line [from]="rw.from" [items]="rw.items" [iconSize]="18" />
-              }
-            </div>
+            @let rws = rewardList(s);
+            @if (rws.length) {
+              <div class="rewards">
+                <span class="rw-tag">{{ 'campaign.reward' | t }}</span>
+                @for (rw of rws; track $index) {
+                  <app-reward-line [from]="rw.from" [items]="rw.items" [iconSize]="22" />
+                }
+              </div>
+            }
           }
 
           @if (cfg.config().guide.showOptionals && s.optionals?.length) {
@@ -82,106 +116,61 @@
               @for (o of s.optionals; track $index) {
                 @let op = rewards.optional(o);
                 <li>
-                  <span class="opt-tag">{{ 'campaign.optional' | t }}</span> <app-guide-text [text]="op.text" />
+                  <span class="opt-tag">{{ 'campaign.optional' | t }}</span>
+                  <app-guide-text [text]="op.text" />
                   @if (op.reward.length) {
-                    <span class="opt-rw"><app-reward-line [items]="op.reward" /></span>
+                    <span class="opt-rw"><app-reward-line [items]="op.reward" [iconSize]="20" /></span>
                   }
+                </li>
               }
             </ul>
           }
 
-          @if (s.notes?.length) {
+          @if ((s.notes?.length ?? 0) > 1) {
             <ul class="notes">
-              @for (n of s.notes; track $index) {
+              @for (n of s.notes!.slice(1); track $index) {
                 <li><app-guide-text [text]="n" /></li>
               }
             </ul>
           }
 
-          <div class="divider"></div>
+          @if (isTown(s)) {
+            <div class="vendor">
+              <div class="v-head"><app-icon name="bag" [size]="18" /> {{ 'campaign.vendorTitle' | t }}</div>
+              @for (p of vendorPicks(); track p.id) {
+                <div class="v-row">
+                  <span>{{ p.name }}</span>
+                  <button class="btn small" (click)="copyRegex(p.text)"><app-icon name="copy" [size]="15" /> {{ 'regex.copy' | t }}</button>
+                </div>
+              }
+            </div>
+          }
 
           <div class="actions">
-            <button class="btn" (click)="guide.prev()" [disabled]="!guide.hasPrev()">
-              <app-icon name="arrowLeft" [size]="20" /> {{ 'campaign.back' | t }}
-            </button>
-            <button class="btn small ghost reset" (click)="resetGuide()" [title]="'campaign.reset' | t">
-              <app-icon name="reset" [size]="16" />
-            </button>
-            <button class="btn primary" (click)="guide.next()" [disabled]="!guide.hasNext()">
-              {{ (guide.hasNext() ? 'campaign.next' : 'campaign.end') | t }} <app-icon name="arrowRight" [size]="20" />
+            <button class="btn small" (click)="guide.prev()" [disabled]="!guide.hasPrev()"><app-icon name="arrowLeft" [size]="16" /> {{ 'campaign.back' | t }}</button>
+            <button class="btn small ghost" (click)="resetGuide()" [title]="'campaign.reset' | t"><app-icon name="reset" [size]="15" /></button>
+            <button class="btn small primary" (click)="guide.next()" [disabled]="!guide.hasNext()">
+              {{ (guide.hasNext() ? 'campaign.next' : 'campaign.end') | t }} <app-icon name="arrowRight" [size]="16" />
             </button>
           </div>
         </div>
       }
-    </section>
-
-    <aside class="route card">
-      @if (isDraftAct()) {
-        <div class="draft"><app-icon name="info" [size]="16" /> {{ 'act.draftHint' | t }}</div>
-      }
-      <ol class="timeline">
-        @for (st of viewSteps(); track st.id) {
-          @let state = stepState(st);
-          <li [class]="state" [class.in-area]="inArea(st)">
-            <button (click)="guide.goTo(st.id)" [title]="'campaign.goTo' | t">
-              <span class="node">
-                @if (state === 'done') {
-                  <app-icon name="check" [size]="12" [stroke]="2.4" />
-                }
-              </span>
-              <span class="txt">
-                <span class="area">{{ areaName(st.area) }}</span>
-                <span class="title">{{ st.title }}</span>
-              </span>
-            </button>
-          </li>
-        }
-      </ol>
-    </aside>
-
-    <section class="timer card">
-      <div class="timer-head">
-        <app-icon name="timer" [size]="22" />
-        <div class="clock">
-          <span class="lbl">{{ 'timer.total' | t }}</span>
-          <span class="val">{{ timer.totalLabel() }}</span>
-        </div>
-        <div class="clock">
-          <span class="lbl">{{ i18n.actLabel(timer.currentAct()) }}</span>
-          <span class="val">{{ timer.actLabel() }}</span>
-        </div>
-        <span class="state" [class]="timer.status()">
-          {{ 'timer.' + timer.status() | t }}
-          @if (timer.status() === 'paused') {
-            — {{ 'timer.reason.' + timer.pauseReason() | t }}
-          }
-        </span>
-        <div class="timer-actions">
-          @if (timer.status() === 'idle' || timer.status() === 'finished') {
-            <button class="btn small" (click)="timer.start()"><app-icon name="play" [size]="16" /> {{ 'timer.start' | t }}</button>
-          } @else {
-            <button class="btn small" (click)="timer.togglePause()">
-              <app-icon [name]="timer.manualPause() ? 'play' : 'pause'" [size]="16" />
-              {{ (timer.manualPause() ? 'timer.resume' : 'timer.pause') | t }}
-            </button>
-          }
-          <button class="btn small danger" (click)="resetTimer()" [disabled]="!timer.run()"><app-icon name="reset" [size]="16" /> {{ 'timer.reset' | t }}</button>
-          <button class="btn small" (click)="exportCsv()"><app-icon name="download" [size]="16" /> {{ 'timer.exportCsv' | t }}</button>
-          <button class="btn small ghost" (click)="openFolder()" [title]="'timer.openFolder' | t"><app-icon name="folder" [size]="16" /></button>
-        </div>
-      </div>
-      <div class="splits">
-        @for (t of actTimes(); track $index) {
-          <div class="split" [class.cur]="timer.currentAct() === $index + 1 && timer.run()">
-            <span>{{ i18n.actLabel($index + 1, true) }}</span>
-            <strong>{{ t }}</strong>
-          </div>
-        }
-      </div>
     </section>
   </div>
 
-  @if (toast()) {
-    <div class="toast">{{ toast() }}</div>
+  <!-- Progresso do ato -->
+  <footer class="progress">
+    <span class="p-act">{{ i18n.actLabel(viewAct()) }}</span>
+    <div class="p-bar">
+      <div class="p-fill" [style.width.%]="actProgress().pct"></div>
+      @for (t of actProgress().ticks; track $index) {
+        <span class="p-tick" [class.boss]="t.boss" [class.done]="t.done" [style.left.%]="t.pos"></span>
+      }
+    </div>
+    <span class="p-count">{{ guide.index() + 1 }} / {{ guide.steps().length }}</span>
+    <span class="p-label">{{ 'campaign.progress' | t }}</span>
+  </footer>
+  @if (copied()) {
+    <div class="toast">{{ 'regex.copied' | t }}</div>
   }
 </div>

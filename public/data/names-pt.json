@@ -2726,6 +2726,31 @@
   "Reefsteel Greaves": "Grevas de Aço do Recife",
   "Rogue's Marker": "Marcador do Renegado",
   "Passive Skill Points": "pontos de habilidade passiva",
-  "Passive Respec Points": "pontos de redistribuição"
+  "Passive Respec Points": "pontos de redistribuição",
+  "Uncut Spirit Gem": "Gema Espiritual Bruta",
+  "Flasks": "Frascos",
+  "Weapons": "Armas",
+  "Ring": "Anel"
+ },
+ "monsters": {
+  "The Bloated Miller": "O Moleiro Inchado",
+  "Beira of the Rotten Pack": "Beira da Matilha Podre",
+  "The Devourer": "O Devorador",
+  "The Brambleghast": "O Sarça-espectral",
+  "The Rust King": "O Rei da Ferrugem",
+  "The Rotten Druid": "O Druida Apodrecido",
+  "Lachlann of Endless Lament": "Lachlann do Lamento Eterno",
+  "The Crowbell": "O Sinorvo",
+  "The King in the Mists": "O Rei nas Brumas",
+  "The Executioner": "O Carrasco",
+  "Count Geonor": "Conde Geonor",
+  "Rathbreaker": "Rompe-fortes",
+  "Balbala": "Balbala",
+  "Mighty Silverfist": "Punho de Prata Poderoso",
+  "The Queen of Filth": "A Rainha da Imundície",
+  "Viper Napuatzi": "Víbora Napuatzi",
+  "Doryani's Triumph": "Triunfo de Doryani",
+  "Mektul": "Mektul",
+  "Rootdredge": "Dragaraiz"
  }
 }

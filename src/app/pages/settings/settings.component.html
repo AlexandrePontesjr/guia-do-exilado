@@ -95,6 +95,12 @@
         <input type="range" min="0.4" max="1" step="0.02" [value]="c().hud.opacity" (input)="setOpacity($any($event.target).value)" />
         <span class="muted">{{ (c().hud.opacity * 100).toFixed(0) }}%</span>
       </div>
+      <div class="inline">
+        <span>{{ 'settings.hudScale' | t }}</span>
+        <input type="range" min="0.6" max="1.6" step="0.05" [value]="c().hud.scale" (change)="setScale($any($event.target).value)" />
+        <span class="muted">{{ (c().hud.scale * 100).toFixed(0) }}%</span>
+      </div>
+      <p class="hint">{{ 'settings.hudScaleHint' | t }}</p>
       <button class="btn small" (click)="resetHud()">{{ 'settings.hudReset' | t }}</button>
     </section>
 
@@ -108,6 +114,10 @@
           <input class="hk-input" readonly [value]="c().hotkeys[h] || ('settings.hk.none' | t)" (keydown)="captureHotkey(h, $event)" />
         </div>
       }
+
+      <h3 class="mt">{{ 'settings.window' | t }}</h3>
+      <label class="switch"><input type="checkbox" [checked]="c().window.escMenu" (change)="bool('window', 'escMenu', $event)" /> {{ 'settings.escMenu' | t }}</label>
+      <label class="switch"><input type="checkbox" [checked]="c().window.startMinimized" (change)="bool('window', 'startMinimized', $event)" /> {{ 'settings.startMinimized' | t }}</label>
 
       <h3 class="mt">{{ 'settings.itemInfo' | t }}</h3>
       <label class="switch"><input type="checkbox" [checked]="c().itemInfo.enabled" (change)="bool('itemInfo', 'enabled', $event)" /> {{ 'settings.itemInfoEnabled' | t }}</label>

@@ -1,10 +1,11 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
 import { ConfigService } from './config.service';
 import { DataService } from './data.service';
 import type { ParsedItem } from './item-parser';
 import { MapInfo, parseMap } from './map-parser';
 import { MAP_MOD_DEFAULT_RANKS, MAP_MOD_LABELS } from './map-mods-pt';
 import { I18n } from './i18n/i18n';
+import { FindMode, MAP_PROPS, MapSearch, buildMapSearch, buildMapTokens } from './map-regex';
 
 export const RANK_COUNT = 5;
 
@@ -49,17 +50,234 @@ export class MapInfoService {
     this.cfg.update((c) => ({ ...c, mapInfo: { ...c.mapInfo, ranks: {}, hidden: {} } }));
   }
 
+  /* ---------------- Perfis (notas por build) ---------------- */
+
+  readonly profileNames = computed(() => {
+    const mi = this.cfg.config().mapInfo;
+    const cur = mi.profile || 'Padrão';
+    return [cur, ...Object.keys(mi.profiles ?? {}).filter((n) => n !== cur)].sort((a, b) => a.localeCompare(b));
+  });
+
+  /** Troca de perfil: guarda as notas atuais no perfil ativo e carrega as do outro. */
+  switchProfile(name: string): void {
+    this.cfg.update((c) => {
+      const mi = c.mapInfo;
+      if (name === mi.profile) return c;
+      const profiles = { ...(mi.profiles ?? {}), [mi.profile || 'Padrão']: { ranks: mi.ranks, hidden: mi.hidden } };
+      const next = profiles[name] ?? { ranks: {}, hidden: {} };
+      delete profiles[name];
+      return { ...c, mapInfo: { ...mi, profile: name, profiles, ranks: next.ranks, hidden: next.hidden } };
+    });
+  }
+
+  /** Novo perfil começa como cópia do atual. */
+  createProfile(name: string): void {
+    name = name.trim();
+    if (!name || this.profileNames().includes(name)) return;
+    this.cfg.update((c) => {
+      const mi = c.mapInfo;
+      const profiles = { ...(mi.profiles ?? {}), [mi.profile || 'Padrão']: { ranks: mi.ranks, hidden: mi.hidden } };
+      return { ...c, mapInfo: { ...mi, profile: name, profiles } };
+    });
+  }
+
+  /** Apaga o perfil ativo e passa para outro (sempre sobra pelo menos um). */
+  deleteProfile(): void {
+    const others = this.profileNames().filter((n) => n !== this.cfg.config().mapInfo.profile);
+    if (!others.length) return;
+    this.cfg.update((c) => {
+      const mi = c.mapInfo;
+      const profiles = { ...(mi.profiles ?? {}) };
+      const next = profiles[others[0]];
+      delete profiles[others[0]];
+      return { ...c, mapInfo: { ...mi, profile: others[0], profiles, ranks: next.ranks, hidden: next.hidden } };
+    });
+  }
+
+  /** Perfil em texto (para compartilhar junto com guias de build). */
+  exportProfile(): string {
+    const mi = this.cfg.config().mapInfo;
+    return JSON.stringify({ app: 'guia-do-exilado', kind: 'map-profile', name: mi.profile, ranks: mi.ranks, hidden: mi.hidden });
+  }
+
+  /** Importa um perfil exportado; devolve o nome ou '' se o texto não for válido. */
+  importProfile(text: string): string {
+    try {
+      const o = JSON.parse(text.trim());
+      if (o?.kind !== 'map-profile' || typeof o.ranks !== 'object') return '';
+      const clean = (r: Record<string, unknown>, ok: (v: unknown) => boolean) =>
+        Object.fromEntries(Object.entries(r ?? {}).filter(([k, v]) => /^\d{3}$/.test(k) && ok(v)));
+      const ranks = clean(o.ranks, (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < RANK_COUNT) as Record<string, number>;
+      const hidden = clean(o.hidden, (v) => typeof v === 'boolean') as Record<string, boolean>;
+      let name = String(o.name || 'Importado').slice(0, 40);
+      while (this.profileNames().includes(name)) name += ' (2)';
+      this.cfg.update((c) => {
+        const mi = c.mapInfo;
+        const profiles = { ...(mi.profiles ?? {}), [mi.profile || 'Padrão']: { ranks: mi.ranks, hidden: mi.hidden } };
+        return { ...c, mapInfo: { ...mi, profile: name, profiles, ranks, hidden } };
+      });
+      return name;
+    } catch {
+      return '';
+    }
+  }
+
+  /* ---------------- Regex de waystones ---------------- */
+
+  private readonly tokens = computed(() => buildMapTokens(this.data.mapMods()));
+
+  /**
+   * Busca de waystones: evitar (nota >= avoidMin), encontrar (interesse) e mínimos das propriedades.
+   * mode: 'avoid' | 'find' | 'combine'.
+   */
+  search(mode: 'avoid' | 'find' | 'combine', avoidMin: number, findMode: FindMode): MapSearch {
+    const mi = this.cfg.config().mapInfo;
+    const mods = this.data.mapMods().filter((m) => m.id !== '000');
+    const avoid = mods
+      .filter((m) => this.rank(m.id) >= avoidMin)
+      .sort((a, b) => this.rank(b.id) - this.rank(a.id))
+      .map((m) => m.id);
+    const want = mods
+      .filter((m) => this.interest(m.id) >= (findMode === 'priority' ? 2 : 1))
+      .sort((a, b) => this.interest(b.id) - this.interest(a.id))
+      .map((m) => m.id);
+    return buildMapSearch(
+      {
+        avoid,
+        want,
+        findMode: findMode === 'all' ? 'all' : 'any',
+        mins: mi.mins ?? {},
+        useAvoid: mode !== 'find',
+        useFind: mode !== 'avoid',
+      },
+      this.tokens(),
+    );
+  }
+
+  /* ---------------- Interesse (farm) ---------------- */
+
+  interest(id: string): number {
+    return this.cfg.config().mapInfo.interest?.[id] ?? 0;
+  }
+
+  /** Estrelas: 0 → 1 (desejável) → 2 (prioritário) → 0. */
+  cycleInterest(id: string): void {
+    this.setInterest(id, (this.interest(id) + 1) % 3);
+  }
+
+  setInterest(id: string, v: number): void {
+    this.cfg.update((c) => ({ ...c, mapInfo: { ...c.mapInfo, interest: { ...c.mapInfo.interest, [id]: v } } }));
+  }
+
+  setMin(key: string, v: number): void {
+    const n = Math.max(0, Math.min(199, Math.floor(v) || 0));
+    this.cfg.update((c) => ({ ...c, mapInfo: { ...c.mapInfo, mins: { ...c.mapInfo.mins, [key]: n } } }));
+  }
+
+  readonly farmNames = computed(() => {
+    const mi = this.cfg.config().mapInfo;
+    const cur = mi.farmProfile || 'Currency';
+    return [cur, ...Object.keys(mi.farmProfiles ?? {}).filter((n) => n !== cur)].sort((a, b) => a.localeCompare(b));
+  });
+
+  switchFarm(name: string): void {
+    this.cfg.update((c) => {
+      const mi = c.mapInfo;
+      if (name === mi.farmProfile) return c;
+      const farmProfiles = { ...(mi.farmProfiles ?? {}), [mi.farmProfile || 'Currency']: { interest: mi.interest, mins: mi.mins } };
+      const next = farmProfiles[name] ?? { interest: {}, mins: {} };
+      delete farmProfiles[name];
+      return { ...c, mapInfo: { ...mi, farmProfile: name, farmProfiles, interest: next.interest, mins: next.mins } };
+    });
+  }
+
+  /** Novo perfil de farm: a partir de um modelo (Currency, Gold...) ou cópia do atual. */
+  createFarm(name: string, preset?: string): void {
+    name = name.trim();
+    if (!name || this.farmNames().includes(name)) return;
+    const p = FARM_PRESETS.find((x) => x.id === preset);
+    this.cfg.update((c) => {
+      const mi = c.mapInfo;
+      const farmProfiles = { ...(mi.farmProfiles ?? {}), [mi.farmProfile || 'Currency']: { interest: mi.interest, mins: mi.mins } };
+      const interest = p ? { ...p.interest } : { ...mi.interest };
+      const mins = p ? { ...p.mins } : { ...mi.mins };
+      return { ...c, mapInfo: { ...mi, farmProfile: name, farmProfiles, interest, mins } };
+    });
+  }
+
+  deleteFarm(): void {
+    const others = this.farmNames().filter((n) => n !== this.cfg.config().mapInfo.farmProfile);
+    if (!others.length) return;
+    this.cfg.update((c) => {
+      const mi = c.mapInfo;
+      const farmProfiles = { ...(mi.farmProfiles ?? {}) };
+      const next = farmProfiles[others[0]];
+      delete farmProfiles[others[0]];
+      return { ...c, mapInfo: { ...mi, farmProfile: others[0], farmProfiles, interest: next.interest, mins: next.mins } };
+    });
+  }
+
+  exportFarm(): string {
+    const mi = this.cfg.config().mapInfo;
+    return JSON.stringify({ app: 'guia-do-exilado', kind: 'farm-profile', name: mi.farmProfile, interest: mi.interest, mins: mi.mins });
+  }
+
+  importFarm(text: string): string {
+    try {
+      const o = JSON.parse(text.trim());
+      if (o?.kind !== 'farm-profile' || typeof o.interest !== 'object') return '';
+      const interest = Object.fromEntries(
+        Object.entries(o.interest ?? {}).filter(([k, v]) => /^\d{3}$/.test(k) && [0, 1, 2].includes(v as number)),
+      ) as Record<string, number>;
+      const mins = Object.fromEntries(
+        Object.entries(o.mins ?? {}).filter(([k, v]) => MAP_PROPS.some((p) => p.key === k) && Number.isInteger(v) && (v as number) >= 0 && (v as number) < 200),
+      ) as Record<string, number>;
+      let name = String(o.name || 'Importado').slice(0, 40);
+      while (this.farmNames().includes(name)) name += ' (2)';
+      this.cfg.update((c) => {
+        const mi = c.mapInfo;
+        const farmProfiles = { ...(mi.farmProfiles ?? {}), [mi.farmProfile || 'Currency']: { interest: mi.interest, mins: mi.mins } };
+        return { ...c, mapInfo: { ...mi, farmProfile: name, farmProfiles, interest, mins } };
+      });
+      return name;
+    } catch {
+      return '';
+    }
+  }
+
   isMap(item: ParsedItem | null): boolean {
     return !!item && (/waystone/i.test(item.itemClass) || /waystone/i.test(item.base));
   }
 
   parse(item: ParsedItem): MapInfo {
-    return parseMap(
+    const info = parseMap(
       item,
       this.data.mapMods(),
       (id) => this.rank(id),
       (id) => this.isHidden(id),
       (id) => this.label(id),
     );
+    for (const m of info.mods) m.interest = this.interest(m.id);
+    // Propriedade com mínimo definido: marca se o waystone bate o valor (ex.: raridade >= 50).
+    const mins = this.cfg.config().mapInfo.mins ?? {};
+    for (const sm of info.summary) {
+      const key = MAP_PROPS.find((p) => p.label === sm.prop)?.key;
+      const min = key ? (mins[key] ?? 0) : 0;
+      if (min > 0) sm.ok = (parseInt(sm.value.replace(/[^\d-]/g, ''), 10) || 0) >= min;
+    }
+    return info;
   }
 }
+
+/**
+ * Modelos de perfil de farm (interesse 2 = prioritário, 1 = desejável).
+ * IDs dos modificadores: public/data/map-mods.json.
+ */
+export const FARM_PRESETS: { id: string; interest: Record<string, number>; mins: Record<string, number> }[] = [
+  { id: 'currency', interest: { '001': 2, '002': 2, '005': 2, '008': 1, '012': 1 }, mins: {} },
+  { id: 'gold', interest: { '003': 2, '005': 1, '006': 1 }, mins: {} },
+  { id: 'experience', interest: { '004': 2, '005': 1, '006': 1 }, mins: {} },
+  { id: 'essence', interest: { '016': 2 }, mins: {} },
+  { id: 'strongbox', interest: { '015': 2, '007': 1 }, mins: {} },
+  { id: 'custom', interest: {}, mins: {} },
+];

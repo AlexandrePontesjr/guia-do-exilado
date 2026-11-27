@@ -48,11 +48,18 @@ SOFTWARE.
 `scripts/import-poe2db-names.mjs` a partir das páginas em português do
 [poe2db](https://poe2db.tw/pt/), que reproduzem os nomes do cliente oficial em pt-BR.
 
+## Ícones do jogo
+
+Os ícones de minimapa e de itens em `public/icons/game/` (waypoint, portal, checkpoint, NPC de missão,
+entrada de área, arena, gemas, anel, runa, frascos...) são arte do **Path of Exile 2 © Grinding Gear Games**,
+usados como referência visual nesta ferramenta de fã gratuita, como no Exile-UI (de onde foram copiados).
+Os demais ícones (ouro, livro, pontos de passiva etc.) foram desenhados para este projeto.
+
 ## Missões e recompensas
 
 `public/data/quests.json` (missões e recompensas oficiais) foi gerado por
 `scripts/import-poe2db-quests.mjs` a partir da página Quest do
-[poe2db](https://poe2db.tw/us/Quest). Os ícones de recompensa foram desenhados para este projeto.
+[poe2db](https://poe2db.tw/us/Quest). 
 
 ## Guia da campanha
 

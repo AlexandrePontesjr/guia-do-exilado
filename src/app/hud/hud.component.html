@@ -25,27 +25,28 @@
       </button>
       <div class="info">
         <div class="line objective">
-          <app-icon [name]="kindIcon(s.stepKind)" [size]="17" [stroke]="2" class="obj-ic" />
+          <app-icon [name]="kindIcon(s.stepKind)" [size]="21" [stroke]="2" class="obj-ic" />
           @let tp = titleParts(s.stepTitle);
-          <span>{{ tp.pre }}<em>{{ tp.hl }}</em>{{ tp.post }}</span>
+          <span class="title"><app-guide-text [text]="tp.pre" [iconSize]="23" /><em><app-guide-text [text]="tp.hl" [iconSize]="23" /></em><app-guide-text [text]="tp.post" [iconSize]="23" /></span>
         </div>
         @for (r of s.rewards.slice(0, 1); track $index) {
           <div class="line rw">
-            <app-reward-line class="rw-line" [from]="r.from" [items]="r.items" [iconSize]="15" />
+            <app-reward-line class="rw-line" [from]="r.from" [items]="r.items" [iconSize]="20" />
           </div>
         }
         @for (o of s.optionals.slice(0, 2); track $index) {
           <div class="line opt">
-            <app-icon name="plus" [size]="15" [stroke]="2.2" class="opt-ic" />
+            <app-icon name="plus" [size]="19" [stroke]="2.2" class="opt-ic" />
+            <span class="opt-tag">({{ 'hud.optional' | t }})</span>
             <span class="opt-text">{{ o.text }}</span>
             @if (o.reward.length) {
-              <app-reward-line class="opt-rw" [items]="o.reward" [iconSize]="15" [compact]="true" />
+              <app-reward-line class="opt-rw" [items]="o.reward" [iconSize]="19" [compact]="true" />
             }
           </div>
         }
         @if (s.destination) {
           <div class="line dest">
-            <app-icon name="pin" [size]="17" [stroke]="2" class="pin" />
+            <app-icon name="pin" [size]="21" [stroke]="2" class="pin" />
             <span class="muted">{{ 'hud.destination' | t }} ·</span>
             <span class="dest-name">{{ s.destination }}</span>
           </div>
@@ -59,7 +60,7 @@
     <div class="footer">
       @if (s.timer.enabled) {
         <span class="f-item" [class.paused]="s.timer.state !== 'running'" [title]="s.timer.reason">
-          <app-icon name="timer" [size]="16" [stroke]="2" />
+          <app-icon name="timer" [size]="19" [stroke]="2" />
           <strong>{{ s.timer.total }}</strong>
         </span>
         <span class="vsep"></span>
@@ -79,7 +80,7 @@
         <span class="vsep"></span>
       }
       <button class="f-item route" (mouseenter)="interactive(true)" (mouseleave)="interactive(false)" (click)="cmd('openRoute')">
-        <app-icon name="map" [size]="16" [stroke]="2" />
+        <app-icon name="map" [size]="19" [stroke]="2" />
         <span>{{ 'hud.viewRoute' | t }}</span>
       </button>
     </div>

@@ -24,6 +24,7 @@ function load() {
       GetClassNameW: user32.func('int __stdcall GetClassNameW(void* hWnd, _Out_ uint16_t* buf, int max)'),
       GetWindowTextW: user32.func('int __stdcall GetWindowTextW(void* hWnd, _Out_ uint16_t* buf, int max)'),
       GetClipboardSequenceNumber: user32.func('uint32_t __stdcall GetClipboardSequenceNumber()'),
+      GetAsyncKeyState: user32.func('int16_t __stdcall GetAsyncKeyState(int vKey)'),
       keybd_event: user32.func('void __stdcall keybd_event(uint8_t vk, uint8_t scan, uint32_t flags, uintptr_t extra)'),
     };
   } catch (err) {
@@ -113,4 +114,30 @@ function clipboardSequence() {
   }
 }
 
-module.exports = { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste };
+/**
+ * Só LÊ se uma tecla está pressionada agora (não captura nem bloqueia a tecla: o jogo recebe normalmente).
+ * Usado para "segurar ESC abre o Guia por cima do jogo".
+ */
+function isKeyDown(vk) {
+  const a = load();
+  if (!a) return false;
+  try {
+    return (a.GetAsyncKeyState(vk) & 0x8000) !== 0;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Devolve ao jogo UMA tecla que o próprio jogador apertou (usado pelo ESC: um toque rápido
+ * passa para o jogo normalmente; segurar abre o Guia). Não cria ações novas no jogo.
+ */
+function sendKeyTap(vk) {
+  const a = load();
+  if (!a) return false;
+  a.keybd_event(vk, 0, 0, 0);
+  a.keybd_event(vk, 0, 0x0002, 0);
+  return true;
+}
+
+module.exports = { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap };

@@ -22,8 +22,9 @@ e reescrito em **Angular + Electron**. Créditos completos em [NOTICE.md](NOTICE
   - Pausa automática quando o jogo perde o foco, no AFK (> 10 s, configurável), no hideout (opcional) e na tela de login.
   - Export CSV por ato em `Documentos\Guia do Exilado\campanhas-poe2.csv`.
 - **Overlay (HUD)**
-  - Janela transparente, sempre no topo, com clique atravessando.
-  - Mostra ato, objetivo, destino, timers, nível e um botão "Ver rota".
+  - Janela transparente, sempre no topo, com clique atravessando; começa encostada embaixo, no centro.
+  - Mostra ato, objetivo, missões "(opcional)", recompensas importantes, destino, timers, nível e um botão "Ver rota".
+  - Escala com a resolução (base 1080p) e tem ajuste de tamanho em Configurações.
   - Só os botões capturam o mouse.
 - **Item info**
   - Passe o mouse sobre um item no jogo e aperte **Ctrl+Alt+C**: um painel aparece ao lado do cursor.
@@ -31,23 +32,32 @@ e reescrito em **Angular + Electron**. Créditos completos em [NOTICE.md](NOTICE
   - Some quando você afasta o mouse. Nenhuma tecla é enviada ao jogo.
   - **Omnikey** (padrão: **CapsLock**, pode ser trocada ou desligada): com o PoE2 em primeiro plano, a tecla vira um Ctrl+Alt+C, como no Exile-UI. Fora do jogo o CapsLock funciona normalmente.
 - **Map-info**
-  - Copie um waystone (omnikey ou Ctrl+Alt+C): o painel mostra o resumo do mapa e os modificadores agrupados (jogador, monstros, área).
-  - Cada modificador tem uma nota de 0 a 4 (neutro → evitar) que define a cor; clique para mudar ou ajuste tudo na página **Mapas**.
+  - Copie um waystone (omnikey ou Ctrl+Alt+C): o painel mostra os números do mapa, o **perigo** (baixo → evitar) e o **interesse** (desejável/prioritário), com os pontos de atenção e os mods desejados primeiro.
+  - Na página **Mapas**: nota de perigo (0–4) e estrelas de interesse por modificador, valores mínimos (raridade, quantidade, pack size...), perfis de build e de farm (com modelos Currency, Gold, Experience, Essence, Strongbox), exportar/importar.
+  - **Busca de waystones** para o stash: evitar, encontrar ou combinar — filtre dezenas de mapas de uma vez com Ctrl+F.
 - **Chat macros**
   - Uma tecla para `/hideout` e outra que abre um menu com até 9 comandos (escolha com o mouse ou 1–9).
   - Os comandos são editáveis na página **Macros**; as teclas ficam em Configurações → Atalhos.
 - **Regex**
   - **Vendedor**: escolha o tipo de item (botas, peitoral, arco...), a defesa da base (armadura, evasão, escudo de energia), raridade e modificadores (velocidade de movimento, resistências, vida, dano adicional, +nível de habilidades, atributos), nível do item e nível exigido. A busca sai pronta para colar no vendedor (até 250 caracteres).
-  - **Strings salvas**: biblioteca de buscas suas, com variações e categorias.
+  - O painel "O que esta busca encontra?" explica a busca em português.
+  - **Biblioteca**: buscas prontas (botas com movimento, resistências, vida, mana, spirit, +nível) e por classe de arma (arco, besta, maça, bastão, lança, varinha, cajado, cetro, foco).
+  - **Minhas Regex**: suas buscas com favoritos, variações, categorias e exportar/importar coleções. As favoritas aparecem na Campanha quando você chega na cidade.
   - Tudo é copiado para a área de transferência: no jogo, **Ctrl+F → Ctrl+V**.
 
 ## Idioma
 
 Em **Configurações → Idioma**:
 - idioma do app: português (Brasil) ou English;
-- nomes do jogo (áreas, itens, classes): inglês + português (padrão), só inglês ou só português.
+- nomes do jogo (áreas, chefes, itens, gemas): inglês (padrão, como no cliente) ou português. No modo português, o texto do guia também usa os nomes oficiais em pt-BR.
 
 Os nomes em português vêm do poe2db. Para atualizar: `node scripts/import-poe2db-names.mjs`.
+
+## Janela por cima do jogo
+
+O app roda em segundo plano, com um ícone na bandeja (ao lado do relógio).
+Com o PoE2 em primeiro plano, **segure ESC** e o Guia aparece por cima do jogo, sem pausar o jogo; um toque rápido no ESC continua funcionando normalmente no jogo.
+Ao clicar de volta no jogo (ou tocar ESC no Guia), ele some. O X da janela também só esconde: para fechar, use **Sair** no ícone da bandeja.
 
 ## Atualizações
 
@@ -58,8 +68,9 @@ O app confere sozinho se há versão nova no GitHub (ao abrir e a cada 6 horas) 
 ## Segurança (anti-cheat)
 
 O app só **lê o Client.txt**, **a área de transferência** e **qual janela está em primeiro plano**.
-Ele não lê memória, não injeta código e não captura a tela. A única função que simula
-teclas é a omnikey (CapsLock por padrão, pode ser desligada): uma tecla sua = um Ctrl+Alt+C, só com o jogo em primeiro plano.
+Ele não lê memória, não injeta código e não captura a tela. As únicas teclas que ele envia, sempre
+uma por tecla sua e só com o jogo em primeiro plano: a omnikey (um Ctrl+Alt+C), os chat macros (uma mensagem)
+e o ESC devolvido ao jogo num toque rápido.
 Detalhes em [docs/SEGURANCA.md](docs/SEGURANCA.md).
 
 > Use o jogo em **janela** ou **tela cheia sem bordas** para o HUD aparecer por cima.

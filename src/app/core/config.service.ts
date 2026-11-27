@@ -10,15 +10,15 @@ export const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Versão do formato da config; sobe quando um padrão muda e precisa de migração. */
-export const CONFIG_VERSION = 2;
+export const CONFIG_VERSION = 5;
 
 export const DEFAULT_CONFIG: AppConfig = {
   version: CONFIG_VERSION,
   log: { file: null, character: '' },
   guide: { leagueStart: true, showOptionals: true, autoAdvance: true },
   timer: { enabled: true, autoStart: true, pauseOnFocusLoss: true, pauseAfk: true, afkSeconds: 10, pauseInHideout: true },
-  hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true },
-  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: '', macroMenu: '' },
+  hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1 },
+  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3' },
   macros: {
     items: [
       { id: 'm-hideout', label: 'Hideout', command: '/hideout' },
@@ -31,8 +31,9 @@ export const DEFAULT_CONFIG: AppConfig = {
   },
   itemInfo: { enabled: true, omnikey: true },
   updates: { autoCheck: true },
-  ui: { lang: 'pt-BR', gameNames: 'both' },
-  mapInfo: { enabled: true, ranks: {}, hidden: {} },
+  ui: { lang: 'pt-BR', gameNames: 'en' },
+  window: { escMenu: true, startMinimized: true },
+  mapInfo: { enabled: true, ranks: {}, hidden: {}, compact: true, hideNeutral: false, profile: 'Padrão', profiles: {}, interest: {}, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
   regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false },
 };
 
@@ -57,6 +58,22 @@ export class ConfigService {
     if ((cfg.version ?? 1) < 2) {
       // v2: omnikey passa a vir ligada, no CapsLock (padrão do Exile-UI).
       cfg = { ...cfg, version: 2, hotkeys: { ...cfg.hotkeys, omnikey: cfg.hotkeys.omnikey || 'Capslock' }, itemInfo: { ...cfg.itemInfo, omnikey: true } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 3) {
+      // v3: a opção "inglês + português" saiu; vira só inglês (como no cliente do jogo).
+      const gn = (cfg.ui?.gameNames as string) === 'pt' ? 'pt' : 'en';
+      cfg = { ...cfg, version: 3, ui: { ...cfg.ui, gameNames: gn } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 4) {
+      // v4: atalhos padrão F5 (hideout) e F3 (menu de macros), sem apagar o que o jogador já escolheu.
+      cfg = { ...cfg, version: 4, hotkeys: { ...cfg.hotkeys, hideout: cfg.hotkeys.hideout || 'F5', macroMenu: cfg.hotkeys.macroMenu || 'F3' } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 5) {
+      // v5: interesse de farm por mod; começa com o modelo "Currency" (quantidade, raridade, pack size).
+      cfg = { ...cfg, version: 5, mapInfo: { ...cfg.mapInfo, interest: { '001': 2, '002': 2, '005': 2 }, farmProfile: 'Currency' } };
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {

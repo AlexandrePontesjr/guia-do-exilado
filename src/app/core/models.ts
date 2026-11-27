@@ -24,7 +24,8 @@ export interface QuestReward {
   from?: string;
 }
 
-export type GuideOptional = string | { text: string; reward?: QuestReward };
+/** Opcional: texto em pt-BR, versão em inglês e itens (nomes em inglês, como no jogo). */
+export type GuideOptional = string | { text: string; en?: string; items?: string; reward?: QuestReward };
 
 export interface GuideStep {
   id: string;
@@ -62,10 +63,12 @@ export interface SavedString {
   name: string;
   category: string;
   variants: string[];
+  /** Favorita: aparece primeiro e na sugestão do vendedor na Campanha. */
+  fav?: boolean;
 }
 
 export type UiLang = 'pt-BR' | 'en';
-export type GameNamesMode = 'both' | 'en' | 'pt';
+export type GameNamesMode = 'en' | 'pt';
 
 export interface ChatMacro {
   id: string;
@@ -98,14 +101,35 @@ export interface AppConfig {
     opacity: number;
     showTimers: boolean;
     hideOutsideCampaign: boolean;
+    /** Ajuste do tamanho dos overlays (1 = automático pela resolução). */
+    scale: number;
     position?: { x: number; y: number };
   };
   hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string };
   macros: { items: ChatMacro[] };
   updates: { autoCheck: boolean };
   ui: { lang: UiLang; gameNames: GameNamesMode };
+  window: { escMenu: boolean; startMinimized: boolean };
   itemInfo: { enabled: boolean; omnikey: boolean };
-  mapInfo: { enabled: boolean; ranks: Record<string, number>; hidden: Record<string, boolean> };
+  mapInfo: {
+    enabled: boolean;
+    ranks: Record<string, number>;
+    hidden: Record<string, boolean>;
+    /** Overlay começa só com o resumo (o resto em "Ver outros"). */
+    compact: boolean;
+    /** Esconde os modificadores neutros (nota 0) na lista completa. */
+    hideNeutral: boolean;
+    /** Perfil ativo e os perfis guardados (notas por build). */
+    profile: string;
+    profiles: Record<string, { ranks: Record<string, number>; hidden: Record<string, boolean> }>;
+    /** Interesse para o farm (por mod): 1 desejável, 2 prioritário (ausente = sem interesse). */
+    interest: Record<string, number>;
+    /** Valores mínimos das propriedades do waystone (ex.: raridade >= 50). 0/ausente = sem mínimo. */
+    mins: Record<string, number>;
+    /** Perfil de farm ativo e os guardados (independentes dos perfis de build). */
+    farmProfile: string;
+    farmProfiles: Record<string, { interest: Record<string, number>; mins: Record<string, number> }>;
+  };
   regex: { gemLists: GemList[]; saved: SavedString[]; exactGemNames: boolean; seeded: boolean };
 }
 

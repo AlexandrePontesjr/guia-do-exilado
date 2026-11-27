@@ -1,51 +1,93 @@
 @if (mapInfo(); as mp) {
+  @let v = verdict();
   <div class="card map-card" [class]="'danger-' + mp.danger">
-    <header class="r-rare">
-      <div class="name">{{ mp.name }}</div>
-      <div class="meta">
-        <span>{{ gameName('Waystones', 'classes') }}</span>
-        @if (mp.tier) {
-          <span>· {{ 'map.tier' | t }} <b>{{ mp.tier }}</b></span>
-        }
-        @if (mp.corrupted) {
-          <span class="bad">· {{ 'item.corrupted' | t }}</span>
-        }
+    <header class="mh">
+      <div class="mh-txt">
+        <div class="mh-name">{{ mp.name }}</div>
+        <div class="mh-sub">
+          <span>{{ gameName('Waystones', 'classes') }}</span>
+          @if (mp.tier) {
+            <span>· Tier {{ mp.tier }}</span>
+          }
+          @if (mp.corrupted) {
+            <span class="bad">{{ 'item.corrupted' | t }}</span>
+          }
+        </div>
       </div>
+      @if (mp.danger >= 3) {
+        <svg class="warn" [class]="'rank-' + mp.danger" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4" /><path d="M12 17h.01" />
+        </svg>
+      }
     </header>
 
     @if (mp.summary.length) {
       <div class="summary">
         @for (s of mp.summary; track s.label) {
-          <span class="sum"><small>{{ s.label }}</small><b>{{ s.value }}</b></span>
+          <span class="sum" [class.ok]="s.ok === true" [class.low]="s.ok === false" [title]="s.ok ? ('map.minOk' | t) : ''">
+            <small>{{ s.label }}</small><b>{{ s.value }}</b>
+          </span>
         }
       </div>
     }
 
-    <div class="map-mods" (mouseenter)="interactive(true)" (mouseleave)="interactive(false)">
-      @for (g of mapGroups(); track g.type) {
-        <div class="cat">{{ 'map.type.' + g.type | t }}</div>
-        @for (m of g.mods; track m.id) {
+    <div class="boxes">
+      <div class="vbox danger" [class]="'rank-' + mp.danger">
+        <span class="vb-h">⛉ {{ 'map.dangerBox' | t }}</span>
+        <span class="vb-v">{{ 'map.danger.' + mp.danger | t }}</span>
+        <span class="vb-s">{{ v.dangerText }}</span>
+      </div>
+      <div class="vbox interest" [class.none]="!v.interest">
+        <span class="vb-h">☆ {{ 'map.interestBox' | t }}</span>
+        <span class="vb-v">{{ 'map.interest.' + v.interest | t }}</span>
+        <span class="vb-s">{{ v.wanted.length ? ('map.wanted.n' | t: { n: v.wanted.length }) : v.interest ? ('map.minsMet' | t) : ('map.wanted.none' | t) }}</span>
+      </div>
+    </div>
+
+    @if (v.key.length) {
+      <div class="sec bad">{{ 'map.attention' | t }}</div>
+      @for (m of v.key; track m.id) {
+        <button class="v-mod" [class]="'rank-' + m.rank" (click)="cycle(m.id)" (mouseenter)="interactive(true)" (mouseleave)="interactive(false)" [title]="'map.clickHint' | t">
+          <span class="mm-label">{{ m.label }}</span>
+          <span class="mm-val">{{ m.value }}</span>
+        </button>
+      }
+    }
+
+    @if (v.wanted.length) {
+      <div class="sec good">{{ 'map.wanted' | t }}</div>
+      @for (m of v.wanted; track m.id) {
+        <div class="v-mod want">
+          <span class="stars">{{ m.interest === 2 ? '★★' : '★' }}</span>
+          <span class="mm-label">{{ m.label }}</span>
+          <span class="mm-val">{{ m.value }}</span>
+        </div>
+      }
+    }
+
+    @if (v.rest.length || mp.unknown.length) {
+      <button class="more" (click)="expanded.set(!expanded())" (mouseenter)="interactive(true)" (mouseleave)="interactive(false)">
+        {{ (expanded() ? 'map.hideOthers' : 'map.showOthers') | t: { n: v.rest.length + mp.unknown.length } }}
+        <span class="chev" [class.up]="expanded()">⌄</span>
+      </button>
+    }
+    @if (expanded()) {
+      <div class="map-mods" (mouseenter)="interactive(true)" (mouseleave)="interactive(false)">
+        @for (m of v.rest; track m.id) {
           <button class="mm" [class]="'rank-' + m.rank" (click)="cycle(m.id)" [title]="'map.clickHint' | t">
             <span class="dot"></span>
             <span class="mm-label">{{ m.label }}</span>
             @if (m.value) {
               <span class="mm-val">{{ m.value }}</span>
             }
-            <span class="mm-rank">{{ 'map.rank.' + m.rank | t }}</span>
           </button>
         }
-      }
-      @if (mp.unknown.length) {
-        <div class="cat">{{ 'map.unknown' | t: { n: mp.unknown.length } }}</div>
         @for (u of mp.unknown; track $index) {
           <div class="mm unknown">{{ u }}</div>
         }
-      }
-      @if (!mapGroups().length && !mp.unknown.length) {
-        <div class="mm unknown">{{ 'map.noMods' | t }}</div>
-      }
-    </div>
-    <p class="hint">{{ 'map.clickHint' | t }}</p>
+        <p class="hint">{{ 'map.clickHint' | t }}</p>
+      </div>
+    }
   </div>
 } @else if (item(); as it) {
   <div class="card">

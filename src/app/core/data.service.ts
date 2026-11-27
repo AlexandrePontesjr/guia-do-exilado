@@ -10,7 +10,7 @@ export class DataService {
   readonly guide = signal<GuideFile | null>(null);
   readonly mapMods = signal<MapModDef[]>([]);
   /** Nomes em português (poe2db): classes, bases, únicos e áreas, indexados pelo nome em inglês. */
-  readonly namesPt = signal<{ classes: Record<string, string>; bases: Record<string, string>; uniques: Record<string, string>; areas: Record<string, string>; items: Record<string, string> }>({ classes: {}, bases: {}, uniques: {}, areas: {}, items: {} });
+  readonly namesPt = signal<{ classes: Record<string, string>; bases: Record<string, string>; uniques: Record<string, string>; areas: Record<string, string>; items: Record<string, string>; monsters: Record<string, string> }>({ classes: {}, bases: {}, uniques: {}, areas: {}, items: {}, monsters: {} });
   private cfg = inject(ConfigService);
   readonly loaded = signal(false);
 
@@ -32,7 +32,7 @@ export class DataService {
     ]);
     try {
       const n = await fetch('data/names-pt.json').then((r) => r.json());
-      this.namesPt.set({ classes: n.classes ?? {}, bases: n.bases ?? {}, uniques: n.uniques ?? {}, areas: n.areas ?? {}, items: n.items ?? {} });
+      this.namesPt.set({ classes: n.classes ?? {}, bases: n.bases ?? {}, uniques: n.uniques ?? {}, areas: n.areas ?? {}, items: n.items ?? {}, monsters: n.monsters ?? {} });
     } catch {
       /* sem tradução: segue em inglês */
     }
@@ -54,21 +54,45 @@ export class DataService {
   }
 
   /** Nome em português de um nome do jogo (inglês), se existir. */
-  ptName(en: string, kind?: 'classes' | 'bases' | 'uniques' | 'areas' | 'items'): string | undefined {
+  ptName(en: string, kind?: 'classes' | 'bases' | 'uniques' | 'areas' | 'items' | 'monsters'): string | undefined {
     const n = this.namesPt();
     if (!en) return undefined;
     if (kind) return n[kind][en];
-    return n.uniques[en] ?? n.items[en] ?? n.bases[en] ?? n.classes[en] ?? n.areas[en];
+    return n.uniques[en] ?? n.items[en] ?? n.monsters[en] ?? n.bases[en] ?? n.classes[en] ?? n.areas[en];
   }
 
   /** Formata um nome do jogo conforme a preferência: inglês, português ou os dois. */
-  gameName(en: string, kind?: 'classes' | 'bases' | 'uniques' | 'areas' | 'items'): string {
-    const mode = this.cfg.config().ui?.gameNames ?? 'both';
-    const pt = this.ptName(en, kind);
-    const same = (a: string) => a.toLowerCase().replace(/^the /, '');
-    if (!pt || same(pt) === same(en) || mode === 'en') return en;
-    if (mode === 'pt') return pt;
-    return en + ' (' + pt + ')';
+  /** Nome do jogo no idioma escolhido (Configurações → Idioma): só inglês ou só português. */
+  gameName(en: string, kind?: 'classes' | 'bases' | 'uniques' | 'areas' | 'items' | 'monsters'): string {
+    if (this.namesMode() === 'en') return en;
+    return this.ptName(en, kind) ?? en;
+  }
+
+  namesMode(): 'en' | 'pt' {
+    return this.cfg.config().ui?.gameNames === 'pt' ? 'pt' : 'en';
+  }
+
+  /** Pares inglês → português (áreas, chefes, itens), do maior para o menor, para traduzir texto livre do guia. */
+  private readonly ptPairs = computed(() => {
+    const n = this.namesPt();
+    const pairs: [string, string][] = [];
+    for (const dict of [n.areas, n.monsters, n.items, n.uniques])
+      for (const [en, pt] of Object.entries(dict)) if (en.length > 3 && pt && pt !== en) pairs.push([en, pt]);
+    const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return pairs
+      .sort((a, b) => b[0].length - a[0].length)
+      .map(([en, pt]) => ({ en, pt, re: new RegExp('(^|[^\\p{L}])' + esc(en) + '(?![\\p{L}])', 'gu') }));
+  });
+
+  /** No modo português, troca os nomes do jogo citados no texto do guia (áreas, chefes, itens). */
+  localize(text: string): string {
+    if (!text || this.namesMode() === 'en') return text;
+    let out = text;
+    for (const { en, pt, re } of this.ptPairs()) {
+      if (!out.includes(en)) continue;
+      out = out.replace(re, (_m, pre: string) => pre + pt);
+    }
+    return out;
   }
 
   /** Ato (1..7) de uma área do log; 8 = endgame. */

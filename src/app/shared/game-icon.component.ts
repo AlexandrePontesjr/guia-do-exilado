@@ -28,17 +28,38 @@ const ICONS: Record<string, { color: string; svg: string }> = {
   npc: { color: '#ffd76a', svg: '<circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7"/><path d="M15.5 3.5l2-1.5M17 6h2.5"/>' },
 };
 
+/** Ícones do jogo (arte do Path of Exile 2 © Grinding Gear Games, via Exile-UI), como no minimapa. */
+const GAME_PNG: Record<string, string> = {
+  waypoint: 'waypoint',
+  portal: 'portal',
+  checkpoint: 'checkpoint',
+  npc: 'quest_2',
+  'gem-skill': 'skill',
+  'gem-support': 'support',
+  'gem-spirit': 'spirit',
+  ring: 'ring',
+  rune: 'rune',
+  orb: 'artificer',
+  potion: 'flasks',
+  flask: 'flasks',
+  entrance: 'in-out2',
+  arena: 'arena',
+  town: 'town2',
+  hideout: 'hideout',
+};
+
 @Component({
   selector: 'app-game-icon',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-    stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" [style.color]="icon().color" [innerHTML]="svg()"></svg>`,
-  styles: ':host{display:inline-flex;line-height:0;vertical-align:-3px}',
+  template: `@if (png()) {<img [src]="'icons/game/' + png() + '.png'" [style.height.px]="size()" alt="" />} @else {<svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" [style.color]="icon().color" [innerHTML]="svg()"></svg>}`,
+  styles: ':host{display:inline-flex;line-height:0;vertical-align:-3px} img{width:auto;display:block}',
 })
 export class GameIconComponent {
   readonly name = input.required<string>();
   readonly size = input(18);
   private sanitizer = inject(DomSanitizer);
+  protected readonly png = computed(() => GAME_PNG[this.name()]);
   protected readonly icon = computed(() => ICONS[this.name()] ?? ICONS['relic']);
   /** SVG fixo do próprio app (constante acima), por isso pode ser marcado como confiável. */
   protected readonly svg = computed(() => this.sanitizer.bypassSecurityTrustHtml(this.icon().svg));

@@ -1,43 +1,217 @@
 <div class="page">
   <header class="head">
-    <div>
-      <h2>{{ 'map.title' | t }}</h2>
-      <p class="sub">{{ 'map.subtitle' | t }}</p>
-    </div>
-    <button class="btn small danger" (click)="reset()">{{ 'map.reset' | t }}</button>
+    <span class="eyebrow">{{ 'map.eyebrow' | t }}</span>
+    <div class="copper-rule"></div>
+    <h1>{{ 'map.title' | t }}</h1>
+    <p class="sub">{{ 'map.subtitle' | t }}</p>
   </header>
 
-  <div class="toolbar">
-    <label class="switch"><input type="checkbox" [checked]="cfg.config().mapInfo.enabled" (change)="toggleEnabled($event)" /> {{ 'map.enabled' | t }}</label>
-    <input class="grow" type="search" [placeholder]="'map.filter' | t" [value]="filter()" (input)="filter.set($any($event.target).value)" />
-  </div>
+  <div class="layout">
+    <!-- Lista de modificadores -->
+    <section class="main">
+      <h4 class="blk">{{ 'map.dangerTitle' | t }}</h4>
+      <div class="counts">
+        @for (r of ranks; track r) {
+          <button class="count" [class]="'rank-' + r" [class.on]="rankFilter() === r" (click)="toggleRank(r)">
+            <b>{{ counts()[r] }}</b>
+            <span>{{ 'map.rank.' + r | t }}</span>
+          </button>
+        }
+      </div>
+      <h4 class="blk">{{ 'map.interestTitle' | t }}</h4>
+      <div class="icounts">
+        @for (v of [1, 2]; track v) {
+          <button class="icount" [class.on]="interestFilter() === v" (click)="toggleInterest(v)">
+            <span class="st">{{ stars(v) }}</span>
+            <span class="nm">{{ 'map.interest.' + v | t }}</span>
+            <b>{{ interestCounts()[v - 1] }}</b>
+          </button>
+        }
+      </div>
 
-  <div class="legend">
-    <span class="muted">{{ 'map.legend' | t }}:</span>
-    @for (r of ranks; track r) {
-      <span class="lg" [class]="'rank-' + r">{{ r }} · {{ 'map.rank.' + r | t }}</span>
-    }
-  </div>
+      <input class="search" type="search" [placeholder]="'map.filter' | t" [value]="filter()" (input)="filter.set($any($event.target).value)" />
 
-  @for (g of groups(); track g.type) {
-    <section class="card group">
-      <h3>{{ 'map.type.' + g.type | t }}</h3>
-      @for (m of g.mods; track m.id) {
-        <div class="row" [class.off]="maps.isHidden(m.id)">
-          <label class="show" [title]="'map.show' | t">
-            <input type="checkbox" [checked]="!maps.isHidden(m.id)" (change)="maps.setHidden(m.id, !$any($event.target).checked)" />
-          </label>
+      <div class="tabs-row">
+        <div class="tabs">
+          <button [class.on]="tab() === 'all'" (click)="tab.set('all')">{{ 'map.all' | t }}</button>
+          @for (t of types; track t) {
+            <button [class.on]="tab() === t" (click)="tab.set(t)">{{ typeLabel(t) }}</button>
+          }
+        </div>
+        <label class="switch"><input type="checkbox" [checked]="onlyBad()" (change)="onlyBad.set($any($event.target).checked)" /> {{ 'map.onlyBad' | t }}</label>
+      </div>
+
+      <div class="cols">
+        <span>{{ 'map.col.mod' | t }}</span>
+        <span class="c-right"><span>{{ 'map.col.rank' | t }}</span><span class="c-farm">{{ 'map.col.farm' | t }}</span></span>
+      </div>
+
+      <div class="list">
+      @for (m of rows(); track m.id) {
+        <div class="row" [class]="'rank-' + m.rank" [class.off]="maps.isHidden(m.id)">
           <div class="txt">
-            <span class="label" [class]="'rank-' + maps.rank(m.id)">{{ m.label }}</span>
-            <span class="example">{{ m.example }}</span>
-          </div>
-          <div class="ranks">
-            @for (r of ranks; track r) {
-              <button [class]="'rank-' + r" [class.on]="maps.rank(m.id) === r" (click)="maps.setRank(m.id, r)">{{ r }}</button>
+            <span class="label">{{ m.label }}</span>
+            @if (m.example) {
+              <span class="example">{{ m.example }}</span>
             }
           </div>
+          <button class="eye" (click)="maps.setHidden(m.id, !maps.isHidden(m.id))" [title]="(maps.isHidden(m.id) ? 'map.hiddenMod' : 'map.shownMod') | t">
+            @if (maps.isHidden(m.id)) {
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.7M6.1 6.1C3.6 7.8 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 4.9-1.3" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></svg>
+            } @else {
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+            }
+          </button>
+          <div class="ranks">
+            @for (r of ranks; track r) {
+              <button [class]="'rank-' + r" [class.on]="m.rank === r" (click)="maps.setRank(m.id, r)" [title]="'map.rank.' + r | t">{{ r }}</button>
+            }
+          </div>
+          <button class="star" [class]="'i-' + m.interest" (click)="maps.cycleInterest(m.id)" [title]="'map.interest.' + m.interest | t">{{ stars(m.interest) }}</button>
         </div>
+      } @empty {
+        <p class="empty">{{ 'map.noMatch' | t }}</p>
       }
+      </div>
     </section>
+
+    <!-- Painel lateral -->
+    <aside class="side">
+      <!-- Busca de waystones -->
+      <section class="card box">
+        <h3>{{ 'map.regex.title' | t }}</h3>
+        <div class="seg">
+          @for (md of ['avoid', 'find', 'combine']; track md) {
+            <button [class.on]="mode() === md" (click)="mode.set($any(md))">{{ 'map.mode.' + md | t }}</button>
+          }
+        </div>
+
+        @if (mode() !== 'find') {
+          <div class="grp bad">
+            <h5>{{ 'map.reject' | t }}</h5>
+            <label class="radio"><input type="radio" name="avoid" [checked]="avoidMin() === 4" (change)="avoidMin.set(4)" /> {{ 'map.reject.4' | t }}</label>
+            <label class="radio"><input type="radio" name="avoid" [checked]="avoidMin() === 3" (change)="avoidMin.set(3)" /> {{ 'map.reject.3' | t }}</label>
+            @let av = modLabels(search().avoidUsed);
+            @if (av.length) {
+              <ul class="picked bad">
+                @for (l of av; track l) {
+                  <li>✕ <span>{{ l }}</span></li>
+                }
+              </ul>
+            } @else {
+              <p class="hint">{{ 'map.reject.empty' | t }}</p>
+            }
+          </div>
+        }
+
+        @if (mode() !== 'avoid') {
+          <div class="grp good">
+            <h5>{{ 'map.find' | t }}</h5>
+            <label class="radio"><input type="radio" name="find" [checked]="findMode() === 'priority'" (change)="findMode.set('priority')" /> {{ 'map.find.priority' | t }}</label>
+            <label class="radio"><input type="radio" name="find" [checked]="findMode() === 'any'" (change)="findMode.set('any')" /> {{ 'map.find.any' | t }}</label>
+            <label class="radio"><input type="radio" name="find" [checked]="findMode() === 'all'" (change)="findMode.set('all')" /> {{ 'map.find.all' | t }}</label>
+            @let wt = modLabels(search().wantUsed);
+            @if (wt.length) {
+              <ul class="picked good">
+                @for (l of wt; track l) {
+                  <li>✓ <span>{{ l }}</span></li>
+                }
+              </ul>
+            } @else {
+              <p class="hint">{{ 'map.find.empty' | t }}</p>
+            }
+            <h5 class="mins-t">{{ 'map.mins' | t }}</h5>
+            <div class="mins">
+              @for (p of props; track p.key) {
+                <label>
+                  <span>{{ propLabel(p.key) }} ≥</span>
+                  <input type="number" min="0" max="199" [value]="cfg.config().mapInfo.mins[p.key] || ''" placeholder="—" (change)="setMin(p.key, $event)" />
+                  <span>%</span>
+                </label>
+              }
+            </div>
+          </div>
+        }
+
+        @let s = search();
+        @if (s.text) {
+          @if (summary()) {
+            <p class="sum">{{ summary() }}</p>
+          }
+          <code class="rx">{{ s.text }}</code>
+          <div class="rx-meta">
+            <span [class.bad]="s.text.length > limit">{{ s.text.length }} / {{ limit }}</span>
+            <button class="btn small primary" (click)="copySearch()">{{ 'regex.copy' | t }}</button>
+          </div>
+        } @else {
+          <p class="hint">{{ 'map.regex.nothing' | t }}</p>
+        }
+        @if (s.noToken.length || s.cut.length) {
+          <p class="hint warn">{{ 'map.regex.skipped' | t: { list: modLabels([...s.noToken, ...s.cut]).join(', ') } }}</p>
+        }
+        <p class="hint">{{ 'map.regex.hint' | t }}</p>
+      </section>
+
+      <!-- Perfis -->
+      <section class="card box">
+        @for (kind of ['build', 'farm']; track kind) {
+          <div class="prof">
+            <h3>{{ 'map.profile.' + kind | t }}</h3>
+            @if (kind === 'build') {
+              <select (change)="maps.switchProfile($any($event.target).value)">
+                @for (n of maps.profileNames(); track n) {
+                  <option [value]="n" [selected]="n === cfg.config().mapInfo.profile">{{ n }}</option>
+                }
+              </select>
+            } @else {
+              <select (change)="maps.switchFarm($any($event.target).value)">
+                @for (n of maps.farmNames(); track n) {
+                  <option [value]="n" [selected]="n === cfg.config().mapInfo.farmProfile">{{ n }}</option>
+                }
+              </select>
+            }
+            @let f = form();
+            @if (f && f.kind === kind) {
+              @if (f.action === 'new') {
+                <input type="text" maxlength="40" [placeholder]="'map.profile.namePh' | t" [value]="f.text" (input)="patchForm({ text: $any($event.target).value })" (keydown.enter)="submitForm()" />
+                @if (kind === 'farm') {
+                  <select (change)="patchForm({ preset: $any($event.target).value })">
+                    @for (p of presets; track p.id) {
+                      <option [value]="p.id" [selected]="p.id === f.preset">{{ 'map.preset.' + p.id | t }}</option>
+                    }
+                    <option value="copy">{{ 'map.preset.copy' | t }}</option>
+                  </select>
+                }
+              } @else {
+                <textarea rows="3" [placeholder]="'map.profile.importPh' | t" [value]="f.text" (input)="patchForm({ text: $any($event.target).value })"></textarea>
+              }
+              <div class="btns">
+                <button class="btn small primary" (click)="submitForm()">{{ (f.action === 'new' ? 'common.ok' : 'map.profile.import') | t }}</button>
+                <button class="btn small ghost" (click)="form.set(null)">✕</button>
+              </div>
+            }
+            <div class="btns">
+              <button class="btn small" (click)="openForm($any(kind), 'new')">{{ 'map.profile.new' | t }}</button>
+              <button class="btn small" (click)="exportProfile($any(kind))">{{ 'map.profile.export' | t }}</button>
+              <button class="btn small" (click)="openForm($any(kind), 'import')">{{ 'map.profile.import' | t }}</button>
+              <button class="btn small danger" [disabled]="(kind === 'build' ? maps.profileNames() : maps.farmNames()).length < 2" (click)="deleteProfile($any(kind))">{{ 'map.profile.delete' | t }}</button>
+            </div>
+            <p class="hint">{{ 'map.profile.' + kind + 'Hint' | t }}</p>
+          </div>
+        }
+      </section>
+
+      <section class="card box">
+        <h3>{{ 'map.overlay' | t }}</h3>
+        <label class="switch"><input type="checkbox" [checked]="cfg.config().mapInfo.enabled" (change)="opt('enabled', $event)" /> {{ 'map.enabled' | t }}</label>
+        <label class="switch"><input type="checkbox" [checked]="cfg.config().mapInfo.compact !== false" (change)="opt('compact', $event)" /> {{ 'map.compact' | t }}</label>
+        <label class="switch"><input type="checkbox" [checked]="cfg.config().mapInfo.hideNeutral" (change)="opt('hideNeutral', $event)" /> {{ 'map.hideNeutral' | t }}</label>
+        <button class="btn small danger reset" (click)="reset()">{{ 'map.reset' | t }}</button>
+      </section>
+    </aside>
+  </div>
+
+  @if (toast()) {
+    <div class="toast">{{ toast() }}</div>
   }
 </div>
