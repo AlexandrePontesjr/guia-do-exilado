@@ -68,7 +68,12 @@
 
       <!-- Objetivo atual -->
       <section class="detail">
-        <div class="art"><app-scene [act]="step()?.act ?? 1" [seed]="step()?.area ?? ''" /></div>
+        @let artSrc = artUrl(step()?.act);
+        @if (artSrc) {
+          <div class="art photo"><img [src]="artSrc" alt="" draggable="false" (error)="artFailed(artSrc)" /></div>
+        } @else {
+          <div class="art"><app-scene [act]="step()?.act ?? 1" [seed]="step()?.area ?? ''" /></div>
+        }
         @let s = step();
         @if (s) {
           <div class="detail-in">

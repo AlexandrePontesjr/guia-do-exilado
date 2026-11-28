@@ -60,6 +60,20 @@ export class CampaignComponent {
     effect(() => this.viewAct.set(this.guide.currentAct()));
   }
 
+  /** Artes que não existem na pasta public/art (cai para a cena em SVG). */
+  protected readonly artMissing = signal<ReadonlySet<string>>(new Set());
+
+  /** Ilustração do ato: art/ato-<n>.webp (ver docs/ARTE_PROMPTS.md). */
+  protected artUrl(act?: number): string | null {
+    if (!act) return null;
+    const file = `art/ato-${act}.webp`;
+    return this.artMissing().has(file) ? null : file;
+  }
+
+  protected artFailed(url: string): void {
+    this.artMissing.update((s) => new Set(s).add(url));
+  }
+
   protected areaName(id?: string): string {
     return this.data.areaName(id);
   }

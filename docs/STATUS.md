@@ -1,6 +1,10 @@
 # Estado do projeto
 
-Última atualização: 28/11/2026 · versão **0.4.8** (código no GitHub; a Release com EXEs publicada continua a **0.4.3**)
+Última atualização: 28/11/2026 · versão **0.4.10** (arte de fundo por ato na Campanha; Release publicada a partir de `docs/releases/v0.4.10.md`)
+
+> 0.4.10: o painel da Campanha usa `public/art/ato-N.webp` (1–4 e interlúdios 5–7; o endgame, ato 8, ainda usa a cena SVG). Guia para gerar
+> as imagens em [ARTE_PROMPTS.md](ARTE_PROMPTS.md); regras da GGG resumidas em [POLITICAS_GGG.md](POLITICAS_GGG.md). A arte dos interlúdios
+> parece captura do jogo e deve ser trocada por arte original.
 
 Este arquivo é o ponto de partida para retomar o trabalho (inclusive num chat novo). Atualize-o a cada entrega.
 Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQUITETURA.md) (como o código é organizado) ·
