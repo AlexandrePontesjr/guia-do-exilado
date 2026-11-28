@@ -1,32 +1,33 @@
 <div class="page">
-  <nav class="tabs">
+  <nav class="side">
     @for (t of tabs; track t.id) {
-      <button [class.on]="tab() === t.id" (click)="tab.set(t.id)">
-        <app-icon [name]="t.icon" [size]="26" [stroke]="1.6" />
-        <b>{{ t.title | t }}</b>
-        <small>{{ t.sub | t }}</small>
+      <button class="side-item" [class.on]="tab() === t.id" (click)="tab.set(t.id)">
+        <app-icon [name]="t.icon" [size]="18" />
+        <span>{{ t.title | t }}</span>
       </button>
     }
   </nav>
 
-  @switch (tab()) {
-    @case ('alarm') {
-      <app-alarms />
+  <div class="body">
+    @switch (tab()) {
+      @case ('macros') {
+        <app-macros [embedded]="true" />
+      }
+      @case ('craft') {
+        <app-coming-soon feature="craft" [embedded]="true" />
+      }
+      @case ('profit') {
+        <app-coming-soon feature="profit" [embedded]="true" />
+      }
+      @case ('alarm') {
+        <app-alarms />
+      }
+      @case ('notes') {
+        <app-notes />
+      }
+      @case ('trades') {
+        <app-trades />
+      }
     }
-    @case ('notes') {
-      <app-notes />
-    }
-    @case ('trades') {
-      <app-trades />
-    }
-    @case ('macros') {
-      <app-macros [embedded]="true" />
-    }
-    @case ('craft') {
-      <app-coming-soon feature="craft" [embedded]="true" />
-    }
-    @case ('profit') {
-      <app-coming-soon feature="profit" [embedded]="true" />
-    }
-  }
+  </div>
 </div>

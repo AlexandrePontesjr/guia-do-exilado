@@ -35,7 +35,7 @@ import { IconComponent } from '../../shared/icon.component';
       font-family: var(--font-title);
       text-transform: uppercase;
       letter-spacing: 0.3em;
-      font-size: 0.95rem;
+      font-size: var(--fs-sm);
       color: #c9c2b6;
     }
     .copper-rule {
@@ -44,7 +44,7 @@ import { IconComponent } from '../../shared/icon.component';
     }
     h1 {
       font-family: var(--font-body);
-      font-size: 3rem;
+      font-size: var(--fs-display);
       font-weight: 600;
       color: #f4ebde;
       margin: 0;
@@ -52,8 +52,7 @@ import { IconComponent } from '../../shared/icon.component';
     .sub {
       margin: 8px 0 26px;
       color: var(--muted);
-      font-size: 1.12rem;
-      max-width: 760px;
+      font-size: var(--fs-md);
     }
     .empty {
       display: flex;

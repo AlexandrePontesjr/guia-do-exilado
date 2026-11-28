@@ -41,11 +41,7 @@
         <h3>{{ 'atlas.yours' | t }}</h3>
         <label>
           <span class="muted">{{ 'atlas.minLevel' | t }}</span>
-          <select (change)="minLevel.set(+$any($event.target).value)">
-            @for (l of levels; track l) {
-              <option [value]="l" [selected]="minLevel() === l">{{ l ? l + '+' : ('atlas.all' | t) }}</option>
-            }
-          </select>
+          <app-select [options]="levelOptions()" [value]="minLevel()" (valueChange)="minLevel.set(+$event)" [sort]="false" />
         </label>
       </div>
 

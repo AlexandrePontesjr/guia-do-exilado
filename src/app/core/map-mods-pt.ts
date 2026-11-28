@@ -80,26 +80,7 @@ export const MAP_MOD_LABELS: Record<string, string> = {
 
 export const MAP_MOD_DEFAULT_RANKS: Record<string, number> = {
   '000': 3,
-  '029': 1,
-  '026': 1,
-  '027': 1,
-  '028': 1,
-  '042': 1,
-  '030': 2,
-  '031': 2,
-  '045': 2,
-  '047': 1,
-  '048': 2,
-  '049': 2,
-  '050': 1,
-  '051': 1,
-  '052': 1,
-  '053': 2,
-  '054': 3,
-  '055': 1,
-  '056': 3,
-  '057': 1,
-  '059': 1,
+  '048': 4,
 };
 
 export const MAP_MOD_TYPES = ['props', 'player', 'monsters', 'bosses', 'area'] as const;

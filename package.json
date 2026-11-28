@@ -95,6 +95,11 @@
     "portable": {
       "artifactName": "${productName}-${version}-portatil.${ext}"
     },
+    "compression": "maximum",
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ],
     "npmRebuild": false
   }
 }

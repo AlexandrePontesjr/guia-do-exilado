@@ -69,9 +69,11 @@ Em **Configurações → Idioma**, o **Tamanho do texto do app** (padrão 110%) 
 
 Em **Configurações → Idioma**:
 - idioma do app: português (Brasil) ou English;
-- nomes do jogo (áreas, chefes, itens, gemas): inglês (padrão, como no cliente) ou português. No modo português, o texto do guia também usa os nomes oficiais em pt-BR.
+- idioma do jogo: **inglês** (padrão, como a maioria joga) ou português. Vale para **tudo o que é do jogo**: itens, currencies, gemas, modificadores, áreas, chefes, raridades. Em inglês mostra o texto oficial do jogo; em português usa os nomes oficiais em pt-BR do PoE2DB (e o texto do guia também).
 
-Os nomes em português vêm do poe2db. Para atualizar: `node scripts/import-poe2db-names.mjs`.
+Os nomes em português vêm do poe2db. Para atualizar: `node scripts/import-poe2db-names.mjs` e depois `node scripts/merge-names-extra.mjs`.
+
+A janela principal é responsiva: o layout e o texto acompanham o tamanho da janela (maximizar ou redimensionar). Todos os textos usam uma escala única de tamanhos.
 
 ## Janela por cima do jogo
 

@@ -24,12 +24,15 @@
   --radius: 10px;
   /* Escala de texto única do app (base 17px, já multiplicada pelo tamanho do texto do app). */
   --page-x: clamp(24px, 3vw, 56px);
-  --fs-xs: 0.88rem;
+  /* Escala de texto ÚNICA do app (use só estes tokens): legenda, secundário, corpo, destaque, subtítulo, título de seção, título de página, números grandes. */
+  --fs-xs: 0.85rem;
   --fs-sm: 0.95rem;
   --fs-md: 1.05rem;
   --fs-lg: 1.2rem;
   --fs-xl: 1.5rem;
-  --fs-2xl: 1.9rem;
+  --fs-2xl: 2rem;
+  --fs-3xl: 2.6rem;
+  --fs-display: 3.6rem;
   --font-title: 'Cinzel', 'Trajan Pro', Georgia, serif;
   --font-body: 'EB Garamond', Garamond, Georgia, serif;
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
@@ -38,6 +41,14 @@
 
 * {
   box-sizing: border-box;
+}
+
+/* Janela principal: o texto acompanha a largura da janela (17px na janela padrão, até 24px maximizada). */
+html:not(:has(body.hud-mode)) {
+  font-size: clamp(15px, calc(8px + 0.68vw), 24px);
+}
+html:not(:has(body.hud-mode)) body {
+  font-size: 1rem;
 }
 
 html,
@@ -117,7 +128,7 @@ textarea {
   background: linear-gradient(180deg, #1c1814, #141110);
   color: var(--text-2);
   font-family: var(--font-body);
-  font-size: 1.05rem;
+  font-size: var(--fs-md);
   cursor: pointer;
   transition: border-color 0.15s, color 0.15s, transform 0.1s, box-shadow 0.15s;
   &:hover:not(:disabled) {
@@ -143,7 +154,7 @@ textarea {
   }
   &.small {
     padding: 6px 14px;
-    font-size: 0.95rem;
+    font-size: var(--fs-sm);
     gap: 6px;
   }
   &.ghost {
@@ -183,7 +194,7 @@ textarea {
   padding: 3px 10px;
   border-radius: 999px;
   border: 1px solid var(--line-2);
-  font-size: 0.85rem;
+  font-size: var(--fs-xs);
   color: var(--text-2);
   background: rgba(255, 255, 255, 0.02);
 }

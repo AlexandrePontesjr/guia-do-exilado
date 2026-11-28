@@ -1,45 +1,70 @@
 :host {
   display: block;
+  height: 100%;
 }
+
+/* Menu lateral + conteúdo (mesmo padrão de Configurações) */
 .page {
-  padding: 16px var(--page-x) 28px;
-}
-.tabs {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: 14.5rem minmax(0, 1fr);
+  height: 100%;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 26px 18px 26px 24px;
+  border-right: 1px solid var(--line-2);
+  overflow-y: auto;
+}
+
+.side-item {
+  position: relative;
+  display: flex;
+  align-items: center;
   gap: 12px;
-  margin-bottom: 20px;
-  button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 14px 10px 12px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: #15110d;
-    color: var(--text-2);
-    font: inherit;
-    cursor: pointer;
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+  app-icon {
+    color: var(--muted);
+  }
+  &:hover {
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text);
+  }
+  &.on {
+    background: linear-gradient(90deg, rgba(194, 122, 67, 0.22), rgba(194, 122, 67, 0.06));
+    color: var(--title);
     app-icon {
       color: var(--copper-2);
-      margin-bottom: 2px;
     }
-    b {
-      font-size: 1.15rem;
-      font-weight: 600;
-      color: #f4ebde;
-    }
-    small {
-      color: var(--muted);
-      font-size: 0.92rem;
-    }
-    &:hover {
-      border-color: var(--copper-dim);
-    }
-    &.on {
-      border-color: var(--copper);
-      background: linear-gradient(180deg, rgba(194, 122, 67, 0.26), rgba(194, 122, 67, 0.1));
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      border-radius: 3px;
+      background: var(--copper-2);
     }
   }
+}
+
+.body {
+  padding: 26px 40px 40px;
+  overflow-y: auto;
+  min-width: 0;
 }

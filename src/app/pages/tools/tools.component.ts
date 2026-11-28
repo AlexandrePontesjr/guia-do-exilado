@@ -11,9 +11,9 @@ import { NotesComponent } from './notes.component';
 import { TradesComponent } from './trades.component';
 
 type Tab = 'alarm' | 'notes' | 'trades' | 'macros' | 'craft' | 'profit';
-const TAB_IDS: Tab[] = ['alarm', 'notes', 'trades', 'macros', 'craft', 'profit'];
+const TAB_IDS: Tab[] = ['macros', 'craft', 'profit', 'alarm', 'notes', 'trades'];
 
-/** Aba Ferramentas: Alarmes, Notas (diário), Trocas, Macros, Craft e Profit Calculator. Abre numa delas com ?tab=macros etc. */
+/** Aba Ferramentas: menu lateral (como em Configurações) com Macros, Craft, Profit Calculator, Alarmes, Notas e Trocas. Abre numa delas com ?tab=alarm etc. */
 @Component({
   selector: 'app-tools',
   imports: [TPipe, IconComponent, AlarmsComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent],
@@ -25,14 +25,14 @@ export class ToolsComponent {
   /** Instancia o serviço aqui também para os alarmes aparecerem no cartão da aba. */
   protected tools = inject(ToolsService);
 
-  protected readonly tab = signal<Tab>('alarm');
-  protected readonly tabs: { id: Tab; icon: string; title: string; sub: string }[] = [
-    { id: 'alarm', icon: 'timer', title: 'tools.tab.alarm', sub: 'tools.tab.alarm.d' },
-    { id: 'notes', icon: 'book', title: 'tools.tab.notes', sub: 'tools.tab.notes.d' },
-    { id: 'trades', icon: 'swap', title: 'tools.tab.trades', sub: 'tools.tab.trades.d' },
-    { id: 'macros', icon: 'chat', title: 'tools.tab.macros', sub: 'tools.tab.macros.d' },
-    { id: 'craft', icon: 'hammer', title: 'tools.tab.craft', sub: 'tools.tab.soon' },
-    { id: 'profit', icon: 'spark', title: 'tools.tab.profit', sub: 'tools.tab.soon' },
+  protected readonly tab = signal<Tab>('macros');
+  protected readonly tabs: { id: Tab; icon: string; title: string }[] = [
+    { id: 'macros', icon: 'chat', title: 'tools.tab.macros' },
+    { id: 'craft', icon: 'hammer', title: 'tools.tab.craft' },
+    { id: 'profit', icon: 'spark', title: 'tools.tab.profit' },
+    { id: 'alarm', icon: 'timer', title: 'tools.tab.alarm' },
+    { id: 'notes', icon: 'book', title: 'tools.tab.notes' },
+    { id: 'trades', icon: 'swap', title: 'tools.tab.trades' },
   ];
 
   constructor() {

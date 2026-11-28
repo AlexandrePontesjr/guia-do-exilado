@@ -27,11 +27,23 @@ function load() {
       GetClipboardSequenceNumber: user32.func('uint32_t __stdcall GetClipboardSequenceNumber()'),
       GetAsyncKeyState: user32.func('int16_t __stdcall GetAsyncKeyState(int vKey)'),
       keybd_event: user32.func('void __stdcall keybd_event(uint8_t vk, uint8_t scan, uint32_t flags, uintptr_t extra)'),
+      MapVirtualKeyW: user32.func('uint32_t __stdcall MapVirtualKeyW(uint32_t code, uint32_t mapType)'),
     };
   } catch (err) {
     console.warn('[win32] koffi indisponível, detecção de foco desativada:', err.message);
   }
   return api;
+}
+
+/** Aperta/solta uma tecla mandando o código virtual E o scancode (como um teclado de verdade). */
+function kb(a, vk, flags) {
+  let scan = 0;
+  try {
+    scan = a.MapVirtualKeyW(vk, 0) & 0xff;
+  } catch {
+    scan = 0;
+  }
+  a.keybd_event(vk, scan, flags, 0);
 }
 
 function readWide(fn, hwnd) {
@@ -65,19 +77,32 @@ function foregroundInfo() {
  * no servidor, e acontece uma vez por tecla apertada — a mesma abordagem do Exile-UI e do
  * Awakened PoE Trade. Só é chamada com o PoE2 em primeiro plano.
  */
+let copyBusy = false;
 function sendAdvancedCopy() {
   const a = load();
   if (!a) return false;
+  // Tecla segurada repete o atalho: ignora enquanto a cópia anterior ainda termina (sequências sobrepostas prendem o Alt).
+  if (copyBusy) return false;
+  copyBusy = true;
   const VK_CONTROL = 0x11;
   const VK_MENU = 0x12;
   const VK_C = 0x43;
   const KEYUP = 0x0002;
-  a.keybd_event(VK_CONTROL, 0, 0, 0);
-  a.keybd_event(VK_MENU, 0, 0, 0);
-  a.keybd_event(VK_C, 0, 0, 0);
-  a.keybd_event(VK_C, 0, KEYUP, 0);
-  a.keybd_event(VK_MENU, 0, KEYUP, 0);
-  a.keybd_event(VK_CONTROL, 0, KEYUP, 0);
+  kb(a, VK_CONTROL, 0);
+  setTimeout(() => kb(a, VK_MENU, 0), 8);
+  setTimeout(() => kb(a, VK_C, 0), 16);
+  setTimeout(() => kb(a, VK_C, KEYUP), 28);
+  // Soltura com atraso, de trás para frente: Alt primeiro, depois Ctrl.
+  setTimeout(() => kb(a, VK_MENU, KEYUP), 48);
+  setTimeout(() => kb(a, VK_CONTROL, KEYUP), 58);
+  // Segurança: se o jogador não está segurando Ctrl/Alt, repete a soltura (não faz nada se já estavam soltas).
+  setTimeout(() => {
+    if (!isKeyDown(VK_MENU)) kb(a, VK_MENU, KEYUP);
+    if (!isKeyDown(VK_CONTROL)) kb(a, VK_CONTROL, KEYUP);
+  }, 110);
+  setTimeout(() => {
+    copyBusy = false;
+  }, 260);
   return true;
 }
 
@@ -125,16 +150,16 @@ function copyItemForPrice(accelerator, keep) {
     if (!vk) continue;
     const isMod = !!MOD_VK[t.toLowerCase()];
     if (isMod && keep) continue;
-    a.keybd_event(vk, 0, KEYUP, 0);
+    kb(a, vk, KEYUP);
   }
   // 2) modificadores necessários para o texto avançado (Ctrl+Alt)
   const need = [0x11, 0x12].filter((vk) => !(keep && ((vk === 0x11 && held.has('ctrl')) || (vk === 0x12 && held.has('alt')))));
-  for (const vk of need) a.keybd_event(vk, 0, 0, 0);
-  a.keybd_event(0x43, 0, 0, 0);
-  a.keybd_event(0x43, 0, KEYUP, 0);
+  for (const vk of need) kb(a, vk, 0);
+  kb(a, 0x43, 0);
+  kb(a, 0x43, KEYUP);
   // 3) soltura com pequeno atraso
   setTimeout(() => {
-    for (const vk of [...need].reverse()) a.keybd_event(vk, 0, KEYUP, 0);
+    for (const vk of [...need].reverse()) kb(a, vk, KEYUP);
   }, 10);
   return true;
 }
@@ -173,14 +198,14 @@ function sendChatPaste() {
   const VK_CONTROL = 0x11;
   const VK_V = 0x56;
   const KEYUP = 0x0002;
-  a.keybd_event(VK_RETURN, 0, 0, 0);
-  a.keybd_event(VK_RETURN, 0, KEYUP, 0);
-  a.keybd_event(VK_CONTROL, 0, 0, 0);
-  a.keybd_event(VK_V, 0, 0, 0);
-  a.keybd_event(VK_V, 0, KEYUP, 0);
-  a.keybd_event(VK_CONTROL, 0, KEYUP, 0);
-  a.keybd_event(VK_RETURN, 0, 0, 0);
-  a.keybd_event(VK_RETURN, 0, KEYUP, 0);
+  kb(a, VK_RETURN, 0);
+  kb(a, VK_RETURN, KEYUP);
+  kb(a, VK_CONTROL, 0);
+  kb(a, VK_V, 0);
+  kb(a, VK_V, KEYUP);
+  kb(a, VK_CONTROL, KEYUP);
+  kb(a, VK_RETURN, 0);
+  kb(a, VK_RETURN, KEYUP);
   return true;
 }
 
@@ -216,8 +241,8 @@ function isKeyDown(vk) {
 function sendKeyTap(vk) {
   const a = load();
   if (!a) return false;
-  a.keybd_event(vk, 0, 0, 0);
-  a.keybd_event(vk, 0, 0x0002, 0);
+  kb(a, vk, 0);
+  kb(a, vk, 0x0002);
   return true;
 }
 
@@ -230,10 +255,10 @@ function sendCtrlTap(vk) {
   if (!a) return false;
   const VK_CONTROL = 0x11;
   const KEYUP = 0x0002;
-  a.keybd_event(VK_CONTROL, 0, 0, 0);
-  a.keybd_event(vk, 0, 0, 0);
-  a.keybd_event(vk, 0, KEYUP, 0);
-  a.keybd_event(VK_CONTROL, 0, KEYUP, 0);
+  kb(a, VK_CONTROL, 0);
+  kb(a, vk, 0);
+  kb(a, vk, KEYUP);
+  kb(a, VK_CONTROL, KEYUP);
   return true;
 }
 

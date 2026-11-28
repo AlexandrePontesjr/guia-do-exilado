@@ -428,7 +428,7 @@ function createMainWindow() {
     app.quit();
   });
   mainWin.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https:\/\//.test(url)) shell.openExternal(url);
+    if (typeof url === 'string' && /^https:\/\//.test(url)) shell.openExternal(url);
     return { action: 'deny' };
   });
 }
@@ -1418,9 +1418,11 @@ function registerIpc() {
   ipcMain.handle('csv:save', (_e, { fileName, content }) => {
     const dir = exportsDir();
     fs.mkdirSync(dir, { recursive: true });
-    const safe = String(fileName || 'campanhas-poe2.csv').replace(/[\\/:*?"<>|]/g, '_');
+    let safe = String(fileName || 'campanhas-poe2.csv').replace(/[\\/:*?"<>|]/g, '_').replace(/^\.+/, '');
+    if (!safe || /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(safe)) safe = 'campanhas-poe2.csv';
     const file = path.join(dir, safe);
-    fs.writeFileSync(file, '\ufeff' + content, 'utf8'); // BOM para o Excel abrir em UTF-8
+    if (path.dirname(file) !== dir) throw new Error('nome de arquivo invalido');
+    fs.writeFileSync(file, '\ufeff' + String(content ?? ''), 'utf8'); // BOM para o Excel abrir em UTF-8
     return file;
   });
   ipcMain.handle('shell:openExports', () => {
@@ -1428,7 +1430,7 @@ function registerIpc() {
     return shell.openPath(exportsDir());
   });
   ipcMain.handle('shell:openExternal', (_e, url) => {
-    if (/^https:\/\//.test(url)) shell.openExternal(url);
+    if (typeof url === 'string' && /^https:\/\//.test(url)) shell.openExternal(url);
     return true;
   });
 

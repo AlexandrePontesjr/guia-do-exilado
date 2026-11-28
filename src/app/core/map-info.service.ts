@@ -28,12 +28,15 @@ export class MapInfoService {
   private data = inject(DataService);
   private i18n = inject(I18n);
 
-  /** Rótulo do modificador: pt-BR curto, ou o texto do jogo em inglês quando o app está em inglês. */
+  /**
+   * Rótulo do modificador no idioma do JOGO (Configurações → Idioma): em inglês, o texto oficial do jogo
+   * (como no PoE2DB); em português, o rótulo curto em pt-BR (ainda não há texto oficial em português para todos).
+   */
   label(id: string): string {
-    if (this.i18n.lang() === 'en') {
+    if (this.data.namesMode() === 'en') {
       const def = this.data.mapMods().find((m) => m.id === id);
       if (def?.prop) return MAP_PROPS.find((p) => p.key === def.prop)?.label ?? id;
-      return def?.patterns[0]?.join(' / ') ?? (id === '000' ? 'unknown mods' : id);
+      return def?.patterns[0]?.join(' / ') ?? (id === '000' ? 'Unknown modifiers' : id);
     }
     return MAP_MOD_LABELS[id] ?? id;
   }
@@ -166,6 +169,46 @@ export class MapInfoService {
       },
       this.searchTokens(),
     );
+  }
+
+  /**
+   * Busca por dois critérios independentes: excluir perigosos (a partir de N caveiras) e/ou
+   * encontrar interessantes (a partir de N estrelas; "all" = todos os desejados, senão pelo menos um).
+   */
+  searchBy(o: { avoid: boolean; avoidSkulls: number; find: boolean; minStars: number; all: boolean }): MapSearch {
+    const mods = this.data.mapMods().filter((m) => m.id !== '000' && !m.legacy);
+    const avoidMin = rankOfSkulls(Math.max(1, o.avoidSkulls));
+    const avoid = mods
+      .filter((m) => !m.prop && this.rank(m.id) >= avoidMin)
+      .sort((a, b) => this.rank(b.id) - this.rank(a.id))
+      .map((m) => m.id);
+    const want = mods
+      .filter((m) => this.interest(m.id) >= Math.max(1, o.minStars))
+      .sort((a, b) => this.interest(b.id) - this.interest(a.id))
+      .map((m) => m.id);
+    return buildMapSearch(
+      { avoid, want, findMode: o.all ? 'all' : 'any', mins: {}, useAvoid: o.avoid, useFind: o.find },
+      this.searchTokens(),
+    );
+  }
+
+  /** Aplica um modelo de farm ao perfil atual (troca as estrelas e os mínimos). "custom" não mexe em nada. */
+  applyFarmPreset(id: string): void {
+    const p = FARM_PRESETS.find((x) => x.id === id);
+    if (!p || id === 'custom') return;
+    this.cfg.update((c) => ({ ...c, mapInfo: { ...c.mapInfo, interest: { ...p.interest }, mins: { ...p.mins } } }));
+  }
+
+  /** Qual modelo o perfil de farm atual segue (ou "custom" se foi mexido). */
+  farmPresetId(): string {
+    const mi = this.cfg.config().mapInfo;
+    const cur = Object.fromEntries(Object.entries(mi.interest ?? {}).filter(([, v]) => (v as number) > 0));
+    for (const p of FARM_PRESETS) {
+      if (p.id === 'custom') continue;
+      const a = Object.keys(p.interest);
+      if (a.length === Object.keys(cur).length && a.every((k) => cur[k] === p.interest[k])) return p.id;
+    }
+    return 'custom';
   }
 
   /**
@@ -313,7 +356,7 @@ export class MapInfoService {
  * IDs dos modificadores: public/data/map-mods.json.
  */
 export const FARM_PRESETS: { id: string; interest: Record<string, number>; mins: Record<string, number> }[] = [
-  { id: 'currency', interest: { 'p-rarity': 3, 'p-quantity': 3, 'p-pack': 3, 'p-monsterRarity': 2 }, mins: {} },
+  { id: 'currency', interest: { 'p-quantity': 3, 'p-rarity': 2, 'p-monsterRarity': 2 }, mins: {} },
   { id: 'sustain', interest: { 'p-waystones': 3, 'p-pack': 2 }, mins: {} },
   { id: 'rares', interest: { 'p-monsterRarity': 3, '013': 3, 'p-pack': 2 }, mins: {} },
   { id: 'custom', interest: {}, mins: {} },

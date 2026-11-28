@@ -10,7 +10,7 @@
 }
 .diary {
   display: grid;
-  grid-template-columns: minmax(230px, 300px) minmax(0, 1fr);
+  grid-template-columns: minmax(13.5rem, 17.5rem) minmax(0, 1fr);
   gap: 18px;
   align-items: start;
 }
@@ -75,7 +75,7 @@
 }
 .sec {
   margin-top: 6px;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -210,7 +210,7 @@
   }
 }
 .title {
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
 }
 .area {
   resize: vertical;
@@ -259,7 +259,7 @@
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 1.3rem;
+      font-size: var(--fs-lg);
       cursor: pointer;
       opacity: 0;
     }

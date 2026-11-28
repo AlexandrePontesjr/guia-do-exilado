@@ -42,9 +42,28 @@ Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:
 ## 4. Idioma e texto
 
 - Interface em **pt-BR** desde o início: todo texto visível vai em `src/app/core/i18n/pt-BR.ts`.
-- Nomes de áreas, itens e chefes ficam em inglês (como no cliente do jogo).
+- **Idioma do app × idioma do jogo** (Configurações → Idioma). O idioma do app (pt-BR ou English) vale para a interface: menus,
+  botões e explicações. O **idioma do jogo** (padrão: inglês, porque a maioria joga assim) vale para **tudo o que é do jogo**:
+  nomes de itens, currencies, gemas, modificadores de mapa e de item, áreas, chefes, classes, raridades e estados (Magic, Rare,
+  Corrupted...). Em inglês, mostrar sempre o texto oficial do jogo. Em português, o nome oficial em português do PoE2DB
+  (`poe2db.tw/pt/`), caindo para o inglês só quando não existir nome em português.
+- **Nunca** decidir o idioma de um nome do jogo por `i18n.lang()`. Use `DataService.gameName()` (itens, áreas, chefes, classes),
+  `DataService.term()` (raridades, estados, categorias; `core/game-terms.ts`) e `MapInfoService.label()` (modificadores de mapa).
+- **Nomes oficiais**: sempre do PoE2DB (`/us/` e `/pt/`), nunca inventados nem traduzidos por nós. Os dados ficam em
+  `public/data/names-pt.json`, gerados por `scripts/import-poe2db-names.mjs` e `scripts/merge-names-extra.mjs` (currencies,
+  essências, presságios, runas e núcleos d'alma, a partir de `scripts/names-pt-extra.txt`). Limite conhecido: os modificadores de
+  mapa em português ainda são rótulos curtos nossos (em inglês usam o texto oficial); mods de item vêm do texto copiado do jogo.
 - Arquivos sempre em **UTF-8 sem BOM**. No Windows PowerShell 5.1, não use `Get-Content`/`Set-Content`
   sem `-Encoding` para editar código: isso corrompe acentos.
+
+## 4b. Tamanho do texto e layout
+
+- **Escala de texto única**: use só os tokens `--fs-xs`, `--fs-sm`, `--fs-md`, `--fs-lg`, `--fs-xl`, `--fs-2xl`, `--fs-3xl` e
+  `--fs-display` (definidos em `src/styles.scss`) para `font-size`. Não escreva tamanhos soltos em rem/px nas páginas.
+  Os overlays por cima do jogo (HUD, item, preço, menus, alarmes) usam px e o zoom próprio de cada janela.
+- **Janela principal responsiva**: o texto raiz é fluido (`clamp(15px, 8px + 0.68vw, 24px)`: 17px na janela padrão, até 24px
+  maximizada) e as páginas **não têm largura máxima fixa**. Colunas laterais usam `rem` e áreas de conteúdo usam `minmax(0, 1fr)`,
+  para acompanhar o tamanho da janela e do texto.
 
 ## 5. Design
 

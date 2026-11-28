@@ -9,13 +9,14 @@ import { UpdateService } from '../../core/update.service';
 import type { AppConfig } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
 import { HotkeyFieldComponent, type HotkeyName } from '../../shared/hotkey-field.component';
+import { SelectComponent, type SelectOption } from '../../shared/select.component';
 
-type Section = 'appearance' | 'game' | 'hotkeys' | 'overlays' | 'price' | 'obs' | 'behavior' | 'about';
+type Section = 'appearance' | 'game' | 'hotkeys' | 'overlays' | 'price' | 'obs' | 'behavior' | 'version' | 'about';
 const SECTION_KEY = 'gde.settings.section';
 
 @Component({
   selector: 'app-settings',
-  imports: [TPipe, IconComponent, FormsModule, HotkeyFieldComponent],
+  imports: [TPipe, IconComponent, FormsModule, HotkeyFieldComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
@@ -36,6 +37,7 @@ export class SettingsComponent {
     { id: 'price', icon: 'diamond' },
     { id: 'obs', icon: 'broadcast' },
     { id: 'behavior', icon: 'window' },
+    { id: 'version', icon: 'download' },
     { id: 'about', icon: 'info' },
   ];
   protected readonly section = signal<Section>(this.savedSection());
@@ -52,6 +54,30 @@ export class SettingsComponent {
   protected readonly listingModes = ['securable', 'available', 'online', 'any'] as const;
 
   protected readonly candidates = signal<{ file: string; mtime: number }[]>([]);
+
+  protected readonly langOptions: SelectOption[] = [
+    { value: 'pt-BR', label: 'Português (Brasil)' },
+    { value: 'en', label: 'English' },
+  ];
+  protected readonly gameNameOptions = computed<SelectOption[]>(() => [
+    { value: 'en', label: this.i18n.t('set.gameLang.en') },
+    { value: 'pt', label: this.i18n.t('set.gameLang.pt') },
+  ]);
+  protected readonly leagueOptions = computed<SelectOption[]>(() => [
+    { value: '', label: this.i18n.t('set.price.league.auto') },
+    ...this.leagues().map((l) => ({ value: l.id, label: l.text })),
+  ]);
+  protected readonly listingOptions = computed<SelectOption[]>(() => this.listingModes.map((m) => ({ value: m, label: this.i18n.t('price.listing.' + m) })));
+  protected readonly coreOptions: SelectOption[] = [
+    { value: 'exalted', label: 'Exalted Orb' },
+    { value: 'chaos', label: 'Chaos Orb' },
+  ];
+  protected readonly logFileOptions = computed<SelectOption[]>(() => {
+    const cur = this.cfg.config().log.file;
+    const list = this.candidates().map((c) => ({ value: c.file, label: this.shortPath(c.file) }));
+    if (cur && !list.some((x) => x.value === cur)) list.push({ value: cur, label: this.shortPath(cur) });
+    return list;
+  });
   protected readonly isElectron = bridge.isElectron;
   protected readonly sources = [
     { id: 'exileui', name: 'Exile-UI', url: 'https://github.com/Lailloken/Exile-UI' },
@@ -182,7 +208,7 @@ export class SettingsComponent {
   private savedSection(): Section {
     try {
       const v = (/[?&]s=([a-z]+)/.exec(location.hash)?.[1] ?? localStorage.getItem(SECTION_KEY)) as Section | null;
-      if (v && ['appearance', 'game', 'hotkeys', 'overlays', 'price', 'obs', 'behavior', 'about'].includes(v)) return v;
+      if (v && ['appearance', 'game', 'hotkeys', 'overlays', 'price', 'obs', 'behavior', 'version', 'about'].includes(v)) return v;
     } catch {
       /* ignora */
     }

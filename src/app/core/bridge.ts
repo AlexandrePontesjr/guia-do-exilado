@@ -50,7 +50,7 @@ export interface ExiladoPriceApi {
   search(league: string, query: unknown): Promise<PriceReply<{ id: string; result: string[]; total: number; inexact: boolean }>>;
   fetch(ids: string[], queryId: string): Promise<PriceReply<unknown[]>>;
   exchange(league: string, query: unknown): Promise<PriceReply<{ id: string; total: number; result: unknown[] }>>;
-  ninja(league: string, type: string): Promise<PriceReply<{ rates: Record<string, number>; primary: string; lines: Record<string, { name: string; value: number; change: number | null; volume: number | null; detailsId: string }> } | null>>;
+  ninja(league: string, type: string): Promise<PriceReply<{ rates: Record<string, number>; primary: string; lines: Record<string, { name: string; value: number; change: number | null; volume: number | null; detailsId: string; image: string; spark: number[] }> } | null>>;
 }
 
 export interface ExiladoBridge {

@@ -15,7 +15,7 @@
   margin-bottom: 12px;
   h1 {
     font-family: var(--font-body);
-    font-size: 2rem;
+    font-size: var(--fs-2xl);
     font-weight: 600;
     color: #f4ebde;
     margin: 0;
@@ -23,7 +23,7 @@
   .sub {
     margin: 0;
     color: var(--muted);
-    font-size: 1rem;
+    font-size: var(--fs-md);
   }
 }
 
@@ -55,7 +55,7 @@
   width: 100%;
   padding: 10px 18px;
   border-radius: 999px;
-  font-size: 1.05rem;
+  font-size: var(--fs-md);
 }
 
 .muted {
@@ -66,14 +66,14 @@
 }
 .hint {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--fs-sm);
   color: var(--muted);
   &.warn {
     color: var(--edge);
   }
 }
 .count {
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   color: var(--muted);
   &.over {
     color: var(--danger);
@@ -93,7 +93,7 @@
 
 .sec-t {
   font-family: var(--font-body);
-  font-size: 1.4rem;
+  font-size: var(--fs-xl);
   font-weight: 600;
   color: #f1e6d6;
   margin: 0 0 8px;
@@ -126,7 +126,7 @@
   border-bottom: 1px solid var(--line);
   background: transparent;
   color: var(--text-2);
-  font-size: 1.1rem;
+  font-size: var(--fs-md);
   text-align: left;
   cursor: pointer;
   &:hover {
@@ -136,7 +136,7 @@
     flex: 1;
   }
   .acc-c {
-    font-size: 0.92rem;
+    font-size: var(--fs-sm);
     color: var(--copper-2);
   }
 }
@@ -162,7 +162,7 @@
   border-radius: 8px;
   background: #14110e;
   color: var(--text-2);
-  font-size: 1rem;
+  font-size: var(--fs-md);
   cursor: pointer;
   &:hover {
     color: var(--text);
@@ -213,7 +213,7 @@
   justify-content: space-between;
   h2 {
     font-family: var(--font-body);
-    font-size: 1.4rem;
+    font-size: var(--fs-xl);
     font-weight: 600;
     color: #f1e6d6;
     margin: 0;
@@ -231,7 +231,7 @@
 .s-l {
   margin: 4px 0 0;
   color: var(--text-2);
-  font-size: 1rem;
+  font-size: var(--fs-md);
 }
 .tags {
   display: flex;
@@ -251,7 +251,7 @@
     background: transparent;
     color: var(--muted);
     cursor: pointer;
-    font-size: 1.1rem;
+    font-size: var(--fs-md);
     line-height: 1;
     &:hover {
       color: var(--text);
@@ -273,7 +273,7 @@
       background: transparent;
       color: var(--muted);
       cursor: pointer;
-      font-size: 1.2rem;
+      font-size: var(--fs-lg);
       &:hover {
         color: var(--text);
       }
@@ -301,7 +301,7 @@
   background: #0d0b09;
   border: 1px solid var(--line);
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.95rem;
+  font-size: var(--fs-sm);
   color: #f0d9b8;
   word-break: break-all;
 }
@@ -325,7 +325,7 @@
     border-radius: 999px;
     background: transparent;
     color: var(--text-2);
-    font-size: 1.05rem;
+    font-size: var(--fs-md);
     cursor: pointer;
     &.on {
       background: #2a221b;
@@ -370,13 +370,13 @@
   flex-direction: column;
   gap: 2px;
   b {
-    font-size: 1.12rem;
+    font-size: var(--fs-md);
     font-weight: 600;
     color: #f1e6d6;
   }
   small {
     color: var(--muted);
-    font-size: 0.95rem;
+    font-size: var(--fs-sm);
   }
   code {
     margin-top: 4px;
@@ -385,7 +385,7 @@
     background: #0d0b09;
     border: 1px solid var(--line);
     font-family: ui-monospace, Consolas, monospace;
-    font-size: 0.9rem;
+    font-size: var(--fs-sm);
     color: #f0d9b8;
     word-break: break-all;
   }
@@ -401,7 +401,7 @@
   border-radius: 8px;
   background: transparent;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   cursor: pointer;
   &:hover {
     color: var(--text);
@@ -438,13 +438,13 @@
   }
   b {
     display: block;
-    font-size: 1.25rem;
+    font-size: var(--fs-lg);
     font-weight: 600;
     color: #f0c58a;
   }
   small {
     color: var(--muted);
-    font-size: 0.95rem;
+    font-size: var(--fs-sm);
   }
   &.plain {
     margin-top: 22px;
@@ -486,7 +486,7 @@
     background: transparent;
     color: var(--muted);
     cursor: pointer;
-    font-size: 0.7rem;
+    font-size: var(--fs-xs);
     line-height: 1.1;
     padding: 1px 6px;
     &:hover:not(:disabled) {
@@ -579,7 +579,7 @@
     gap: 12px;
     margin: 0;
     font-family: var(--font-body);
-    font-size: 1.55rem;
+    font-size: var(--fs-xl);
     font-weight: 600;
     color: #f1e6d6;
     app-icon {
@@ -588,7 +588,7 @@
   }
   .p-sel {
     color: var(--copper-2);
-    font-size: 1rem;
+    font-size: var(--fs-md);
   }
 }
 .cols2 {
@@ -609,7 +609,7 @@
   gap: 10px;
   margin: 0 0 9px;
   font-family: var(--font-body);
-  font-size: 1.12rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   color: #eadcc6;
   app-icon {
@@ -618,7 +618,7 @@
   .g-sel {
     margin-left: auto;
     font-weight: 400;
-    font-size: 0.92rem;
+    font-size: var(--fs-sm);
     color: var(--copper-2);
   }
 }
@@ -630,7 +630,7 @@
 }
 .opt {
   padding: 8px 14px;
-  font-size: 1.04rem;
+  font-size: var(--fs-md);
   border-radius: 8px;
   border: 1px solid #2c241b;
   background: #16120e;
@@ -685,7 +685,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    font-size: 1.55rem;
+    font-size: var(--fs-xl);
     app-icon {
       color: #c9a06a;
     }
@@ -699,17 +699,17 @@
 }
 .summary .muted {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--fs-md);
 }
 .s-list li {
   padding: 6px 2px;
-  font-size: 1.08rem;
+  font-size: var(--fs-md);
   span {
     color: #e5d8c4;
   }
 }
 .tag {
-  font-size: 1.05rem;
+  font-size: var(--fs-md);
 }
 .rx-block {
   margin-top: 10px;
@@ -723,7 +723,7 @@
   background: #0b0908;
   border: 1px solid var(--line);
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.95rem;
+  font-size: var(--fs-sm);
   color: #f0d9b8;
   word-break: break-all;
   min-height: 46px;
@@ -748,7 +748,7 @@
     justify-content: center;
     gap: 8px;
     padding: 11px 12px;
-    font-size: 1.08rem;
+    font-size: var(--fs-md);
   }
 }
 .save-row {
@@ -766,7 +766,7 @@
   border: none;
   background: transparent;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
   font-weight: 400;
   cursor: pointer;
   padding: 2px 6px;

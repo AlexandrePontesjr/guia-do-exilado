@@ -1,27 +1,38 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { bridge } from '../../core/bridge';
 import { ConfigService } from '../../core/config.service';
 import { DataService } from '../../core/data.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
 import { FARM_PRESETS, MapInfoService, rankOfSkulls, skullsOf } from '../../core/map-info.service';
 import { MAP_MOD_TYPES, MapModType } from '../../core/map-mods-pt';
-import { FindMode, MAP_PROPS, SEARCH_LIMIT } from '../../core/map-regex';
+import { SEARCH_LIMIT } from '../../core/map-regex';
 import { IconComponent } from '../../shared/icon.component';
 import { ItemSettingsComponent } from '../../shared/feature-settings.component';
+import { SelectComponent, SelectOption } from '../../shared/select.component';
 import { AtlasComponent } from './atlas.component';
 
-type SearchMode = 'avoid' | 'find' | 'combine';
-type View = 'classify' | 'search' | 'profiles' | 'atlas';
+type View = 'criteria' | 'search' | 'atlas' | 'settings';
+
+interface SearchOpts {
+  avoid: boolean;
+  avoidSkulls: number;
+  find: boolean;
+  minStars: number;
+  all: boolean;
+}
+const SEARCH_KEY = 'gde.mapsearch.v2';
+const DEFAULT_OPTS: SearchOpts = { avoid: true, avoidSkulls: 3, find: true, minStars: 1, all: false };
+const PRESET_ICON: Record<string, string> = { currency: 'coins', sustain: 'bag', rares: 'skull', custom: 'sliders' };
 
 /**
- * Página Map-info em três abas:
- *  - Classificação: caveiras (perigo, 1–3) e estrelas (interesse, 1–3) de cada modificador;
- *  - Busca de waystones: o texto de busca para filtrar muitos waystones de uma vez no stash;
- *  - Perfis e overlay: perfis de build e de farm, exportar/importar e opções do overlay.
+ * Mapas, em torno de três perguntas do jogador:
+ *  - Posso fazer este mapa com a minha build?  → Meus critérios (caveiras) e o overlay do waystone;
+ *  - Vale a pena para o meu farm?              → Meus critérios (estrelas) e as estratégias de farm;
+ *  - Como acho vários mapas bons no stash?     → Busca rápida (dois critérios independentes).
  */
 @Component({
   selector: 'app-maps',
-  imports: [TPipe, IconComponent, ItemSettingsComponent, AtlasComponent],
+  imports: [TPipe, IconComponent, ItemSettingsComponent, AtlasComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maps.component.html',
   styleUrl: './maps.component.scss',
@@ -32,31 +43,33 @@ export class MapsComponent {
   protected cfg = inject(ConfigService);
   private i18n = inject(I18n);
 
-  protected readonly view = signal<View>('classify');
-  protected readonly views: View[] = ['classify', 'search', 'profiles', 'atlas'];
+  protected readonly view = signal<View>('criteria');
+  protected readonly views: { id: View; icon: string }[] = [
+    { id: 'criteria', icon: 'sliders' },
+    { id: 'search', icon: 'search' },
+    { id: 'atlas', icon: 'compass' },
+    { id: 'settings', icon: 'gear' },
+  ];
   protected readonly levels = [1, 2, 3];
   protected readonly types = MAP_MOD_TYPES;
   protected readonly limit = SEARCH_LIMIT;
-  protected readonly props = MAP_PROPS;
   protected readonly presets = FARM_PRESETS;
-
-  protected readonly filter = signal('');
-  protected readonly tab = signal<MapModType | 'all'>('all');
-  protected readonly onlySkull = signal(false);
-  protected readonly onlyStar = signal(false);
-  /** Filtro pelos contadores (1–3 caveiras / 1–3 estrelas). */
-  protected readonly skullFilter = signal<number | null>(null);
-  protected readonly starFilter = signal<number | null>(null);
-  /** Mods de versões antigas (não rolam mais nos waystones atuais). */
-  protected readonly showLegacy = signal(false);
-
-  protected readonly mode = signal<SearchMode>('combine');
-  protected readonly avoidMin = signal(4);
-  protected readonly findMode = signal<FindMode>('any');
+  protected readonly presetIcon = PRESET_ICON;
 
   protected readonly toast = signal('');
-  /** Formulário aberto na aba de perfis: novo/importar, de build ou de farm. */
+  /** Formulário aberto em Configurações: novo/importar, de build ou de farm. */
   protected readonly form = signal<{ kind: 'build' | 'farm'; action: 'new' | 'import'; text: string; preset: string } | null>(null);
+
+  /* ---------------- perfis ativos ---------------- */
+
+  protected readonly buildOptions = computed<SelectOption[]>(() => this.maps.profileNames().map((n) => ({ value: n, label: n })));
+  protected readonly farmOptions = computed<SelectOption[]>(() => this.maps.farmNames().map((n) => ({ value: n, label: n })));
+  protected readonly presetOptions = computed<SelectOption[]>(() => [
+    ...FARM_PRESETS.map((p) => ({ value: p.id, label: this.i18n.t('map.preset.' + p.id) })),
+    { value: 'copy', label: this.i18n.t('map.preset.copy') },
+  ]);
+
+  /* ---------------- Meus critérios ---------------- */
 
   private readonly all = computed(() => {
     this.cfg.config(); // recalcula quando caveiras e estrelas mudam
@@ -72,53 +85,49 @@ export class MapsComponent {
       }));
   });
 
-  protected readonly skullCounts = computed(() => this.levels.map((n) => this.all().filter((m) => !m.prop && m.skulls === n).length));
-  protected readonly starCounts = computed(() => this.levels.map((n) => this.all().filter((m) => m.interest === n).length));
+  protected readonly dangerList = computed(() =>
+    this.all()
+      .filter((m) => !m.prop && m.skulls > 0)
+      .sort((a, b) => b.skulls - a.skulls || a.label.localeCompare(b.label, 'pt-BR')),
+  );
+  protected readonly wantList = computed(() =>
+    this.all()
+      .filter((m) => m.interest > 0)
+      .sort((a, b) => b.interest - a.interest || a.label.localeCompare(b.label, 'pt-BR')),
+  );
 
+  /** Seletor "Adicionar": qual lista está recebendo e o texto da busca. */
+  protected readonly adding = signal<'danger' | 'want' | null>(null);
+  protected readonly pickQuery = signal('');
+  protected readonly pickList = computed(() => {
+    const kind = this.adding();
+    if (!kind) return [];
+    const q = this.pickQuery().trim().toLowerCase();
+    return this.all()
+      .filter((m) => (kind === 'danger' ? !m.prop && m.skulls === 0 : m.interest === 0))
+      .filter((m) => !q || m.label.toLowerCase().includes(q) || m.example.toLowerCase().includes(q))
+      .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'))
+      .slice(0, 80);
+  });
+
+  protected readonly catalogOpen = signal(false);
+  protected readonly filter = signal('');
+  protected readonly tab = signal<MapModType | 'all'>('all');
+  protected readonly showLegacy = signal(false);
   protected readonly rows = computed(() => {
     const q = this.filter().trim().toLowerCase();
     const tab = this.tab();
-    const sf = this.skullFilter();
-    const st = this.starFilter();
-    return this.all().filter(
-      (m) =>
-        (tab === 'all' || m.type === tab) &&
-        (!this.onlySkull() || (!m.prop && m.skulls > 0)) &&
-        (!this.onlyStar() || m.interest > 0) &&
-        (sf === null || (!m.prop && m.skulls === sf)) &&
-        (st === null || m.interest === st) &&
-        (!q || m.label.toLowerCase().includes(q) || m.example.toLowerCase().includes(q)),
-    );
+    return this.all()
+      .filter((m) => (tab === 'all' || m.type === tab) && (!q || m.label.toLowerCase().includes(q) || m.example.toLowerCase().includes(q)))
+      .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
   });
 
-  protected readonly search = computed(() => {
-    this.cfg.config();
-    return this.maps.search(this.mode(), this.avoidMin(), this.findMode());
-  });
-
-  /** Frase que explica a busca em português (ex.: "pelo menos um dos 5 desejados, sem 2 indesejados"). */
-  protected readonly summary = computed(() => {
-    const s = this.search();
-    const parts: string[] = [];
-    if (s.wantUsed.length) parts.push(this.i18n.t(this.findMode() === 'all' ? 'map.sum.all' : 'map.sum.any', { n: s.wantUsed.length }));
-    if (s.avoidUsed.length) parts.push(this.i18n.t('map.sum.avoid', { n: s.avoidUsed.length }));
-    return parts.length ? this.i18n.t('map.sum.prefix') + ' ' + parts.join('; ') + '.' : '';
-  });
+  protected range(n: number): number[] {
+    return Array.from({ length: n }, (_, i) => i);
+  }
 
   protected typeLabel(t: string): string {
     return this.i18n.t('map.type.' + t);
-  }
-
-  protected modLabels(ids: string[]): string[] {
-    return ids.map((id) => this.maps.label(id));
-  }
-
-  protected skullText(n: number): string {
-    return '☠'.repeat(n);
-  }
-
-  protected starText(n: number): string {
-    return '★'.repeat(n);
   }
 
   /** Clicar numa caveira define o perigo; clicar na que já está marcada zera. */
@@ -130,18 +139,15 @@ export class MapsComponent {
     this.maps.setInterest(id, current === n ? 0 : n);
   }
 
-  protected toggleSkullFilter(n: number): void {
-    this.starFilter.set(null);
-    this.skullFilter.set(this.skullFilter() === n ? null : n);
+  protected openPicker(kind: 'danger' | 'want'): void {
+    this.pickQuery.set('');
+    this.adding.set(this.adding() === kind ? null : kind);
   }
 
-  protected toggleStarFilter(n: number): void {
-    this.skullFilter.set(null);
-    this.starFilter.set(this.starFilter() === n ? null : n);
-  }
-
-  protected opt(key: 'enabled' | 'compact' | 'hideNeutral', ev: Event): void {
-    this.cfg.patch('mapInfo', { [key]: (ev.target as HTMLInputElement).checked });
+  protected addMod(id: string): void {
+    if (this.adding() === 'danger') this.maps.setRank(id, rankOfSkulls(1));
+    else this.maps.setInterest(id, 1);
+    this.pickQuery.set('');
   }
 
   /** Mínimo da propriedade (ex.: raridade >= 50%). Dar um mínimo já marca a primeira estrela. */
@@ -151,11 +157,62 @@ export class MapsComponent {
     if (v > 0 && !this.maps.interest(id)) this.maps.setInterest(id, 1);
   }
 
+  /* ---------------- Busca rápida ---------------- */
+
+  protected readonly sOpt = signal<SearchOpts>(this.loadOpts());
+
+  protected readonly search = computed(() => {
+    this.cfg.config();
+    return this.maps.searchBy(this.sOpt());
+  });
+
+  /** O que cada critério pega hoje (nomes dos modificadores). */
+  protected readonly avoidNames = computed(() => this.all().filter((m) => !m.prop && m.skulls >= this.sOpt().avoidSkulls).map((m) => m.label));
+  protected readonly wantNames = computed(() => this.all().filter((m) => m.interest >= this.sOpt().minStars).map((m) => m.label));
+  protected readonly regexOpen = signal(false);
+
+  constructor() {
+    effect(() => {
+      try {
+        localStorage.setItem(SEARCH_KEY, JSON.stringify(this.sOpt()));
+      } catch {
+        /* sem espaço */
+      }
+    });
+  }
+
+  private loadOpts(): SearchOpts {
+    try {
+      return { ...DEFAULT_OPTS, ...(JSON.parse(localStorage.getItem(SEARCH_KEY) ?? '{}') as Partial<SearchOpts>) };
+    } catch {
+      return DEFAULT_OPTS;
+    }
+  }
+
+  protected patchOpt(p: Partial<SearchOpts>): void {
+    this.sOpt.update((o) => ({ ...o, ...p }));
+  }
+
+  protected modLabels(ids: string[]): string[] {
+    return ids.map((id) => this.maps.label(id));
+  }
+
+  protected async copySearch(): Promise<void> {
+    const s = this.search();
+    if (!s.text) return;
+    await bridge.clipboard.write(s.text);
+    this.flash(this.i18n.t('regex.copied'));
+  }
+
+  /* ---------------- Configurações ---------------- */
+
+  protected opt(key: 'enabled' | 'compact' | 'hideNeutral', ev: Event): void {
+    this.cfg.patch('mapInfo', { [key]: (ev.target as HTMLInputElement).checked });
+  }
+
   protected reset(): void {
     if (confirm(this.i18n.t('map.resetConfirm'))) this.maps.resetAll();
   }
-
-  /* ---- Perfis ---- */
 
   protected openForm(kind: 'build' | 'farm', action: 'new' | 'import'): void {
     this.form.set({ kind, action, text: '', preset: 'currency' });
@@ -192,13 +249,6 @@ export class MapsComponent {
   protected async exportProfile(kind: 'build' | 'farm'): Promise<void> {
     await bridge.clipboard.write(kind === 'build' ? this.maps.exportProfile() : this.maps.exportFarm());
     this.flash(this.i18n.t('map.profile.exported'));
-  }
-
-  protected async copySearch(): Promise<void> {
-    const s = this.search();
-    if (!s.text) return;
-    await bridge.clipboard.write(s.text);
-    this.flash(this.i18n.t('regex.copied'));
   }
 
   private flash(msg: string): void {

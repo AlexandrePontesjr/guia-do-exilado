@@ -78,6 +78,49 @@ export class ItemInfoComponent implements AfterViewInit, OnDestroy {
     return { key, wanted, rest, interest, dangerText };
   });
 
+  /**
+   * Categoria do waystone pela pior caveira entre os modificadores (suas notas de perigo):
+   * 0 = Bom, 1 = Risco baixo, 2 = Risco médio, 3 = Risco alto.
+   */
+  protected readonly status = computed(() => {
+    const mp = this.mapInfo();
+    if (!mp) return { kind: 'good', title: '' };
+    const kind = mp.danger >= 4 ? 'high' : mp.danger === 3 ? 'mid' : mp.danger === 2 ? 'low' : 'good';
+    return { kind, title: this.i18n.t('map.st.' + kind + 't') };
+  });
+
+  /** "Waystone", no idioma do jogo. */
+  protected wayName(): string {
+    return this.data.gameName('Waystone', 'items');
+  }
+
+  /** Nomes dos modificadores perigosos, para o Risco alto. */
+  protected keyNames(): string {
+    return this.verdict().key.map((m) => m.label).join(' • ');
+  }
+
+  /** Quantos critérios de farm (estrelas) o waystone atende. */
+  protected readonly farmHits = computed(() => (this.mapInfo()?.mods ?? []).filter((m) => (m.interest ?? 0) > 0).length);
+
+  /** Os três números que mais importam, na ordem do mockup: raridade, monstros raros e waystones. */
+  protected readonly stats = computed(() => {
+    const mp = this.mapInfo();
+    if (!mp) return [];
+    const want: [string, string][] = [
+      ['Item Rarity', this.data.term('stat.rarity')],
+      ['Monster Rarity', this.data.term('stat.rares')],
+      ['Waystone Drop Chance', this.data.term('stat.waystones')],
+    ];
+    return want
+      .map(([prop, label]) => ({ s: mp.summary.find((x) => x.prop === prop), label }))
+      .filter((x) => !!x.s)
+      .map((x) => ({ label: x.label, value: x.s!.value, ok: x.s!.ok }));
+  });
+
+  protected term(key: string): string {
+    return this.data.term(key);
+  }
+
   protected skulls(danger: number): string {
     return danger >= 2 ? '☠'.repeat(Math.min(3, danger - 1)) : '';
   }

@@ -240,13 +240,25 @@ class TradeClient {
     const key = `ninja:${league}:${type}`;
     const hit = this.cached(key, NINJA_TTL_MS);
     if (hit) return hit;
-    const j = await this.http(`${NINJA}/poe2/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${type}`);
+    const j = await this.http(`${NINJA}/poe2/api/economy/exchange/current/overview?league=${encodeURIComponent(league)}&type=${encodeURIComponent(type)}`);
     const names = new Map((j.items || []).map((i) => [i.id, i]));
     const lines = {};
     for (const l of j.lines || []) {
       const it = names.get(l.id);
-      lines[l.id] = { name: it?.name || l.id, value: l.primaryValue, change: l.sparkline?.totalChange ?? null, volume: l.volumePrimaryValue ?? null, detailsId: it?.detailsId || '' };
+      lines[l.id] = {
+        name: it?.name || l.id,
+        value: l.primaryValue,
+        change: l.sparkline?.totalChange ?? null,
+        volume: l.volumePrimaryValue ?? null,
+        detailsId: it?.detailsId || '',
+        image: it?.image || '',
+        spark: Array.isArray(l.sparkline?.data) ? l.sparkline.data : [],
+      };
     }
+    // A moeda primária (Divine) não tem linha própria: entra com valor 1 para o conversor e os cartões.
+    const primary = j.core?.primary || 'divine';
+    const pit = names.get(primary);
+    if (pit && !lines[primary]) lines[primary] = { name: pit.name, value: 1, change: null, volume: null, detailsId: pit.detailsId || '', image: pit.image || '', spark: [] };
     return this.remember(key, { rates: j.core?.rates || {}, primary: j.core?.primary || 'divine', lines });
   }
 }

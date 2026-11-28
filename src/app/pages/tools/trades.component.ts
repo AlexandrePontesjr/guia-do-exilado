@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, effect, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TPipe } from '../../core/i18n/i18n';
+import { DataService } from '../../core/data.service';
+import { I18n, TPipe } from '../../core/i18n/i18n';
+import { SelectComponent, SelectOption } from '../../shared/select.component';
 import { IconComponent } from '../../shared/icon.component';
 
 interface Trade {
@@ -25,7 +27,7 @@ function uid(): string {
  */
 @Component({
   selector: 'app-trades',
-  imports: [TPipe, FormsModule, IconComponent],
+  imports: [TPipe, FormsModule, IconComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="cols">
@@ -61,17 +63,10 @@ function uid(): string {
           }
         </header>
         <div class="form">
-          <select [ngModel]="kind()" (ngModelChange)="kind.set($event)">
-            <option value="sell">{{ 'trades.sold' | t }}</option>
-            <option value="buy">{{ 'trades.bought' | t }}</option>
-          </select>
+          <app-select [options]="kindOptions()" [value]="kind()" (valueChange)="kind.set($any($event))" [sort]="false" />
           <input class="what" type="text" maxlength="60" [placeholder]="'trades.what' | t" [ngModel]="what()" (ngModelChange)="what.set($event)" (keydown.enter)="add()" />
           <input class="qty" type="number" min="0" step="any" [ngModel]="qty()" (ngModelChange)="qty.set(+$event || 0)" />
-          <select [ngModel]="currency()" (ngModelChange)="currency.set($event)">
-            @for (c of currencies; track c) {
-              <option [value]="c">{{ c }}</option>
-            }
-          </select>
+          <app-select [options]="currencyOptions()" [value]="currency()" (valueChange)="currency.set($any($event))" />
           <button class="btn small primary" (click)="add()"><app-icon name="plus" [size]="16" /> {{ 'trades.add' | t }}</button>
         </div>
 
@@ -104,7 +99,7 @@ function uid(): string {
     }
     .cols {
       display: grid;
-      grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+      grid-template-columns: minmax(17.5rem, 24.5rem) minmax(0, 1fr);
       gap: 20px;
       align-items: start;
     }
@@ -119,7 +114,7 @@ function uid(): string {
       h2 {
         margin: 0;
         font-family: var(--font-body);
-        font-size: 1.4rem;
+        font-size: var(--fs-xl);
         font-weight: 600;
         color: #f4ebde;
       }
@@ -149,7 +144,7 @@ function uid(): string {
         flex: 1;
         min-width: 0;
         color: var(--muted);
-        font-size: 0.92rem;
+        font-size: var(--fs-sm);
         input {
           width: 100%;
           box-sizing: border-box;
@@ -187,17 +182,17 @@ function uid(): string {
         background: #1a1510;
       }
       b {
-        font-size: 1.5rem;
+        font-size: var(--fs-xl);
         color: #f4ebde;
         font-variant-numeric: tabular-nums;
       }
       span {
         color: var(--muted);
-        font-size: 0.88rem;
+        font-size: var(--fs-xs);
       }
     }
     .diff {
-      font-size: 1.15rem;
+      font-size: var(--fs-lg);
       &.good,
       .good {
         color: #9fd8a8;
@@ -208,7 +203,7 @@ function uid(): string {
     }
     .form {
       display: grid;
-      grid-template-columns: 110px 1fr 90px 100px auto;
+      grid-template-columns: 130px 1fr 90px 150px auto;
       gap: 8px;
     }
     .balance {
@@ -272,7 +267,14 @@ function uid(): string {
   `,
 })
 export class TradesComponent {
-  protected readonly currencies = CURRENCIES;
+  private i18n = inject(I18n);
+  private game = inject(DataService);
+  private static readonly FULL: Record<string, string> = { Divine: 'Divine Orb', Exalted: 'Exalted Orb', Chaos: 'Chaos Orb', Mirror: 'Mirror of Kalandra' };
+  protected readonly currencyOptions = computed<SelectOption[]>(() => CURRENCIES.map((c) => ({ value: c, label: this.game.gameName(TradesComponent.FULL[c] ?? c) })));
+  protected readonly kindOptions = computed<SelectOption[]>(() => [
+    { value: 'sell', label: this.i18n.t('trades.sold') },
+    { value: 'buy', label: this.i18n.t('trades.bought') },
+  ]);
 
   // Calculadora
   protected readonly give = signal(0);

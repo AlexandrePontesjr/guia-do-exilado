@@ -23,10 +23,7 @@
             <span class="t">{{ 'set.uiLang' | t }}</span>
           </div>
           <div class="set-ctrl">
-            <select [value]="c().ui.lang" (change)="cfg.patch('ui', { lang: $any($event.target).value })">
-              <option value="pt-BR">Português (Brasil)</option>
-              <option value="en">English</option>
-            </select>
+            <app-select [options]="langOptions" [value]="c().ui.lang" (valueChange)="cfg.patch('ui', { lang: $any($event) })" />
           </div>
         </div>
 
@@ -36,10 +33,7 @@
             <span class="d">{{ 'set.gameLang.d' | t }}</span>
           </div>
           <div class="set-ctrl">
-            <select [value]="c().ui.gameNames" (change)="cfg.patch('ui', { gameNames: $any($event.target).value })">
-              <option value="en">{{ 'set.gameLang.en' | t }}</option>
-              <option value="pt">{{ 'set.gameLang.pt' | t }}</option>
-            </select>
+            <app-select [options]="gameNameOptions()" [value]="c().ui.gameNames" (valueChange)="cfg.patch('ui', { gameNames: $any($event) })" />
           </div>
         </div>
 
@@ -95,14 +89,7 @@
             </div>
             <div class="set-ctrl">
               @if (candidates().length) {
-                <select class="file" [value]="c().log.file" (change)="setLogFile($any($event.target).value)">
-                  @for (cand of candidates(); track cand.file) {
-                    <option [value]="cand.file">{{ shortPath(cand.file) }}</option>
-                  }
-                  @if (!candidates().some(x => x.file === c().log.file)) {
-                    <option [value]="c().log.file">{{ shortPath(c().log.file) }}</option>
-                  }
-                </select>
+                <app-select class="file" [options]="logFileOptions()" [value]="c().log.file" (valueChange)="setLogFile($any($event))" />
               }
               <button class="btn small" (click)="pickLog()"><app-icon name="folder" [size]="16" /> {{ 'set.log.pick' | t }}</button>
             </div>
@@ -214,12 +201,7 @@
             <span class="d">{{ leaguesError() || ('set.price.league.d' | t) }}</span>
           </div>
           <div class="set-ctrl">
-            <select [value]="c().price.league" (change)="patchPrice({ league: $any($event.target).value })">
-              <option value="">{{ 'set.price.league.auto' | t }}</option>
-              @for (l of leagues(); track l.id) {
-                <option [value]="l.id">{{ l.text }}</option>
-              }
-            </select>
+            <app-select [options]="leagueOptions()" [value]="c().price.league" (valueChange)="patchPrice({ league: $any($event) })" />
           </div>
         </div>
 
@@ -229,11 +211,7 @@
             <span class="d">{{ 'set.price.listing.d' | t }}</span>
           </div>
           <div class="set-ctrl">
-            <select [value]="c().price.listing" (change)="patchPrice({ listing: $any($event.target).value })">
-              @for (m of listingModes; track m) {
-                <option [value]="m">{{ 'price.listing.' + m | t }}</option>
-              }
-            </select>
+            <app-select [options]="listingOptions()" [value]="c().price.listing" (valueChange)="patchPrice({ listing: $any($event) })" [sort]="false" />
           </div>
         </div>
 
@@ -255,10 +233,7 @@
             <span class="d">{{ 'set.price.core.d' | t }}</span>
           </div>
           <div class="set-ctrl">
-            <select [value]="c().price.coreCurrency" (change)="patchPrice({ coreCurrency: $any($event.target).value })">
-              <option value="exalted">Exalted Orb</option>
-              <option value="chaos">Chaos Orb</option>
-            </select>
+            <app-select [options]="coreOptions" [value]="c().price.coreCurrency" (valueChange)="patchPrice({ coreCurrency: $any($event) })" />
           </div>
         </div>
 
@@ -365,8 +340,14 @@
           </div>
           <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().window.startMinimized" (change)="patchBool('window', 'startMinimized', $event)" /></div>
         </label>
+      }
 
-        <h3 class="set-group gap">{{ 'set.updates' | t }}</h3>
+      <!-- ===================== Versão ===================== -->
+      @case ('version') {
+        <header class="set-head">
+          <h2>{{ 'set.nav.version' | t }}</h2>
+          <p>{{ 'set.version.sub' | t }}</p>
+        </header>
 
         <label class="set-row">
           <div class="set-label">

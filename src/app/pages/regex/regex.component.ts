@@ -84,7 +84,7 @@ export class RegexComponent {
     .filter((g): g is VendorGroup => !!g);
 
   protected groupName(g: VendorGroup): string {
-    return this.cfg.config().ui?.gameNames === 'pt' ? g.pt : this.i18n.lang() === 'en' ? g.en : g.pt;
+    return this.cfg.config().ui?.gameNames === 'pt' ? g.pt : g.en;
   }
 
   /** Cor da raridade (Normal, Magic, Rare) como no jogo. */
@@ -249,7 +249,7 @@ export class RegexComponent {
   protected readonly libFilter = signal('');
   protected readonly library = computed(() => {
     const q = this.libFilter().trim().toLowerCase();
-    const pt = this.i18n.lang() !== 'en';
+    const pt = this.cfg.config().ui?.gameNames === 'pt';
     const list = REGEX_LIBRARY.map((e) => ({ ...e, ...(pt ? e.pt : e.en) })).filter(
       (e) => !q || e.name.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q) || e.text.toLowerCase().includes(q),
     );
@@ -264,7 +264,7 @@ export class RegexComponent {
 
   protected readonly libItems = computed(() => {
     const q = this.libFilter().trim().toLowerCase();
-    const pt = this.i18n.lang() !== 'en';
+    const pt = this.cfg.config().ui?.gameNames === 'pt';
     const sec = this.libSection();
     const savedTexts = new Set(this.cfg.config().regex.saved.filter((s) => s.fav).flatMap((s) => s.variants));
     return REGEX_LIBRARY.map((e) => ({ ...e, ...(pt ? e.pt : e.en), fav: savedTexts.has(e.text) }))

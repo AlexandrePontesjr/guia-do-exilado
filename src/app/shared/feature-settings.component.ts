@@ -10,7 +10,6 @@ import { HotkeyFieldComponent } from './hotkey-field.component';
 /** Painéis de "Ajustes" de cada aba: mesmo padrão de linhas das Configurações (.set-* em styles.scss). */
 const PANEL_STYLES = `
   :host { display: block; }
-  .panel { max-width: 900px; }
   .set-group.gap { margin-top: 30px; }
   .set-ctrl input.num { width: 90px; text-align: right; }
   .set-note.warn { margin-top: 6px; }

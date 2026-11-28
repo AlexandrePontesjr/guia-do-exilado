@@ -1,0 +1,197 @@
+<div class="guides-body">
+  @if (!guide()) {
+    <!-- ===================== Biblioteca ===================== -->
+    <div class="lib">
+      @for (g of guides; track g.id) {
+        <button class="g-card" (click)="open(g)">
+          <div class="g-art" aria-hidden="true">
+            @if (g.cover) {
+              <img [src]="g.cover" alt="" />
+            } @else {
+              <app-icon name="hammer" [size]="84" [stroke]="1.1" />
+            }
+          </div>
+          <div class="g-info">
+            <span class="g-cat">{{ g.category }} · {{ g.level }}</span>
+            <h2>{{ g.title }}</h2>
+            <p>{{ g.desc }}</p>
+            <div class="g-foot">
+              <span class="min"><app-icon name="timer" [size]="17" /> {{ g.readMin }} {{ 'guides.readMin' | t }}</span>
+              <span class="read">{{ 'guides.read' | t }} →</span>
+            </div>
+          </div>
+        </button>
+      }
+    </div>
+
+    <p class="lib-note"><app-icon name="book" [size]="20" /> {{ 'guides.more' | t }}</p>
+  } @else {
+    <!-- ===================== Leitor ===================== -->
+    @let g = guide()!;
+    <button class="back" (click)="back()"><app-icon name="arrowLeft" [size]="16" /> {{ 'guides.library' | t }}</button>
+    <h1 class="g-title">{{ g.title }}</h1>
+
+    <div class="reader">
+      <nav class="toc">
+        <span class="cap">{{ 'guides.contents' | t }}</span>
+        @for (c of g.chapters; track c.id; let i = $index) {
+          <button [class.on]="chapter() === i" (click)="go(i)"><i>{{ num(i) }}</i> {{ c.title }}</button>
+        }
+      </nav>
+
+      <article class="chap">
+        @if (current(); as c) {
+          <h2>{{ c.title }}</h2>
+          @if (c.intro) {
+            <p class="intro">{{ c.intro }}</p>
+          }
+
+          @for (b of c.blocks; track $index) {
+            @switch (b.t) {
+              @case ('p') {
+                <p class="para">
+                  @for (s of segs(b.text); track $index) {
+                    @if (s.b) {
+                      <b>{{ s.t }}</b>
+                    } @else {
+                      {{ s.t }}
+                    }
+                  }
+                </p>
+              }
+              @case ('rarity') {
+                <div class="rarities">
+                  @for (r of b.items; track r.name) {
+                    <div class="rar" [class]="'rar ' + r.cls">
+                      <b>{{ rarityLabel(r.cls === 'unique' ? 'unique' : r.cls) }}</b>
+                      <span>{{ r.desc }}</span>
+                    </div>
+                  }
+                </div>
+              }
+              @case ('cur') {
+                <div class="curs">
+                  @for (it of b.items; track it.name) {
+                    <div class="cur">
+                      @if (icons.icon(it.cur); as src) {
+                        <img [src]="src" alt="" loading="lazy" />
+                      } @else {
+                        <span class="ph"><app-icon name="hammer" [size]="26" [stroke]="1.4" /></span>
+                      }
+                      <div>
+                        <b>{{ gn(it.name) }}</b>
+                        <p>
+                          @for (s of segs(it.desc); track $index) {
+                            @if (s.b) {
+                              <strong>{{ s.t }}</strong>
+                            } @else {
+                              {{ s.t }}
+                            }
+                          }
+                        </p>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+              @case ('flow') {
+                <div class="flow">
+                  <div class="card" [class]="'card ' + b.before.rarity">
+                    <b>{{ b.before.name }}</b>
+                    <div class="mods">
+                      @for (m of b.before.mods; track m) {
+                        <span>{{ m }}</span>
+                      } @empty {
+                        <span class="none">{{ b.before.empty }}</span>
+                      }
+                    </div>
+                    <small>{{ rarityLabel(b.before.rarity) }}</small>
+                  </div>
+                  <div class="mid">
+                    @if (icons.icon(b.cur); as src) {
+                      <img [src]="src" alt="" />
+                    } @else {
+                      <span class="ph"><app-icon name="hammer" [size]="26" [stroke]="1.4" /></span>
+                    }
+                    <span>{{ gn(b.cur) }}</span>
+                    <i>→</i>
+                  </div>
+                  <div class="card" [class]="'card ' + b.after.rarity">
+                    <b>{{ b.after.name }}</b>
+                    <div class="mods">
+                      @for (m of b.after.mods; track m) {
+                        <span>{{ m }}</span>
+                      } @empty {
+                        <span class="none">{{ b.after.empty }}</span>
+                      }
+                    </div>
+                    <small>{{ rarityLabel(b.after.rarity) }}</small>
+                  </div>
+                </div>
+                <p class="flow-note">
+                  @for (s of segs(b.note); track $index) {
+                    @if (s.b) {
+                      <b>{{ s.t }}</b>
+                    } @else {
+                      {{ s.t }}
+                    }
+                  }
+                </p>
+              }
+              @case ('callout') {
+                <div class="callout" [class]="'callout ' + b.kind">
+                  @for (s of segs(b.text); track $index) {
+                    @if (s.b) {
+                      <b>{{ s.t }}</b>
+                    } @else {
+                      {{ s.t }}
+                    }
+                  }
+                </div>
+              }
+              @case ('table') {
+                <div class="gtable">
+                  <div class="tr head">
+                    @for (h of b.head; track h) {
+                      <span>{{ h }}</span>
+                    }
+                  </div>
+                  @for (row of b.rows; track $index) {
+                    <div class="tr">
+                      @for (cell of row; track $index) {
+                        <span>{{ cell }}</span>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+              @case ('tree') {
+                <app-decision-tree />
+              }
+              @case ('image') {
+                <figure class="gimg">
+                  <img [src]="b.src" [alt]="b.alt" loading="lazy" />
+                </figure>
+              }
+              @case ('workshop') {
+                <app-workshop />
+              }
+              @case ('links') {
+                <div class="links">
+                  @for (l of b.items; track l.url) {
+                    <button (click)="openLink(l.url)">{{ l.label }} ↗</button>
+                  }
+                </div>
+              }
+            }
+          }
+
+          <footer class="pager">
+            <button (click)="prev()" [disabled]="chapter() === 0">← {{ 'guides.prev' | t }}</button>
+            <button (click)="next()" [disabled]="chapter() === g.chapters.length - 1">{{ 'guides.next' | t }} →</button>
+          </footer>
+        }
+      </article>
+    </div>
+  }
+</div>

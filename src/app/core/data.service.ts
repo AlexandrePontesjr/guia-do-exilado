@@ -1,6 +1,7 @@
 import { CURRENT_WAYSTONE_MODS, MAP_PROP_MODS } from './map-mods-pt';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ConfigService } from './config.service';
+import { GAME_TERMS } from './game-terms';
 import type { AreaInfo, FlatStep, GemInfo, GuideFile } from './models';
 import type { MapModDef } from './map-parser';
 
@@ -92,6 +93,12 @@ export class DataService {
   gameName(en: string, kind?: 'classes' | 'bases' | 'uniques' | 'areas' | 'items' | 'monsters'): string {
     if (this.namesMode() === 'en') return en;
     return this.ptName(en, kind) ?? en;
+  }
+
+  /** Termo do jogo (raridade, estado do item, categoria) no idioma escolhido para o jogo. */
+  term(key: string): string {
+    const t = GAME_TERMS[key];
+    return t ? (this.namesMode() === 'pt' ? t.pt : t.en) : key;
   }
 
   namesMode(): 'en' | 'pt' {

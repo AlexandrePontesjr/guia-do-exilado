@@ -89,6 +89,17 @@ Há um teste de simulação (motor real com serviços falsos) descrito em [STATU
 
 Scripts de importação em `scripts/` (`node scripts/import-*.mjs`).
 
+## Idioma do jogo e escala de texto
+
+- `ui.gameNames` (`en` | `pt`) é o **idioma do jogo**; `ui.lang` é o idioma da interface. Os dois são independentes.
+- `DataService.gameName(en, kind?)` devolve o nome do jogo no idioma escolhido (dados em `public/data/names-pt.json`);
+  `DataService.term(chave)` devolve raridades, estados e categorias (`core/game-terms.ts`); `MapInfoService.label(id)` devolve o
+  modificador de mapa (inglês oficial ou rótulo pt-BR); `DataService.localize(texto)` troca nomes do jogo dentro de texto livre
+  (guia, guias) quando o idioma do jogo é português.
+- `shared/select.component.ts` (`app-select`) é a caixa de seleção do app (ordem alfabética por padrão, teclado, painel próprio).
+- Escala de texto: tokens `--fs-*` em `src/styles.scss`; na janela principal o `html` tem fonte fluida (`clamp`), então tudo em `rem`
+  acompanha a largura da janela. Overlays marcam `body.hud-mode` e usam px.
+
 ## Build e publicação
 
 - `npm run dev`: Angular + Electron com recarga. `npm run dist`: EXEs em `release/`.

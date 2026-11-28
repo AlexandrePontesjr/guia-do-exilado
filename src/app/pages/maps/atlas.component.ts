@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { TPipe } from '../../core/i18n/i18n';
+import { I18n, TPipe } from '../../core/i18n/i18n';
+import { SelectComponent, SelectOption } from '../../shared/select.component';
 import { AtlasMap, MapTrackerService, bossLabel } from '../../core/map-tracker.service';
 import { IconComponent } from '../../shared/icon.component';
 
@@ -16,7 +17,7 @@ function fmt(secs: number): string {
  */
 @Component({
   selector: 'app-atlas',
-  imports: [TPipe, IconComponent],
+  imports: [TPipe, IconComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './atlas.component.html',
   styleUrl: './atlas.component.scss',
@@ -29,6 +30,8 @@ export class AtlasComponent {
   protected readonly follow = signal(true);
   protected readonly minLevel = signal(0);
   protected readonly levels = [0, 65, 70, 75, 80];
+  private i18n = inject(I18n);
+  protected readonly levelOptions = computed<SelectOption[]>(() => this.levels.map((l) => ({ value: l, label: l ? l + '+' : this.i18n.t('atlas.all') })));
   private readonly missing = signal<ReadonlySet<string>>(new Set());
 
   protected readonly list = computed(() => {

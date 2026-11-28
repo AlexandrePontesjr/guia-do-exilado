@@ -6,9 +6,8 @@
 /* Menu lateral + conteúdo da seção (padrão de linhas em styles.scss: .set-*) */
 .page {
   display: grid;
-  grid-template-columns: 290px minmax(0, 1fr);
+  grid-template-columns: 17rem minmax(0, 1fr);
   height: 100%;
-  max-width: 1180px;
 }
 
 .side {

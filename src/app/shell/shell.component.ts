@@ -40,6 +40,7 @@ export class ShellComponent {
     { path: '/campanha', icon: 'map', label: 'nav.campaign' },
     { path: '/regex', icon: 'search', label: 'nav.regex' },
     { path: '/mapas', icon: 'compass', label: 'nav.maps' },
+    { path: '/guias', icon: 'book', label: 'nav.guides' },
     { path: '/economia', icon: 'coins', label: 'nav.economy' },
     { path: '/ferramentas', icon: 'sliders', label: 'nav.tools' },
     { path: '/configuracoes', icon: 'gear', label: 'nav.settings' },

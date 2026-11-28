@@ -38,9 +38,14 @@
   border-bottom: 1px solid var(--line);
   margin-bottom: 4px;
 }
+.right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
 .who {
   color: var(--text-2);
-  font-size: 1.12rem;
+  font-size: var(--fs-md);
   &.lvl-warn,
   &.lvl-danger {
     color: var(--danger);
@@ -58,7 +63,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  grid-template-columns: minmax(16.5rem, 22.5rem) minmax(0, 1fr);
   gap: clamp(24px, 3vw, 56px);
 }
 .route {
@@ -77,7 +82,7 @@
     flex: 1;
     margin: 0;
     font-family: var(--font-body);
-    font-size: 1.9rem;
+    font-size: var(--fs-2xl);
     font-weight: 600;
     color: #f4ebde;
   }
@@ -117,7 +122,7 @@
     align-items: center;
     gap: 10px;
     color: var(--text-2);
-    font-size: 1.02rem;
+    font-size: var(--fs-md);
   }
   app-icon {
     color: #c9a06a;
@@ -146,7 +151,7 @@
     border-radius: 6px;
     background: transparent;
     color: var(--text-2);
-    font-size: 1.14rem;
+    font-size: var(--fs-md);
     text-align: left;
     cursor: pointer;
     &:hover {
@@ -232,7 +237,7 @@
   }
 }
 .eyebrow {
-  font-size: 0.95rem;
+  font-size: var(--fs-sm);
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--muted);
@@ -240,7 +245,7 @@
 .area-title {
   margin: 10px 0 8px;
   font-family: var(--font-body);
-  font-size: 2.9rem;
+  font-size: var(--fs-3xl);
   font-weight: 600;
   color: #f4ebde;
   line-height: 1.1;
@@ -256,48 +261,46 @@
   border-radius: 999px;
   background: rgba(20, 30, 45, 0.5);
   color: #8fb6e6;
-  font-size: 1rem;
+  font-size: var(--fs-md);
 }
 .goal {
   margin: 18px 0 8px;
   font-family: var(--font-body);
-  font-size: 1.75rem;
+  font-size: var(--fs-xl);
   font-weight: 600;
   color: #f1e6d6;
   line-height: 1.3;
 }
 .desc {
   margin: 0 0 4px;
-  font-size: 1.22rem;
+  font-size: var(--fs-lg);
   color: var(--text-2);
 }
 .rule {
   height: 1px;
   background: var(--line-2);
   margin: 22px 0 8px;
-  max-width: 760px;
 }
 .blk {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 14px 0 4px;
-  max-width: 760px;
   .k {
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 0.95rem;
+    font-size: var(--fs-sm);
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: #c9a06a;
   }
   .v {
-    font-size: 1.22rem;
+    font-size: var(--fs-lg);
     color: #eadcc6;
   }
   &.next .dest {
-    font-size: 1.7rem;
+    font-size: var(--fs-xl);
     font-weight: 600;
     color: #f0c58a;
   }
@@ -310,7 +313,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  font-size: 1.15rem;
+  font-size: var(--fs-lg);
   color: var(--text-2);
   li {
     margin-bottom: 6px;
@@ -321,18 +324,16 @@
 }
 .notes {
   margin-top: 10px;
-  max-width: 760px;
 }
 .actions {
   display: flex;
   gap: 8px;
-  max-width: 760px;
   margin-top: 28px;
   .primary {
     margin-left: auto;
   }
   .btn {
-    font-size: 1.1rem;
+    font-size: var(--fs-md);
     padding: 10px 20px;
   }
 }
@@ -362,7 +363,7 @@
   color: var(--muted);
   cursor: pointer;
   .n {
-    font-size: 1.05rem;
+    font-size: var(--fs-md);
     letter-spacing: 0.04em;
   }
   .bar {
@@ -411,7 +412,7 @@
     align-items: flex-end;
   }
   .total {
-    font-size: 1.7rem;
+    font-size: var(--fs-xl);
     font-weight: 600;
     color: #f4ebde;
     line-height: 1.1;
@@ -420,7 +421,7 @@
     }
   }
   .sub {
-    font-size: 0.95rem;
+    font-size: var(--fs-sm);
     color: var(--muted);
     white-space: nowrap;
   }
@@ -435,7 +436,7 @@
 }
 .hint {
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: var(--fs-sm);
 }
 
 .rw-head {
@@ -445,7 +446,7 @@
   h2 {
     margin: 0;
     font-family: var(--font-body);
-    font-size: 1.7rem;
+    font-size: var(--fs-xl);
     font-weight: 600;
     color: #f1e6d6;
   }
@@ -459,7 +460,7 @@
       color: var(--muted);
     }
     .big {
-      font-size: 2.4rem;
+      font-size: var(--fs-3xl);
       font-weight: 600;
       color: #e0b078;
       line-height: 1.1;
@@ -503,13 +504,13 @@
     display: flex;
     flex-direction: column;
     b {
-      font-size: 1.15rem;
+      font-size: var(--fs-lg);
       font-weight: 600;
       color: #f1e6d6;
     }
     small {
       color: var(--muted);
-      font-size: 0.95rem;
+      font-size: var(--fs-sm);
     }
   }
   .c-n {
@@ -554,7 +555,7 @@
   }
   .r-a {
     color: var(--muted);
-    font-size: 0.92rem;
+    font-size: var(--fs-sm);
   }
 }
 
@@ -573,10 +574,10 @@
   .lbl {
     display: block;
     color: var(--muted);
-    font-size: 0.95rem;
+    font-size: var(--fs-sm);
   }
   .v {
-    font-size: 2rem;
+    font-size: var(--fs-2xl);
     font-weight: 600;
     color: #f1e6d6;
     &.good {
@@ -612,7 +613,7 @@
     padding: 8px 8px;
     font-weight: 400;
     color: var(--muted);
-    font-size: 0.92rem;
+    font-size: var(--fs-sm);
     border-bottom: 1px solid var(--line);
   }
   td {
@@ -751,22 +752,22 @@
       display: flex;
       flex-direction: column;
       .n {
-        font-size: 2.1rem;
+        font-size: var(--fs-2xl);
         font-weight: 600;
         color: #f1e6d6;
         line-height: 1.1;
       }
       .l {
         color: var(--muted);
-        font-size: 1.05rem;
+        font-size: var(--fs-md);
       }
     }
   }
   .rw-count .lbl {
-    font-size: 1.05rem;
+    font-size: var(--fs-md);
   }
   .rw-count .big {
-    font-size: 2.8rem;
+    font-size: var(--fs-3xl);
   }
 }
 .rw-bar {
@@ -782,13 +783,13 @@
       flex: none;
     }
     .c-t b {
-      font-size: 1.4rem;
+      font-size: var(--fs-xl);
     }
     .c-t small {
-      font-size: 1.05rem;
+      font-size: var(--fs-md);
     }
     .c-n {
-      font-size: 1.2rem;
+      font-size: var(--fs-lg);
     }
   }
   ul {
@@ -812,19 +813,19 @@
       flex-wrap: wrap;
     }
     .r-t {
-      font-size: 1.28rem;
+      font-size: var(--fs-lg);
     }
     .r-w {
       color: #d6c2a4;
-      font-size: 1.08rem;
+      font-size: var(--fs-md);
     }
     .r-a {
       color: var(--muted);
-      font-size: 1rem;
+      font-size: var(--fs-md);
     }
     .r-how {
       margin: 6px 0 0;
-      font-size: 1.08rem;
+      font-size: var(--fs-md);
       line-height: 1.5;
       color: var(--text-2);
     }
@@ -835,7 +836,7 @@
       li {
         display: list-item;
         padding: 3px 0;
-        font-size: 1.05rem;
+        font-size: var(--fs-md);
         color: #e5d6bd;
         border: none;
         &::before {
@@ -847,7 +848,7 @@
     }
     .r-warn {
       margin: 8px 0 0;
-      font-size: 1.02rem;
+      font-size: var(--fs-md);
       color: #e8b35c;
     }
     .link {
@@ -861,36 +862,36 @@
 .stat {
   padding: 16px 20px;
   .lbl {
-    font-size: 1.15rem;
+    font-size: var(--fs-lg);
   }
   .v {
-    font-size: 2.5rem;
+    font-size: var(--fs-3xl);
   }
 }
 .t-actions {
   margin: 4px 0 20px;
   .state {
-    font-size: 1.12rem;
+    font-size: var(--fs-md);
   }
   .btn {
-    font-size: 1.08rem;
+    font-size: var(--fs-md);
     padding: 9px 16px;
   }
 }
 .perf {
   th {
-    font-size: 1.1rem;
+    font-size: var(--fs-md);
     padding: 12px 10px;
   }
   td {
-    font-size: 1.2rem;
+    font-size: var(--fs-lg);
     padding: 15px 10px;
   }
   td.n {
-    font-size: 1.28rem;
+    font-size: var(--fs-lg);
   }
   small {
-    font-size: 1.02rem;
+    font-size: var(--fs-md);
   }
   .bar {
     height: 9px;
@@ -899,11 +900,11 @@
 }
 .chart {
   h4 {
-    font-size: 1.3rem;
+    font-size: var(--fs-lg);
   }
   .lab,
   .leg {
-    font-size: 1.1rem;
+    font-size: var(--fs-md);
   }
 }
 
@@ -931,33 +932,33 @@
 
 /* Objetivo atual: textos um pouco menores */
 .eyebrow {
-  font-size: 0.85rem;
+  font-size: var(--fs-xs);
 }
 .area-title {
-  font-size: 2.3rem;
+  font-size: var(--fs-3xl);
 }
 .goal {
-  font-size: 1.5rem;
+  font-size: var(--fs-xl);
   margin-top: 14px;
 }
 .desc {
-  font-size: 1.08rem;
+  font-size: var(--fs-md);
 }
 .blk {
   .k {
-    font-size: 0.85rem;
+    font-size: var(--fs-xs);
   }
   .v {
-    font-size: 1.08rem;
+    font-size: var(--fs-md);
   }
   &.next .dest {
-    font-size: 1.4rem;
+    font-size: var(--fs-xl);
   }
 }
 .optionals,
 .notes {
-  font-size: 1.05rem;
+  font-size: var(--fs-md);
 }
 .here {
-  font-size: 0.92rem;
+  font-size: var(--fs-sm);
 }

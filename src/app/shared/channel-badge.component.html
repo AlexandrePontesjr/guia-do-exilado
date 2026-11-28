@@ -1,29 +1,13 @@
 @let s = ch.status();
 <div class="badge">
-  @if (s?.live) {
-    <button class="pill live" (click)="ch.open(twitchUrl)" [title]="tip()">
-      <span class="pulse"></span>
-      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="twitchPath" /></svg>
-      <span class="txt">
-        <b>{{ 'channel.live' | t }}</b>
-        @if (s?.game) {
-          <small>{{ s?.game }}</small>
-        }
-      </span>
-    </button>
-    <button class="mini yt" (click)="ch.open(youtubeUrl)" [title]="'channel.youtubeTip' | t">
-      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="youtubePath" /></svg>
-    </button>
-  } @else {
-    <button class="pill yt" (click)="ch.open(youtubeUrl)" [title]="'channel.youtubeTip' | t">
-      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="youtubePath" /></svg>
-      <span class="txt">
-        <b>{{ 'channel.youtube' | t }}</b>
-        <small>&#64;zahduk</small>
-      </span>
-    </button>
-    <button class="mini tw" (click)="ch.open(twitchUrl)" [title]="'channel.twitchOff' | t">
-      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="twitchPath" /></svg>
-    </button>
-  }
+  <button class="ico yt" (click)="ch.open(youtubeUrl)" [title]="'channel.youtubeTip' | t" aria-label="YouTube">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="youtubePath" /></svg>
+  </button>
+  <button class="tw" [class.live]="!!s?.live" (click)="ch.open(twitchUrl)" [title]="s?.live ? tip() : ('channel.twitchOff' | t)" aria-label="Twitch">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="twitchPath" /></svg>
+    @if (s?.live) {
+      <span class="dot"></span>
+      <b>{{ 'channel.onlineNow' | t }}</b>
+    }
+  </button>
 </div>

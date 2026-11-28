@@ -24,7 +24,7 @@ export type HotkeyName = keyof AppConfig['hotkeys'];
       border: 1px solid var(--line-2);
       background: #14110e;
       color: var(--text);
-      font-size: 1rem;
+      font-size: var(--fs-md);
     }
     .hk:focus {
       outline: none;
