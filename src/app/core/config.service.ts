@@ -10,7 +10,7 @@ export const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Versão do formato da config; sobe quando um padrão muda e precisa de migração. */
-export const CONFIG_VERSION = 6;
+export const CONFIG_VERSION = 7;
 
 export const DEFAULT_CONFIG: AppConfig = {
   version: CONFIG_VERSION,
@@ -18,7 +18,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   guide: { leagueStart: true, showOptionals: true, autoAdvance: true },
   timer: { enabled: true, autoStart: true, pauseOnFocusLoss: true, pauseAfk: true, afkSeconds: 10, pauseInHideout: true },
   hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1 },
-  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3' },
+  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6' },
   macros: {
     items: [
       { id: 'm-hideout', label: 'Hideout', command: '/hideout' },
@@ -31,11 +31,11 @@ export const DEFAULT_CONFIG: AppConfig = {
   },
   itemInfo: { enabled: true, omnikey: true },
   updates: { autoCheck: true },
-  ui: { lang: 'pt-BR', gameNames: 'en', channelLink: true },
+  ui: { lang: 'pt-BR', gameNames: 'en', channelLink: true, appScale: 1.1 },
   window: { escMenu: true, startMinimized: true },
   obs: { enabled: false, port: 47631, key: '' },
   mapInfo: { enabled: true, ranks: {}, hidden: {}, compact: true, hideNeutral: false, profile: 'Padrão', profiles: {}, interest: {}, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
-  regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false },
+  regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false, quick: { style: 'list', position: 'cursor', onlyFavorites: true, closeAfter: true, remember: true, autoPaste: true } },
 };
 
 function merge<T>(base: T, over: unknown): T {
@@ -90,6 +90,14 @@ export class ConfigService {
       const mi = cfg.mapInfo;
       const farmProfiles = Object.fromEntries(Object.entries(mi.farmProfiles ?? {}).map(([n, p]) => [n, { ...p, interest: fix(p.interest, p.mins) }]));
       cfg = { ...cfg, version: 6, mapInfo: { ...mi, interest: fix(mi.interest, mi.mins), farmProfiles } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 7) {
+      // v7: interesse passa a ter 3 estrelas (antes: 1 = desejável, 2 = prioritário) → 2 e 3 estrelas.
+      const up = (r: Record<string, number> = {}) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v > 0 ? Math.min(3, v + 1) : v]));
+      const mi = cfg.mapInfo;
+      const farmProfiles = Object.fromEntries(Object.entries(mi.farmProfiles ?? {}).map(([n, p]) => [n, { ...p, interest: up(p.interest) }]));
+      cfg = { ...cfg, version: 7, mapInfo: { ...mi, interest: up(mi.interest), farmProfiles } };
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {

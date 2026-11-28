@@ -4,7 +4,7 @@ import { bridge } from '../../core/bridge';
 import { ConfigService } from '../../core/config.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
 import { SEARCH_LIMIT } from '../../core/regex';
-import { VENDOR_CLASSES, VENDOR_GROUPS, buildVendorRegex } from '../../core/vendor-regex';
+import { VENDOR_CLASSES, VENDOR_GROUPS, VendorGroup, buildVendorRegex } from '../../core/vendor-regex';
 import type { SavedString } from '../../core/models';
 import { REGEX_LIBRARY } from '../../core/regex-library';
 import { IconComponent } from '../../shared/icon.component';
@@ -54,6 +54,85 @@ export class RegexComponent {
     }),
   );
 
+  /* ---- Grupos expansíveis, busca de modificadores e contexto ---- */
+  protected readonly openGroups = signal<Set<string>>(new Set());
+  protected readonly modQuery = signal('');
+  protected readonly showRx = signal(false);
+
+  protected toggleGroup(key: string): void {
+    this.openGroups.update((s) => {
+      const n = new Set(s);
+      n.has(key) ? n.delete(key) : n.add(key);
+      return n;
+    });
+  }
+
+  /** Aberto à mão, ou porque a busca de modificadores achou algo nele. */
+  protected isOpen(kind: 'c' | 'm', g: VendorGroup): boolean {
+    return this.openGroups().has(kind + ':' + g.id) || (!!this.modQuery().trim() && kind === 'm');
+  }
+
+  protected selectedIn(kind: 'c' | 'm', g: VendorGroup): number {
+    return g.options.filter((o) => (kind === 'c' ? this.classes().has(o.id) : this.isOn(g.id, o.id))).length;
+  }
+
+  /**
+   * Contexto: com certos equipamentos escolhidos, os modificadores mais úteis para eles vêm primeiro
+   * e ganham destaque. Nada é escondido.
+   */
+  private readonly ctx = computed(() => {
+    const cls = this.classes();
+    const spell = ['wands', 'sceptres', 'staves', 'foci'].some((c) => cls.has(c));
+    const attack = ['bows', 'crossbows', 'spears', 'claws', 'daggers', 'flails', 'maces1', 'maces2', 'qstaves', 'talismans'].some((c) => cls.has(c));
+    const armour = ['helmets', 'body', 'gloves', 'boots', 'shields', 'bucklers'].some((c) => cls.has(c));
+    const jewel = ['amulets', 'rings', 'belts'].some((c) => cls.has(c));
+    const hot = new Set<string>();
+    if (spell) ['damage:spelldmg', 'damage:cspd', 'skills:spell', 'skills:anyskill', 'defmods:mana', 'defmods:spirit'].forEach((k) => hot.add(k));
+    if (attack) ['damage:flatphys', 'damage:flatele', 'damage:incphys', 'damage:aspd', 'damage:crit', 'skills:anyskill'].forEach((k) => hot.add(k));
+    if (armour) ['defence:ar', 'defence:ev', 'defence:es', 'defmods:life', 'defmods:esmod'].forEach((k) => hot.add(k));
+    if (jewel) ['defmods:life', 'defmods:spirit', 'attr:str', 'attr:dex', 'attr:int'].forEach((k) => hot.add(k));
+    if (armour || jewel) ['res:fire', 'res:cold', 'res:light', 'res:chaos', 'res:allres'].forEach((k) => hot.add(k));
+    if (cls.has('boots')) hot.add('move');
+    return hot;
+  });
+
+  protected isHot(group: string, id: string): boolean {
+    return this.ctx().has(group + ':' + id);
+  }
+
+  protected readonly moveHot = computed(() => this.ctx().has('move'));
+
+  /** Grupos de modificador que passam pela busca, com as opções que casam (as do contexto primeiro). */
+  protected readonly shownMods = computed(() => {
+    const q = this.modQuery().trim().toLowerCase();
+    const pt = this.cfg.config().ui?.gameNames === 'pt';
+    return this.modGroups
+      .map((g) => {
+        const opts = g.options
+          .filter((o) => !q || o.en.toLowerCase().includes(q) || o.pt.toLowerCase().includes(q) || g.en.toLowerCase().includes(q) || g.pt.toLowerCase().includes(q))
+          .map((o, i) => ({ o, i, hot: this.isHot(g.id, o.id) }))
+          .sort((a, b) => Number(b.hot) - Number(a.hot) || a.i - b.i)
+          .map((x) => ({ ...x.o, hot: x.hot }));
+        return { g, opts, name: pt ? g.pt : g.en };
+      })
+      .filter((x) => x.opts.length);
+  });
+
+  protected clearSel(kind: 'c' | 'm', id: string, group?: string): void {
+    if (kind === 'c') this.toggleClass(id);
+    else this.toggleOption(group ?? '', id);
+  }
+
+  /** Itens escolhidos para o resumo (com nome no idioma escolhido). */
+  protected readonly picked = computed(() => {
+    const pick = (groups: VendorGroup[], has: (g: string, id: string) => boolean, kind: 'c' | 'm') =>
+      groups.flatMap((g) => g.options.filter((o) => has(g.id, o.id)).map((o) => ({ kind, group: g.id, id: o.id, name: this.label(o).main })));
+    return {
+      classes: pick(VENDOR_CLASSES, (_g, id) => this.classes().has(id), 'c'),
+      mods: pick(VENDOR_GROUPS, (g, id) => this.isOn(g, id), 'm'),
+    };
+  });
+
   /** Nome da opção conforme a preferência de nomes do jogo (inglês, português ou os dois). */
   protected label(o: { en: string; pt: string }): { main: string; sub: string } {
     // Nomes do jogo no idioma escolhido (só inglês ou só português).
@@ -87,6 +166,7 @@ export class RegexComponent {
   }
 
   protected resetVendor(): void {
+    this.modQuery.set('');
     this.classes.set(new Set());
     this.options.set(new Set());
     this.moveSpeed.set(0);
@@ -137,6 +217,33 @@ export class RegexComponent {
     ].filter((g) => g.items.length);
   });
 
+  protected readonly libSection = signal<'all' | 'essentials' | 'class' | 'favs'>('all');
+  protected readonly libOpen = signal<Set<string>>(new Set());
+
+  protected readonly libItems = computed(() => {
+    const q = this.libFilter().trim().toLowerCase();
+    const pt = this.i18n.lang() !== 'en';
+    const sec = this.libSection();
+    const savedTexts = new Set(this.cfg.config().regex.saved.filter((s) => s.fav).flatMap((s) => s.variants));
+    return REGEX_LIBRARY.map((e) => ({ ...e, ...(pt ? e.pt : e.en), fav: savedTexts.has(e.text) }))
+      .filter((e) => sec === 'all' || (sec === 'favs' ? e.fav : e.section === sec))
+      .filter((e) => !q || e.name.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q) || e.text.toLowerCase().includes(q));
+  });
+
+  protected toggleRx(id: string): void {
+    this.libOpen.update((s) => {
+      const n = new Set(s);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+  }
+
+  /** Estrela da biblioteca: guarda como favorita em "Minhas Regex" ou tira a favorita. */
+  protected libStar(e: { name: string; text: string; fav: boolean }): void {
+    if (!e.fav) return this.saveFromLibrary(e);
+    this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.map((s) => (s.variants.includes(e.text) ? { ...s, fav: false } : s)) } }));
+  }
+
   /** Copia uma busca da biblioteca para "Minhas Regex" (já como favorita). */
   protected saveFromLibrary(e: { name: string; text: string }): void {
     this.cfg.update((c) => ({
@@ -161,6 +268,81 @@ export class RegexComponent {
       .filter((s) => !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || s.variants.some((v) => v.toLowerCase().includes(q)))
       .sort((a, b) => Number(!!b.fav) - Number(!!a.fav));
   });
+
+  protected readonly savedOpen = signal<Set<string>>(new Set());
+
+  /** Acesso rápido: as favoritas na ordem do menu F6 (as 9 primeiras ganham número). */
+  protected readonly quickList = computed(() => {
+    const q = this.savedFilter().trim().toLowerCase();
+    const all = this.cfg.config().regex.saved.filter((s) => s.fav && s.variants.length);
+    return all.filter((s) => !q || s.name.toLowerCase().includes(q)).map((s) => ({ ...s, no: all.indexOf(s) + 1 }));
+  });
+
+  protected readonly otherList = computed(() => {
+    const q = this.savedFilter().trim().toLowerCase();
+    return this.cfg
+      .config()
+      .regex.saved.filter((s) => !(s.fav && s.variants.length))
+      .filter((s) => !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || s.variants.some((v) => v.toLowerCase().includes(q)));
+  });
+
+  protected toggleSavedRx(id: string): void {
+    this.savedOpen.update((s) => {
+      const n = new Set(s);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+  }
+
+  /** Sobe ou desce uma favorita na ordem do menu rápido. */
+  protected moveFav(id: string, dir: -1 | 1): void {
+    this.cfg.update((c) => {
+      const list = [...c.regex.saved];
+      const favIdx = list.map((s, i) => (s.fav && s.variants.length ? i : -1)).filter((i) => i >= 0);
+      const pos = favIdx.findIndex((i) => list[i].id === id);
+      const swap = pos + dir;
+      if (pos < 0 || swap < 0 || swap >= favIdx.length) return c;
+      [list[favIdx[pos]], list[favIdx[swap]]] = [list[favIdx[swap]], list[favIdx[pos]]];
+      return { ...c, regex: { ...c.regex, saved: list } };
+    });
+  }
+
+  /** Ícone pelo nome da busca (igual ao do menu rápido do jogo). */
+  protected iconFor(name: string): string {
+    const n = name.toLowerCase();
+    if (/bota|boot|moviment|movement|speed/.test(n)) return 'route';
+    if (/resist|armou?r|armadura|escudo|shield|defes/.test(n)) return 'shield';
+    if (/vida|life|heart/.test(n)) return 'heart';
+    if (/mana|spirit|esp[ií]rito/.test(n)) return 'drop';
+    if (/gema|gem|n[ií]vel|level|skill|habilidade/.test(n)) return 'gem';
+    if (/arma|weapon|bow|arco|sword|espada|dano|damage/.test(n)) return 'sword';
+    return 'bookmark';
+  }
+
+  protected readonly dragId = signal<string | null>(null);
+
+  /** Número (1–9) da favorita no menu rápido do jogo: segue a ordem da lista. */
+  protected favNo(id: string): number {
+    const favs = this.cfg.config().regex.saved.filter((x) => x.fav && x.variants.length);
+    const i = favs.findIndex((x) => x.id === id);
+    return i >= 0 && i < 9 ? i + 1 : 0;
+  }
+
+  /** Arrasta um cartão para antes de outro: a ordem define os números do menu rápido. */
+  protected dropOn(targetId: string): void {
+    const from = this.dragId();
+    this.dragId.set(null);
+    if (!from || from === targetId) return;
+    this.cfg.update((c) => {
+      const list = [...c.regex.saved];
+      const i = list.findIndex((s) => s.id === from);
+      if (i < 0) return c;
+      const [moved] = list.splice(i, 1);
+      const j = list.findIndex((s) => s.id === targetId);
+      list.splice(j < 0 ? list.length : j, 0, moved);
+      return { ...c, regex: { ...c.regex, saved: list } };
+    });
+  }
 
   protected toggleFav(id: string): void {
     this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.map((s) => (s.id === id ? { ...s, fav: !s.fav } : s)) } }));

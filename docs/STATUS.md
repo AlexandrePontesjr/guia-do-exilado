@@ -71,7 +71,8 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 
 ## Histórico de entregas
 
-- **Próxima (local)**: link para o OBS (Fonte de Navegador) que espelha as janelas do Guia (HUD, popups de item/waystone, macros e o app aberto com ESC), cada uma na posição certa e só enquanto visível; servidor local em 127.0.0.1 com chave. Testado no Electron (HUD espelhado com transparência); falta testar no OBS de verdade e com item/macros/app.
+- **Próxima (local, 0.3.6 a 0.3.8)**: aba Regex minimalista (grupos expansíveis, busca de modificadores, sugestões por equipamento, resumo fixo à direita com a regex escondida; biblioteca em linhas compactas; Minhas Regex com Acesso rápido na ordem do F6 e demais buscas); tamanho do texto do app em Configurações (padrão 110%). Map-info refeito: 3 caveiras (perigo) e 3 estrelas (interesse), em 3 abas (Classificação, Busca de waystones, Perfis e overlay); config v7 migra as estrelas antigas (2 → 3 estrelas). HUD: sem encaminhamento de mouse na janela transparente (acerto por posição) e arrasto mais leve, para tirar o engasgo ao passar o mouse. respawn/recarga da mesma área não avança o guia; troca de personagem (também logo após morrer) atualiza o passo; opcional com área própria vira o objetivo do HUD; dica do vendedor no HUD; recompensas de chefes; menu rápido de regex (F6, lista/compacto/radial, submenu, ordem por arrastar, Ctrl+F+Ctrl+V); espelho do OBS mais leve. Verificado com o motor do guia simulado e snapshots no Electron; falta testar no jogo.
+- **Antes (local)**: link para o OBS (Fonte de Navegador) que espelha as janelas do Guia (HUD, popups de item/waystone, macros e o app aberto com ESC), cada uma na posição certa e só enquanto visível; servidor local em 127.0.0.1 com chave. Testado no Electron (HUD espelhado com transparência); falta testar no OBS de verdade e com item/macros/app.
 
 - **0.3.3**:
   - Abas "Profit Calculator" e "Craft" reservadas ("em breve").

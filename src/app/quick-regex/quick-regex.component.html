@@ -1,0 +1,66 @@
+@if (style() === 'radial' && !sub()) {
+  <div class="menu radial">
+    <svg viewBox="0 0 380 380" width="100%" role="menu">
+      @for (s of sectors(); track s.it.id) {
+        <g class="sector" [class.on]="sel() === s.i" (mouseenter)="sel.set(s.i)" (click)="choose(s.i)">
+          <path [attr.d]="s.d" />
+          <text [attr.x]="s.lx" [attr.y]="s.ly - 8" class="n">{{ s.i + 1 }}</text>
+          <text [attr.x]="s.lx" [attr.y]="s.ly + 12" class="l">{{ label(s.it.name) }}</text>
+        </g>
+      }
+      <circle cx="190" cy="190" r="56" class="hub" />
+      <text x="190" y="186" class="hub-t">REGEX</text>
+      <text x="190" y="206" class="hub-k">{{ key() }}</text>
+    </svg>
+    <div class="foot">{{ 'quick.hintRadial' | t }}</div>
+  </div>
+} @else {
+  <div class="menu" [class.compact]="style() === 'compact'">
+    @if (style() === 'compact') {
+      <div class="head c">
+        <app-icon name="star" [size]="15" [stroke]="2" />
+        <span class="t">{{ sub() ? sub()!.name : ('quick.titleCompact' | t) }}</span>
+        <kbd>{{ key() }}</kbd>
+      </div>
+    } @else {
+      <div class="head" [class.sm]="!!sub()">
+        <app-icon name="search" [size]="22" [stroke]="2" class="hs" />
+        <div class="ht">
+          <h2>{{ sub() ? sub()!.name : ('quick.title' | t) }}</h2>
+          <p>{{ sub() ? ('quick.pickVariant' | t) : ('quick.subtitle' | t) }}</p>
+        </div>
+        <kbd>{{ key() }}</kbd>
+      </div>
+    }
+
+    <div class="rows">
+      @for (r of rows(); track r.id; let i = $index) {
+        <button class="row" [class.on]="sel() === i" (mouseenter)="sel.set(i)" (click)="choose(i)">
+          @if (style() !== 'compact') {
+            <span class="num">{{ i + 1 }}</span>
+          }
+          @if (!sub()) {
+            <app-icon [name]="icon(r.name)" [size]="style() === 'compact' ? 16 : 20" [stroke]="1.8" class="ic" />
+          }
+          <span class="name" [class.code]="!!sub()">{{ sub() ? short(r.name) : r.name }}</span>
+          @if (style() === 'compact') {
+            <span class="cn">{{ i + 1 }}</span>
+          } @else if (!sub() && items()[i]?.variants?.length! > 1) {
+            <app-icon name="chevronRight" [size]="16" [stroke]="2" class="cp" />
+          } @else {
+            <app-icon name="copy" [size]="16" [stroke]="1.8" class="cp" />
+          }
+        </button>
+      } @empty {
+        <div class="empty">{{ 'quick.empty' | t }}</div>
+      }
+    </div>
+
+    @if (style() !== 'compact') {
+      <div class="foot">
+        <span>{{ 'quick.hint' | t }}</span>
+        <span>{{ 'quick.close' | t }}</span>
+      </div>
+    }
+  </div>
+}

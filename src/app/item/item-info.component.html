@@ -33,12 +33,12 @@
 
     <div class="boxes">
       <div class="vbox danger" [class]="'rank-' + mp.danger">
-        <span class="vb-h">⛉ {{ 'map.dangerBox' | t }}</span>
+        <span class="vb-h">{{ 'map.dangerBox' | t }} <span class="sk">{{ skulls(mp.danger) }}</span></span>
         <span class="vb-v">{{ 'map.danger.' + mp.danger | t }}</span>
         <span class="vb-s">{{ v.dangerText }}</span>
       </div>
       <div class="vbox interest" [class.none]="!v.interest">
-        <span class="vb-h">☆ {{ 'map.interestBox' | t }}</span>
+        <span class="vb-h">{{ 'map.interestBox' | t }} <span class="st">{{ stars(v.interest) }}</span></span>
         <span class="vb-v">{{ 'map.interest.' + v.interest | t }}</span>
         <span class="vb-s">{{ v.wanted.length ? ('map.wanted.n' | t: { n: v.wanted.length }) : v.interest ? ('map.minsMet' | t) : ('map.wanted.none' | t) }}</span>
       </div>
@@ -58,7 +58,7 @@
       <div class="sec good">{{ 'map.wanted' | t }}</div>
       @for (m of v.wanted; track m.id) {
         <div class="v-mod want">
-          <span class="stars">{{ m.interest === 2 ? '★★' : '★' }}</span>
+          <span class="stars">{{ stars(m.interest ?? 0) }}</span>
           <span class="mm-label">{{ m.label }}</span>
           <span class="mm-val">{{ m.value }}</span>
         </div>

@@ -25,7 +25,7 @@ export interface QuestReward {
 }
 
 /** Opcional: texto em pt-BR, versão em inglês e itens (nomes em inglês, como no jogo). */
-export type GuideOptional = string | { text: string; en?: string; items?: string; reward?: QuestReward };
+export type GuideOptional = string | { text: string; en?: string; items?: string; reward?: QuestReward; /** Área própria: ao entrar nela, o HUD mostra este opcional no lugar do principal. */ area?: string };
 
 export interface GuideStep {
   id: string;
@@ -105,10 +105,10 @@ export interface AppConfig {
     scale: number;
     position?: { x: number; y: number };
   };
-  hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string };
+  hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string; regexMenu: string };
   macros: { items: ChatMacro[] };
   updates: { autoCheck: boolean };
-  ui: { lang: UiLang; gameNames: GameNamesMode; /** Selo do canal (Twitch/YouTube) no rodapé. */ channelLink?: boolean };
+  ui: { lang: UiLang; gameNames: GameNamesMode; /** Tamanho do texto do app principal (1 = original; padrão 1,1). */ appScale?: number; /** Selo do canal (Twitch/YouTube) no rodapé. */ channelLink?: boolean };
   window: { escMenu: boolean; startMinimized: boolean };
   /** Fonte de Navegador do OBS: espelho das janelas do app (HUD, popups e app aberto com ESC), servidor local com chave. */
   obs?: { enabled: boolean; port: number; key: string };
@@ -132,7 +132,14 @@ export interface AppConfig {
     farmProfile: string;
     farmProfiles: Record<string, { interest: Record<string, number>; mins: Record<string, number> }>;
   };
-  regex: { gemLists: GemList[]; saved: SavedString[]; exactGemNames: boolean; seeded: boolean };
+  regex: {
+    gemLists: GemList[];
+    saved: SavedString[];
+    exactGemNames: boolean;
+    seeded: boolean;
+    /** Seleção rápida (tecla no jogo): escolhe a busca sem abrir o app e aplica no campo de busca do vendedor. */
+    quick: { style: 'list' | 'compact' | 'radial'; position: 'cursor' | 'center'; onlyFavorites: boolean; closeAfter: boolean; remember: boolean; autoPaste: boolean; lastId?: string };
+  };
 }
 
 export interface LogAreaEvent {
@@ -195,6 +202,10 @@ export interface HudSnapshot {
   optionals: { text: string; reward: RewardItem[] }[];
   rewards: { from?: string; items: RewardItem[] }[];
   destination: string;
+  /** O HUD está mostrando um opcional (o jogador entrou na área dele). */
+  optionalFocus?: boolean;
+  /** Dica do vendedor (cidade): quantas buscas favoritas e a tecla do menu rápido. */
+  vendorTip?: { count: number; key: string };
   progress: string;
   hasPrev: boolean;
   hasNext: boolean;

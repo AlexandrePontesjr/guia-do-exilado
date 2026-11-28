@@ -3,8 +3,6 @@
   <button
     class="grip"
     [title]="'hud.drag' | t"
-    (mouseenter)="interactive(true)"
-    (mouseleave)="interactive(false)"
     (pointerdown)="dragStart($event)"
     (pointerup)="dragEnd($event)"
     (pointercancel)="dragEnd($event)"
@@ -20,16 +18,19 @@
     <div class="where">{{ s.actLabel }} · {{ s.areaName }}</div>
 
     <div class="main">
-      <button class="chev" [disabled]="!s.hasPrev" (mouseenter)="interactive(true)" (mouseleave)="interactive(false)" (click)="cmd('prev')">
+      <button class="chev" [disabled]="!s.hasPrev" (click)="cmd('prev')">
         <app-icon name="chevronLeft" [size]="20" [stroke]="2.2" />
       </button>
       <div class="info">
         <div class="line objective">
           <app-icon [name]="kindIcon(s.stepKind)" [size]="21" [stroke]="2" class="obj-ic" />
           @let tp = titleParts(s.stepTitle);
+          @if (s.optionalFocus) {
+            <span class="opt-tag">({{ 'hud.optional' | t }})</span>
+          }
           <span class="title"><app-guide-text [text]="tp.pre" [iconSize]="23" /><em><app-guide-text [text]="tp.hl" [iconSize]="23" /></em><app-guide-text [text]="tp.post" [iconSize]="23" /></span>
         </div>
-        @for (r of s.rewards.slice(0, 1); track $index) {
+        @for (r of s.rewards.slice(0, 2); track $index) {
           <div class="line rw">
             <app-reward-line class="rw-line" [from]="r.from" [items]="r.items" [iconSize]="20" />
           </div>
@@ -52,10 +53,23 @@
           </div>
         }
       </div>
-      <button class="chev" [disabled]="!s.hasNext" (mouseenter)="interactive(true)" (mouseleave)="interactive(false)" (click)="cmd('next')">
+      <button class="chev" [disabled]="!s.hasNext" (click)="cmd('next')">
         <app-icon name="chevronRight" [size]="20" [stroke]="2.2" />
       </button>
     </div>
+
+    @if (s.vendorTip; as v) {
+      <div class="vendor-tip">
+        <app-icon name="bag" [size]="22" [stroke]="1.8" class="vt-ic" />
+        <div class="vt-text">
+          <strong>{{ 'campaign.vendorTitle' | t }}</strong>
+          <span>{{ 'hud.vendorTip' | t: { n: v.count } }}</span>
+        </div>
+        @if (v.key) {
+          <kbd>{{ v.key }}</kbd>
+        }
+      </div>
+    }
 
     <div class="footer">
       @if (s.timer.enabled) {
@@ -79,7 +93,7 @@
         </span>
         <span class="vsep"></span>
       }
-      <button class="f-item route" (mouseenter)="interactive(true)" (mouseleave)="interactive(false)" (click)="cmd('openRoute')">
+      <button class="f-item route" (click)="cmd('openRoute')">
         <app-icon name="map" [size]="19" [stroke]="2" />
         <span>{{ 'hud.viewRoute' | t }}</span>
       </button>

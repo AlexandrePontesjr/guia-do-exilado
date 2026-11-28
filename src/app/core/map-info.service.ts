@@ -9,6 +9,18 @@ import { FindMode, MAP_PROPS, MapSearch, atLeastNum, buildMapSearch, buildMapTok
 
 export const RANK_COUNT = 5;
 
+/**
+ * Caveiras na interface: 0 = sem caveira, 1 = ☠ (atenção, nota 2), 2 = ☠☠ (perigoso, nota 3),
+ * 3 = ☠☠☠ (evitar, nota 4). A nota 1 ("tranquilo") conta como sem caveira.
+ */
+export function skullsOf(rank: number): number {
+  return rank >= 2 ? Math.min(3, rank - 1) : 0;
+}
+export function rankOfSkulls(skulls: number): number {
+  return skulls > 0 ? skulls + 1 : 0;
+}
+export const STAR_COUNT = 3;
+
 /** Notas dos modificadores de mapa (padrão + ajustes do jogador) e leitura de waystones. */
 @Injectable({ providedIn: 'root' })
 export class MapInfoService {
@@ -140,7 +152,7 @@ export class MapInfoService {
       .sort((a, b) => this.rank(b.id) - this.rank(a.id))
       .map((m) => m.id);
     const want = mods
-      .filter((m) => this.interest(m.id) >= (findMode === 'priority' ? 2 : 1))
+      .filter((m) => this.interest(m.id) >= (findMode === 'priority' ? 3 : 1))
       .sort((a, b) => this.interest(b.id) - this.interest(a.id))
       .map((m) => m.id);
     return buildMapSearch(
@@ -176,9 +188,9 @@ export class MapInfoService {
     return this.cfg.config().mapInfo.interest?.[id] ?? 0;
   }
 
-  /** Estrelas: 0 → 1 (desejável) → 2 (prioritário) → 0. */
+  /** Estrelas: 0 → ★ (interessante) → ★★ (desejável) → ★★★ (prioritário) → 0. */
   cycleInterest(id: string): void {
-    this.setInterest(id, (this.interest(id) + 1) % 3);
+    this.setInterest(id, (this.interest(id) + 1) % (STAR_COUNT + 1));
   }
 
   setInterest(id: string, v: number): void {
@@ -235,15 +247,19 @@ export class MapInfoService {
 
   exportFarm(): string {
     const mi = this.cfg.config().mapInfo;
-    return JSON.stringify({ app: 'guia-do-exilado', kind: 'farm-profile', name: mi.farmProfile, interest: mi.interest, mins: mi.mins });
+    return JSON.stringify({ app: 'guia-do-exilado', kind: 'farm-profile', v: 2, name: mi.farmProfile, interest: mi.interest, mins: mi.mins });
   }
 
   importFarm(text: string): string {
     try {
       const o = JSON.parse(text.trim());
       if (o?.kind !== 'farm-profile' || typeof o.interest !== 'object') return '';
+      // Perfis exportados antes da escala de 3 estrelas (sem "v") tinham 1 = desejável e 2 = prioritário.
+      const legacy = o.v !== 2;
       const interest = Object.fromEntries(
-        Object.entries(o.interest ?? {}).filter(([k, v]) => /^\d{3}$/.test(k) && [0, 1, 2].includes(v as number)),
+        Object.entries(o.interest ?? {})
+          .filter(([k, v]) => /^(\d{3}|p-[A-Za-z]+)$/.test(k) && [0, 1, 2, 3].includes(v as number))
+          .map(([k, v]) => [k, legacy && (v as number) > 0 ? Math.min(3, (v as number) + 1) : v]),
       ) as Record<string, number>;
       const mins = Object.fromEntries(
         Object.entries(o.mins ?? {}).filter(([k, v]) => MAP_PROPS.some((p) => p.key === k) && Number.isInteger(v) && (v as number) >= 0 && (v as number) < 200),
@@ -293,12 +309,12 @@ export class MapInfoService {
 }
 
 /**
- * Modelos de perfil de farm (interesse 2 = prioritário, 1 = desejável).
+ * Modelos de perfil de farm (interesse: 3 estrelas = prioritário, 2 = desejável, 1 = interessante).
  * IDs dos modificadores: public/data/map-mods.json.
  */
 export const FARM_PRESETS: { id: string; interest: Record<string, number>; mins: Record<string, number> }[] = [
-  { id: 'currency', interest: { 'p-rarity': 2, 'p-quantity': 2, 'p-pack': 2, 'p-monsterRarity': 1 }, mins: {} },
-  { id: 'sustain', interest: { 'p-waystones': 2, 'p-pack': 1 }, mins: {} },
-  { id: 'rares', interest: { 'p-monsterRarity': 2, '013': 2, 'p-pack': 1 }, mins: {} },
+  { id: 'currency', interest: { 'p-rarity': 3, 'p-quantity': 3, 'p-pack': 3, 'p-monsterRarity': 2 }, mins: {} },
+  { id: 'sustain', interest: { 'p-waystones': 3, 'p-pack': 2 }, mins: {} },
+  { id: 'rares', interest: { 'p-monsterRarity': 3, '013': 3, 'p-pack': 2 }, mins: {} },
   { id: 'custom', interest: {}, mins: {} },
 ];

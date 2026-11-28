@@ -56,12 +56,20 @@
                 "items": "100 Gold, Uncut Support Gem",
                 "from": "Renly"
               },
-              "en": "The Devourer (Mud Burrow)"
+              "en": "The Devourer (Mud Burrow)",
+              "area": "g1_3"
             },
             {
               "text": "Acampamento misterioso",
               "en": "Mysterious Camp",
               "items": "Uncut Skill Gem"
+            }
+          ],
+          "rewards": [
+            {
+              "quest": "Beira",
+              "items": "+10% Cold Resistance",
+              "from": "Beira"
             }
           ]
         },
@@ -266,6 +274,11 @@
             {
               "quest": "Ominous Altars",
               "items": "Ruby Charm"
+            },
+            {
+              "quest": "The King in the Mists",
+              "items": "+30 Spirit",
+              "from": "The King in the Mists"
             }
           ]
         },
@@ -323,6 +336,11 @@
             {
               "quest": "The Mad Wolf of Ogham",
               "items": "Uncut Support Gem"
+            },
+            {
+              "quest": "Candlemass",
+              "items": "+20 Maximum Life",
+              "from": "Candlemass"
             }
           ]
         }
@@ -419,7 +437,14 @@
           "area": "g2_4_1",
           "kind": "boss",
           "title": "Derrote Kabala, Constrictor Queen",
-          "target": "g2_4_2"
+          "target": "g2_4_2",
+          "rewards": [
+            {
+              "quest": "Kabala",
+              "items": "2 Weapon Set Passive Skill Points",
+              "from": "Kabala"
+            }
+          ]
         },
         {
           "id": "a2-11",
@@ -599,7 +624,15 @@
                 "quest": "The Slithering Dead",
                 "items": "Venom Draught of Stone, Artificer's Orb"
               },
-              "en": "Venom Crypts: hand in the venom"
+              "en": "Venom Crypts: hand in the venom",
+              "area": "g3_4"
+            }
+          ],
+          "rewards": [
+            {
+              "quest": "Mighty Silverfist",
+              "items": "2 Weapon Set Passive Skill Points",
+              "from": "Mighty Silverfist"
             }
           ]
         },
@@ -625,7 +658,14 @@
           "area": "g3_6_1",
           "kind": "boss",
           "title": "Derrote Blackjaw e pegue os Small Soul Cores",
-          "target": "g3_6_2"
+          "target": "g3_6_2",
+          "rewards": [
+            {
+              "quest": "Blackjaw",
+              "items": "+10% Fire Resistance",
+              "from": "Blackjaw"
+            }
+          ]
         },
         {
           "id": "a3-08",
@@ -640,7 +680,9 @@
                 "quest": "Tribal Vengeance",
                 "items": "Thawing Charm"
               },
-              "en": "Ignagduk, the Bog Witch (Azak Bog)"
+              "en": "Ignagduk, the Bog Witch (Azak Bog)",
+              "area": "g3_7",
+              "items": "+30 Spirit"
             }
           ]
         },
@@ -667,7 +709,8 @@
           "optionals": [
             {
               "text": "Mektul (Molten Vault)",
-              "en": "Mektul (Molten Vault)"
+              "en": "Mektul (Molten Vault)",
+              "area": "g3_9"
             }
           ]
         },
@@ -783,7 +826,14 @@
           "area": "g4_2_2",
           "kind": "boss",
           "title": "Conclua Journey's End",
-          "target": "g4_town"
+          "target": "g4_town",
+          "rewards": [
+            {
+              "quest": "Omniphobia",
+              "items": "2 Weapon Set Passive Skill Points",
+              "from": "Omniphobia"
+            }
+          ]
         },
         {
           "id": "a4-07",
@@ -929,6 +979,11 @@
             {
               "quest": "Dark Mists",
               "items": "Mist-shrouded Tome, 7500 Gold, Uncut Skill Gem Level 13"
+            },
+            {
+              "quest": "Siege of Oriath",
+              "items": "Book of Specialisation",
+              "from": "Siege of Oriath"
             }
           ]
         }

@@ -10,6 +10,7 @@ const ICONS: [RegExp, string][] = [
   [/gold/i, 'gold'],
   [/book|tome|scroll/i, 'book'],
   [/passive/i, 'passive'],
+  [/resistance|maximum (life|mana|spirit)|spirit$|attributes?$/i, 'passive'], // bônus permanentes de chefes
   [/charm/i, 'charm'],
   [/rune/i, 'rune'],
   [/^ring$|ring$/i, 'ring'],

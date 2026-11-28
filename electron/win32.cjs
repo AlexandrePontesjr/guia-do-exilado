@@ -140,4 +140,20 @@ function sendKeyTap(vk) {
   return true;
 }
 
-module.exports = { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap };
+/**
+ * Ctrl + uma tecla (ex.: Ctrl+F e Ctrl+V na busca do vendedor). Só é chamada depois de o
+ * jogador escolher uma busca no menu rápido: uma escolha = esse par de teclas na interface.
+ */
+function sendCtrlTap(vk) {
+  const a = load();
+  if (!a) return false;
+  const VK_CONTROL = 0x11;
+  const KEYUP = 0x0002;
+  a.keybd_event(VK_CONTROL, 0, 0, 0);
+  a.keybd_event(vk, 0, 0, 0);
+  a.keybd_event(vk, 0, KEYUP, 0);
+  a.keybd_event(VK_CONTROL, 0, KEYUP, 0);
+  return true;
+}
+
+module.exports = { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap };

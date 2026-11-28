@@ -13,6 +13,15 @@
         </div>
       </div>
       <div class="field">
+        <span class="lbl">{{ 'settings.appScale' | t }}</span>
+        <div class="inline">
+          <input type="range" min="0.9" max="1.5" step="0.05" [value]="c().ui.appScale ?? 1.1" (change)="cfg.patch('ui', { appScale: +$any($event.target).value })" />
+          <span class="muted">{{ ((c().ui.appScale ?? 1.1) * 100).toFixed(0) }}%</span>
+          <button class="btn small" (click)="cfg.patch('ui', { appScale: 1.1 })">{{ 'settings.appScaleReset' | t }}</button>
+        </div>
+        <p class="hint">{{ 'settings.appScaleHint' | t }}</p>
+      </div>
+      <div class="field">
         <span class="lbl">{{ 'settings.gameNames' | t }}</span>
         <div class="seg">
           @for (m of gameNameModes; track m) {
@@ -102,6 +111,32 @@
       </div>
       <p class="hint">{{ 'settings.hudScaleHint' | t }}</p>
       <button class="btn small" (click)="resetHud()">{{ 'settings.hudReset' | t }}</button>
+    </section>
+
+    <!-- Seleção rápida de regex -->
+    <section class="card sec">
+      <h3>{{ 'settings.quick' | t }}</h3>
+      <p class="hint">{{ 'settings.quickHint' | t }}</p>
+      <div class="inline">
+        <span>{{ 'settings.quickStyle' | t }}</span>
+        <select [value]="quick().style" (change)="setQuick({ style: $any($event.target).value })">
+          <option value="list">{{ 'settings.quickStyle.list' | t }}</option>
+          <option value="compact">{{ 'settings.quickStyle.compact' | t }}</option>
+          <option value="radial">{{ 'settings.quickStyle.radial' | t }}</option>
+        </select>
+      </div>
+      <div class="inline">
+        <span>{{ 'settings.quickPos' | t }}</span>
+        <select [value]="quick().position" (change)="setQuick({ position: $any($event.target).value })">
+          <option value="cursor">{{ 'settings.quickPos.cursor' | t }}</option>
+          <option value="center">{{ 'settings.quickPos.center' | t }}</option>
+        </select>
+      </div>
+      <label class="switch"><input type="checkbox" [checked]="quick().onlyFavorites" (change)="quickBool('onlyFavorites', $event)" /> {{ 'settings.quickFavs' | t }}</label>
+      <label class="switch"><input type="checkbox" [checked]="quick().closeAfter" (change)="quickBool('closeAfter', $event)" /> {{ 'settings.quickClose' | t }}</label>
+      <label class="switch"><input type="checkbox" [checked]="quick().remember" (change)="quickBool('remember', $event)" /> {{ 'settings.quickRemember' | t }}</label>
+      <label class="switch"><input type="checkbox" [checked]="quick().autoPaste" (change)="quickBool('autoPaste', $event)" /> {{ 'settings.quickPaste' | t }}</label>
+      <p class="hint">{{ 'settings.quickPasteHint' | t }}</p>
     </section>
 
     <!-- Transmissão (OBS) -->

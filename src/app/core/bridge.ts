@@ -20,6 +20,18 @@ export interface ObsStatus {
   error: string;
 }
 
+export interface QuickRegexItem {
+  id: string;
+  name: string;
+  variants: string[];
+}
+
+export interface QuickRegexPayload {
+  items: QuickRegexItem[];
+  style: 'list' | 'compact' | 'radial';
+  last: string | null;
+}
+
 export interface HudCommand {
   type: 'prev' | 'next' | 'openRoute' | 'pause';
 }
@@ -64,6 +76,13 @@ export interface ExiladoBridge {
     close(): void;
     size(height: number): void;
   };
+  regex: {
+    onShow(cb: (p: QuickRegexPayload) => void): Unsub;
+    onKey(cb: (key: string) => void): Unsub;
+    pick(id: string, variant: number): void;
+    close(): void;
+    size(height: number): void;
+  };
   item: {
     onShow(cb: (text: string) => void): Unsub;
     size(height: number): void;
@@ -77,7 +96,7 @@ export interface ExiladoBridge {
     onRequestState(cb: () => void): Unsub;
     command(cmd: HudCommand): void;
     onCommand(cb: (cmd: HudCommand) => void): Unsub;
-    setInteractive(v: boolean): void;
+    setRects(rects: { x: number; y: number; w: number; h: number }[]): void;
     dragStart(): void;
     dragEnd(): void;
     resetPosition(): void;
@@ -124,6 +143,7 @@ function browserFallback(): ExiladoBridge {
     obs: { status: async () => ({ running: false, port: 0, error: '' }) },
     update: { get: async () => null, check: async () => ({ state: 'none', current: '0.0.0', kind: 'dev' }), install: async () => {}, onStatus: noop },
     macros: { onShow: noop, run: () => {}, close: () => {}, size: () => {} },
+    regex: { onShow: noop, onKey: noop, pick: () => {}, close: () => {}, size: () => {} },
     item: { onShow: noop, size: () => {}, hide: () => {}, interactive: () => {} },
     hud: {
       sendState: () => {},
@@ -132,7 +152,7 @@ function browserFallback(): ExiladoBridge {
       onRequestState: noop,
       command: () => {},
       onCommand: noop,
-      setInteractive: () => {},
+      setRects: () => {},
       dragStart: () => {},
       dragEnd: () => {},
       resetPosition: () => {},

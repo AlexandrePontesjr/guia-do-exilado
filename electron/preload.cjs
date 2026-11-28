@@ -52,6 +52,13 @@ contextBridge.exposeInMainWorld('exilado', {
     close: () => ipcRenderer.send('macros:close'),
     size: (h) => ipcRenderer.send('macros:size', h),
   },
+  regex: {
+    onShow: on('regex:show'),
+    onKey: on('regex:key'),
+    pick: (id, variant) => ipcRenderer.send('regex:pick', id, variant),
+    close: () => ipcRenderer.send('regex:close'),
+    size: (h) => ipcRenderer.send('regex:size', h),
+  },
   item: {
     onShow: on('item:show'),
     size: (h) => ipcRenderer.send('item:size', h),
@@ -65,7 +72,7 @@ contextBridge.exposeInMainWorld('exilado', {
     onRequestState: on('hud:request-state'),
     command: (cmd) => ipcRenderer.send('hud:command', cmd),
     onCommand: on('hud:command'),
-    setInteractive: (v) => ipcRenderer.send('hud:interactive', !!v),
+    setRects: (rects) => ipcRenderer.send('hud:rects', rects),
     dragStart: () => ipcRenderer.send('hud:drag-start'),
     dragEnd: () => ipcRenderer.send('hud:drag-end'),
     resetPosition: () => ipcRenderer.send('hud:reset-position'),

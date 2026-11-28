@@ -22,6 +22,7 @@ e reescrito em **Angular + Electron**. Créditos completos em [NOTICE.md](NOTICE
   - Pausa automática quando o jogo perde o foco, no AFK (> 10 s, configurável), no hideout (opcional) e na tela de login.
   - Export CSV por ato em `Documentos\Guia do Exilado\campanhas-poe2.csv`.
 - **Overlay (HUD)**
+  - Ao entrar na área de um opcional (ex.: Mud Burrow), o HUD troca para a missão opcional e volta à principal ao sair. Na cidade, mostra a dica do vendedor com as buscas favoritas e a tecla do menu rápido. Recompensas permanentes de chefes (ex.: Beira: +10% Cold Resistance).
   - Janela transparente, sempre no topo, com clique atravessando; começa encostada embaixo, no centro.
   - Mostra ato, objetivo, missões "(opcional)", recompensas importantes, destino, timers, nível e um botão "Ver rota".
   - Escala com a resolução (base 1080p) e tem ajuste de tamanho em Configurações.
@@ -33,12 +34,17 @@ e reescrito em **Angular + Electron**. Créditos completos em [NOTICE.md](NOTICE
   - **Omnikey** (padrão: **CapsLock**, pode ser trocada ou desligada): com o PoE2 em primeiro plano, a tecla vira um Ctrl+Alt+C, como no Exile-UI. Fora do jogo o CapsLock funciona normalmente.
 - **Map-info**
   - Copie um waystone (omnikey ou Ctrl+Alt+C): o painel mostra os números do mapa, o **perigo** (baixo → evitar) e o **interesse** (desejável/prioritário), com os pontos de atenção e os mods desejados primeiro.
-  - Na página **Mapas**: nota de perigo (0–4) e estrelas de interesse por modificador, valores mínimos (raridade, quantidade, pack size...), perfis de build e de farm (com modelos Currency, Gold, Experience, Essence, Strongbox), exportar/importar.
+  - Na página **Mapas** (3 abas): **Classificação** (até 3 caveiras de perigo e 3 estrelas de interesse por modificador, valores mínimos de raridade/quantidade/pack size, filtros e busca), **Busca de waystones** e **Perfis e overlay** (perfis de build e de farm com modelos Currency, Gold, Experience, Essence e Strongbox; exportar/importar).
   - **Busca de waystones** para o stash: evitar, encontrar ou combinar — filtre dezenas de mapas de uma vez com Ctrl+F.
+- **Regex rápida (F6)**
+  - Perto de um vendedor, aperte **F6** (configurável): um menu mostra suas buscas favoritas; escolha com o mouse, setas + Enter ou os números 1–9, sem abrir o app. A busca é copiada e aplicada no campo de busca do vendedor (Ctrl+F, Ctrl+V; dá para desligar).
+  - Três estilos (lista, compacto e radial), posição (cursor ou centro), só favoritas, lembrar a última opção. Uma busca com mais de uma variação abre um submenu.
+  - A ordem das favoritas (arraste os cartões em **Minhas Regex**) define os números.
 - **Chat macros**
   - Uma tecla para `/hideout` e outra que abre um menu com até 9 comandos (escolha com o mouse ou 1–9).
   - Os comandos são editáveis na página **Macros**; as teclas ficam em Configurações → Atalhos.
 - **Regex**
+  - Layout enxuto: grupos de equipamento e modificador que abrem e fecham, busca de modificadores, sugestões conforme o equipamento (ex.: botas destacam velocidade de movimento) e um resumo fixo à direita (a regex fica escondida; o botão </> mostra).
   - **Vendedor**: escolha o tipo de item (botas, peitoral, arco...), a defesa da base (armadura, evasão, escudo de energia), raridade e modificadores (velocidade de movimento, resistências, vida, dano adicional, +nível de habilidades, atributos), nível do item e nível exigido. A busca sai pronta para colar no vendedor (até 250 caracteres).
   - O painel "O que esta busca encontra?" explica a busca em português.
   - **Biblioteca**: buscas prontas (botas com movimento, resistências, vida, mana, spirit, +nível) e por classe de arma (arco, besta, maça, bastão, lança, varinha, cajado, cetro, foco).
@@ -49,7 +55,9 @@ e reescrito em **Angular + Electron**. Créditos completos em [NOTICE.md](NOTICE
 
 Para mostrar na live o que o Guia mostra por cima do jogo (HUD, popups de item e waystone, menu de macros e o app aberto ao **segurar ESC**) **sem transmitir a tela inteira**: em **Configurações → Transmissão (OBS)**, ligue o link e copie o endereço. No OBS: Fontes → + → **Navegador**, cole o link e use a mesma proporção da sua tela (ex.: 2560 × 1440). O fundo é transparente e cada janela aparece no mesmo lugar e só enquanto estiver visível. É um espelho das janelas do próprio Guia (nunca do jogo); o servidor é local (127.0.0.1) e protegido por uma chave. Não mostre o link na live.
 
-## Idioma
+## Idioma e tamanho do texto
+
+Em **Configurações → Idioma**, o **Tamanho do texto do app** (padrão 110%) aumenta ou diminui a interface da janela principal.
 
 Em **Configurações → Idioma**:
 - idioma do app: português (Brasil) ou English;
@@ -87,8 +95,8 @@ Os EXEs ainda não têm assinatura de código; enviamos cada versão à Microsof
 
 O app só **lê o Client.txt**, **a área de transferência** e **qual janela está em primeiro plano**.
 Ele não lê memória, não injeta código e não captura a tela. As únicas teclas que ele envia, sempre
-uma por tecla sua e só com o jogo em primeiro plano: a omnikey (um Ctrl+Alt+C), os chat macros (uma mensagem)
-e o ESC devolvido ao jogo num toque rápido.
+uma por tecla sua e só com o jogo em primeiro plano: a omnikey (um Ctrl+Alt+C), os chat macros (uma mensagem),
+o menu rápido de regex (Ctrl+F e Ctrl+V na busca, desligável) e o ESC devolvido ao jogo num toque rápido.
 Detalhes em [docs/SEGURANCA.md](docs/SEGURANCA.md).
 
 > Use o jogo em **janela** ou **tela cheia sem bordas** para o HUD aparecer por cima.

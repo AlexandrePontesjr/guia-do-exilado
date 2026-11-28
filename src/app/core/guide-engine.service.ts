@@ -25,6 +25,8 @@ export class GuideEngine {
   private allowBackward = true;
   /** Depois de morrer, a próxima área é só o renascimento (cidade ou checkpoint). */
   private respawnPending = 0;
+  /** Última área vista: o jogo regenera a mesma área ao "Respawn at checkpoint" e ao recarregar. */
+  private lastAreaId: string | null = null;
 
   /** Passos visíveis segundo as configurações atuais. */
   readonly steps = computed<FlatStep[]>(() => {
@@ -75,7 +77,12 @@ export class GuideEngine {
   init(): void {
     this.currentId.set(this.state.get().guide.stepId);
     this.log.area$.subscribe((ev) => this.onArea(ev.areaId, ev.initial));
-    this.log.login$.subscribe(() => (this.allowBackward = true));
+    this.log.login$.subscribe(() => {
+      // Voltou à seleção de personagem: o próximo pode estar em outro ponto da campanha.
+      this.allowBackward = true;
+      this.respawnPending = 0;
+      this.lastAreaId = null;
+    });
     this.log.death$.subscribe(() => (this.respawnPending = Date.now()));
   }
 
@@ -113,6 +120,8 @@ export class GuideEngine {
 
   /** Chamado a cada área vinda do log (initial = recuperada do histórico ao abrir o app). */
   private onArea(areaId: string, initial: boolean): void {
+    const prevArea = this.lastAreaId;
+    this.lastAreaId = areaId;
     // Renascimento após morte (até 5 min depois): não conta como entrar no destino.
     if (!initial && this.respawnPending && Date.now() - this.respawnPending < 5 * 60 * 1000) {
       this.respawnPending = 0;
@@ -121,6 +130,8 @@ export class GuideEngine {
     this.respawnPending = 0;
     const backward = this.allowBackward || initial;
     this.allowBackward = false;
+    // Mesma área de novo (Respawn at checkpoint, recarga): o jogador não foi a lugar nenhum.
+    if (!initial && prevArea === areaId) return;
     if (!this.cfg.config().guide.autoAdvance) return;
     if (!initial && Date.now() - this.lastManual < MANUAL_GRACE_MS) return;
     const cur = this.current();
@@ -142,11 +153,19 @@ export class GuideEngine {
       if (k >= 0) this.setIndex(k, false);
       return;
     }
+    // Outro personagem no mesmo ato: se a área não tem relação com o passo atual, vai ao passo dela.
+    if (act && act === cur.act && backward && !this.data.isTown(areaId) && cur.area !== areaId && cur.target !== areaId) {
+      const k = this.steps().findIndex((s) => s.act === act && s.area === areaId);
+      if (k >= 0) {
+        this.setIndex(k, false);
+        return;
+      }
+    }
     if (initial) return;
 
     // Sincroniza se o jogador pulou etapas: procura à frente um passo que acontece nesta área.
     // Cidades/hideout são ignoradas, pois o jogador volta a elas o tempo todo.
-    if (this.data.isTown(areaId)) return;
+    if (this.data.isTown(areaId) || cur.area === areaId) return;
     const steps = this.steps();
     const start = this.index();
     for (let k = start + 1; k < Math.min(steps.length, start + 1 + SYNC_LOOKAHEAD); k++) {

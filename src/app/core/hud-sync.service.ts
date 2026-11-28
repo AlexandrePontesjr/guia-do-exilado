@@ -5,6 +5,7 @@ import { DataService } from './data.service';
 import { GuideEngine } from './guide-engine.service';
 import { I18n } from './i18n/i18n';
 import { LevelService } from './level.service';
+import { LogWatcherService } from './log-watcher.service';
 import { TimerService } from './timer.service';
 import { RewardsService } from './rewards.service';
 import type { HudSnapshot } from './models';
@@ -22,6 +23,7 @@ export class HudSyncService {
   private cfg = inject(ConfigService);
   private i18n = inject(I18n);
   private rewards = inject(RewardsService);
+  private log = inject(LogWatcherService);
   private injector = inject(Injector);
 
   private routeHandler: (() => void) | null = null;
@@ -42,15 +44,27 @@ export class HudSyncService {
     const step = this.guide.current();
     const reason = this.timer.pauseReason();
     const cfg = this.cfg.config();
+    // Entrou na área de um opcional do passo (ex.: Mud Burrow): ele vira o objetivo até sair de lá.
+    const here = this.log.areaId();
+    const focus = cfg.guide.showOptionals && here ? (step?.optionals ?? []).find((o) => typeof o !== 'string' && o.area === here) : undefined;
+    const focusInfo = focus ? this.rewards.optional(focus) : null;
+    const town = !!step && (step.kind === 'town' || /town/i.test(step.area ?? '')) && !focus;
+    const favs = cfg.regex.saved.filter((x) => x.fav && x.variants.length).length;
     return {
       actLabel: step ? this.i18n.actLabel(step.act) : '',
-      areaName: step ? this.data.areaName(step.area) : this.i18n.t('hud.waiting'),
-      stepTitle: step ? this.data.localize(step.title) : '',
-      stepKind: step?.kind ?? 'quest',
-      stepNotes: step?.notes ?? [],
-      optionals: cfg.guide.showOptionals ? (step?.optionals ?? []).map((o) => this.rewards.optional(o)) : [],
-      rewards: (step?.rewards ?? []).map((r) => this.rewards.forReward(r)),
-      destination: step?.target ? this.data.areaName(step.target) : '',
+      areaName: focus && here ? this.data.areaName(here) : step ? this.data.areaName(step.area) : this.i18n.t('hud.waiting'),
+      stepTitle: focusInfo ? focusInfo.text : step ? this.data.localize(step.title) : '',
+      stepKind: focus ? 'optional' : (step?.kind ?? 'quest'),
+      stepNotes: focus ? [] : (step?.notes ?? []),
+      optionals: focus || !cfg.guide.showOptionals ? [] : (step?.optionals ?? []).map((o) => this.rewards.optional(o)),
+      rewards: focusInfo
+        ? focusInfo.reward.length
+          ? [{ items: focusInfo.reward }]
+          : []
+        : (step?.rewards ?? []).map((r) => this.rewards.forReward(r)).filter((r) => r.items.length),
+      destination: !focus && step?.target ? this.data.areaName(step.target) : '',
+      optionalFocus: !!focus,
+      vendorTip: town && favs ? { count: favs, key: cfg.hotkeys.regexMenu || '' } : undefined,
       progress: this.i18n.t('campaign.step', { n: this.guide.index() + 1, total: this.guide.steps().length }),
       hasPrev: this.guide.hasPrev(),
       hasNext: this.guide.hasNext(),

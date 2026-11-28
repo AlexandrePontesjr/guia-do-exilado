@@ -24,7 +24,7 @@ export class SettingsComponent {
   protected updates = inject(UpdateService);
 
   protected readonly candidates = signal<{ file: string; mtime: number }[]>([]);
-  protected readonly hotkeyNames: HotkeyName[] = ['omnikey', 'hideout', 'macroMenu', 'prev', 'next', 'pause', 'toggleHud'];
+  protected readonly hotkeyNames: HotkeyName[] = ['omnikey', 'hideout', 'macroMenu', 'regexMenu', 'prev', 'next', 'pause', 'toggleHud'];
   protected readonly isElectron = bridge.isElectron;
   protected readonly gameNameModes = ['en', 'pt'] as const;
 
@@ -100,6 +100,18 @@ export class SettingsComponent {
   protected bool(section: 'guide' | 'timer' | 'hud' | 'itemInfo' | 'updates' | 'window', key: string, ev: Event): void {
     const v = (ev.target as HTMLInputElement).checked;
     this.cfg.patch(section, { [key]: v } as never);
+  }
+
+  protected quick() {
+    return this.c().regex.quick;
+  }
+
+  protected setQuick(values: Partial<AppConfig['regex']['quick']>): void {
+    this.cfg.patch('regex', { quick: { ...this.quick(), ...values } });
+  }
+
+  protected quickBool(key: 'onlyFavorites' | 'closeAfter' | 'remember' | 'autoPaste', ev: Event): void {
+    this.setQuick({ [key]: (ev.target as HTMLInputElement).checked });
   }
 
   protected channelLink(ev: Event): void {

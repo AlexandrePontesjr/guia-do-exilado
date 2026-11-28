@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 export const routes: Routes = [
   { path: 'macros', loadComponent: () => import('./macros/macro-menu.component').then((m) => m.MacroMenuComponent) },
+  { path: 'regex-quick', loadComponent: () => import('./quick-regex/quick-regex.component').then((m) => m.QuickRegexComponent) },
   { path: 'item', loadComponent: () => import('./item/item-info.component').then((m) => m.ItemInfoComponent) },
   { path: 'hud', loadComponent: () => import('./hud/hud.component').then((m) => m.HudComponent) },
   {

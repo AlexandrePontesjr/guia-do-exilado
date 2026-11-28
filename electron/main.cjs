@@ -17,7 +17,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { LogWatcher } = require('./log-watcher.cjs');
 const { findClientLogs } = require('./poe-paths.cjs');
-const { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap } = require('./win32.cjs');
+const { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap } = require('./win32.cjs');
 const { JsonStore } = require('./store.cjs');
 const { Updater } = require('./updater.cjs');
 const { ChannelWatcher } = require('./channel.cjs');
@@ -46,11 +46,24 @@ function itemZoom() {
 function itemWidth() {
   return Math.round(600 * itemZoom());
 }
+/** Menu rápido de regex: um pouco menor que os outros overlays (dimensões compactas). */
+function regexZoom() {
+  return overlayZoom() * 0.8;
+}
+const REGEX_WIDTH = { list: 400, compact: 320, radial: 440 };
+function regexWidth() {
+  const style = config?.regex?.quick?.style;
+  return Math.round((REGEX_WIDTH[style] || REGEX_WIDTH.list) * regexZoom());
+}
 function macroWidth() {
   return Math.round(380 * overlayZoom());
 }
+/** Tamanho do texto da janela principal (Configurações → Idioma e texto). */
+function appZoom() {
+  return Math.max(0.8, Math.min(1.6, Number(config?.ui?.appScale) || 1.1));
+}
 function applyZoom(win) {
-  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(win === itemWin ? itemZoom() : overlayZoom());
+  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(win === itemWin ? itemZoom() : win === regexWin ? regexZoom() : overlayZoom());
 }
 
 // Desenvolvimento/testes: pasta de dados separada (não mexe nas configurações reais).
@@ -65,6 +78,7 @@ let mainWin = null;
 let hudWin = null;
 let itemWin = null;
 let macroWin = null;
+let regexWin = null;
 let updater = null;
 // Janela principal por cima do jogo (segurando ESC ou "Ver rota"); volta a minimizar ao clicar no jogo.
 let overGame = false;
@@ -73,6 +87,7 @@ let updateTimer = null;
 let channel = null;
 let obs = null;
 const macroState = { visible: false, shownAt: 0, height: 300 };
+const regexState = { visible: false, shownAt: 0, height: 400 };
 // Enquanto um chat macro usa a área de transferência, o item info ignora as mudanças.
 let suppressClipUntil = 0;
 const MACRO_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
@@ -181,6 +196,7 @@ function pollEnv() {
   const fg = foregroundInfo();
   lastFg = fg;
   if (macroState.visible && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || Date.now() - macroState.shownAt > 15000)) closeMacroMenu();
+  if (regexState.visible && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || Date.now() - regexState.shownAt > 30000)) closeRegexMenu();
   const wantHotkeys = !fg.available || fg.poeFocused;
   if (wantHotkeys !== hotkeysActive) {
     hotkeysActive = wantHotkeys;
@@ -263,6 +279,7 @@ function onEscHotkey() {
       opened = true;
       hideItem();
       if (macroState.visible) closeMacroMenu();
+      if (regexState.visible) closeRegexMenu();
       showMainOverGame();
     }
     if (!down || Date.now() - started > 10000) {
@@ -271,6 +288,7 @@ function onEscHotkey() {
       escHeld = false;
       if (opened) return;
       if (macroState.visible) closeMacroMenu();
+      else if (regexState.visible) closeRegexMenu();
       else if (itemState.visible) hideItem();
       else passEscToGame();
     }
@@ -345,7 +363,7 @@ function createMainWindow() {
   });
   mainWin.loadURL(rendererUrl('campanha'));
   // Zoom antigo guardado no perfil (de quando os overlays também eram file://): a janela principal fica em 100%.
-  mainWin.webContents.on('did-finish-load', () => mainWin?.webContents.setZoomFactor(1));
+  mainWin.webContents.on('did-finish-load', () => mainWin?.webContents.setZoomFactor(appZoom()));
   mainWin.once('ready-to-show', () => {
     // Começa escondido, só com o ícone na bandeja (Configurações → Janela); aparece segurando ESC no jogo.
     if (config?.window?.startMinimized !== false && !process.env.GDE_SNAPSHOT_DIR) return;
@@ -453,8 +471,32 @@ function createHudWindow() {
 
 function applyHudLock() {
   if (!hudWin) return;
-  // O clique sempre atravessa o HUD; botões e a alça de arrastar liberam o mouse ao passar o cursor.
-  hudWin.setIgnoreMouseEvents(true, { forward: true });
+  // O clique sempre atravessa o HUD; botões e a alça de arrastar liberam o mouse só quando o cursor
+  // está em cima deles (ver startHudHitTest). Sem "forward": o encaminhamento de movimentos do mouse
+  // pela janela transparente inteira fazia o jogo engasgar ao passar o mouse por cima do HUD.
+  hudWin.setIgnoreMouseEvents(true);
+  hudHit = false;
+  startHudHitTest();
+}
+
+let hudRects = [];
+let hudHit = false;
+let hudHitTimer = null;
+
+/** Libera o mouse do HUD só enquanto o cursor está sobre um botão (retângulos enviados pelo HUD). */
+function startHudHitTest() {
+  if (hudHitTimer) return;
+  hudHitTimer = setInterval(() => {
+    if (!hudWin || hudWin.isDestroyed() || dragTimer || !hudWin.isVisible()) return;
+    const p = screen.getCursorScreenPoint();
+    const b = hudWin.getBounds();
+    const z = overlayZoom();
+    const inside = hudRects.some((r) => p.x >= b.x + r.x * z && p.x <= b.x + (r.x + r.w) * z && p.y >= b.y + r.y * z && p.y <= b.y + (r.y + r.h) * z);
+    if (inside !== hudHit) {
+      hudHit = inside;
+      hudWin.setIgnoreMouseEvents(!inside);
+    }
+  }, 40);
 }
 
 /* ------------------------------------------------------------------ */
@@ -689,11 +731,134 @@ async function runMacro(index) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Menu rápido de regex (F6): escolher a busca sem abrir o app         */
+/* ------------------------------------------------------------------ */
+
+const REGEX_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Up', 'Down', 'Return'];
+
+function regexItems() {
+  const q = config?.regex?.quick || {};
+  const saved = Array.isArray(config?.regex?.saved) ? config.regex.saved : [];
+  let list = saved.filter((s) => s && Array.isArray(s.variants) && s.variants.some((v) => typeof v === 'string' && v));
+  if (q.onlyFavorites !== false) {
+    const favs = list.filter((s) => s.fav);
+    if (favs.length) list = favs;
+  }
+  return list.slice(0, 9).map((s) => ({
+    id: String(s.id),
+    name: String(s.name || '').slice(0, 60),
+    variants: s.variants.filter((v) => typeof v === 'string' && v).slice(0, 10).map((v) => v.slice(0, 500)),
+  }));
+}
+
+function createRegexWindow() {
+  regexWin = new BrowserWindow({
+    width: regexWidth(),
+    height: regexState.height,
+    show: false,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    focusable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    alwaysOnTop: true,
+    fullscreenable: false,
+    backgroundColor: '#00000000',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  regexWin.setAlwaysOnTop(true, 'screen-saver');
+  regexWin.loadURL(overlayUrl('regex-quick', 'regex'));
+  regexWin.webContents.on('did-finish-load', () => applyZoom(regexWin));
+  regexWin.on('closed', () => (regexWin = null));
+}
+
+function placeRegexWindow() {
+  const q = config?.regex?.quick || {};
+  const c = screen.getCursorScreenPoint();
+  const { bounds } = screen.getDisplayNearestPoint(c);
+  const w = regexWidth();
+  const h = Math.min(regexState.height, bounds.height - 20);
+  let x;
+  let y;
+  if (q.position === 'center') {
+    x = bounds.x + Math.round((bounds.width - w) / 2);
+    y = bounds.y + Math.round((bounds.height - h) / 2);
+  } else {
+    x = c.x + 24;
+    if (x + w > bounds.x + bounds.width - 10) x = c.x - w - 24;
+    y = c.y - Math.round(h / 3);
+  }
+  x = Math.max(bounds.x + 10, Math.min(x, bounds.x + bounds.width - w - 10));
+  y = Math.max(bounds.y + 10, Math.min(y, bounds.y + bounds.height - h - 10));
+  regexWin.setBounds({ x: Math.round(x), y: Math.round(y), width: w, height: h });
+}
+
+function openRegexMenu() {
+  if (!regexWin || !foregroundInfo().poeFocused) return;
+  const items = regexItems();
+  const q = config?.regex?.quick || {};
+  closeMacroMenu();
+  hideItem();
+  send(regexWin, 'regex:show', { items, style: q.style || 'list', last: q.remember !== false ? q.lastId || null : null });
+  placeRegexWindow();
+  regexWin.showInactive();
+  regexState.visible = true;
+  regexState.shownAt = Date.now();
+  // Enquanto o menu está aberto, 1–9, setas e Enter escolhem; Esc fecha.
+  for (const k of REGEX_KEYS) {
+    try {
+      globalShortcut.register(k, () => send(regexWin, 'regex:key', k));
+    } catch {
+      /* tecla ocupada */
+    }
+  }
+}
+
+function closeRegexMenu() {
+  if (!regexState.visible) return;
+  regexState.visible = false;
+  for (const k of REGEX_KEYS) {
+    try {
+      globalShortcut.unregister(k);
+    } catch {
+      /* ignora */
+    }
+  }
+  regexWin?.hide();
+}
+
+/** Uma escolha do jogador = a busca vai para a área de transferência e (opcional) para o campo de busca. */
+function pickRegex(id, variantIndex) {
+  const item = regexItems().find((s) => s.id === String(id));
+  if (!item) return;
+  const text = item.variants[Math.max(0, Math.min(item.variants.length - 1, Number(variantIndex) || 0))];
+  const q = config?.regex?.quick || {};
+  suppressClipUntil = Date.now() + 2000;
+  clipboard.writeText(text);
+  if (q.remember !== false && q.lastId !== item.id) {
+    config.regex = { ...(config.regex || {}), quick: { ...q, lastId: item.id } };
+    configStore.write(config);
+    send(mainWin, 'config:changed', config);
+  }
+  if (q.closeAfter !== false) closeRegexMenu();
+  dlog('regex rapida', { id: item.id });
+  // Com o PoE2 em primeiro plano: Ctrl+F (foca o campo de busca) e Ctrl+V (cola a busca).
+  if (q.autoPaste !== false && foregroundInfo().poeFocused) {
+    setTimeout(() => {
+      sendCtrlTap(0x46);
+      setTimeout(() => sendCtrlTap(0x56), 120);
+    }, 80);
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Atalhos (registrados só com o PoE2 em primeiro plano)              */
 /* ------------------------------------------------------------------ */
 
 function registerHotkeys() {
   closeMacroMenu();
+  closeRegexMenu();
   globalShortcut.unregisterAll();
   if (!hotkeysActive) return;
   const hk = config?.hotkeys || {};
@@ -709,6 +874,7 @@ function registerHotkeys() {
   bindFn(hk.hideout, () => void sendChatCommand('/hideout'));
   if (config?.window?.escMenu !== false) bindFn('Escape', onEscHotkey);
   bindFn(hk.macroMenu, () => (macroState.visible ? closeMacroMenu() : openMacroMenu()));
+  bindFn(hk.regexMenu, () => (regexState.visible ? closeRegexMenu() : openRegexMenu()));
   const bind = (accel, cmd) => {
     if (!accel) return;
     try {
@@ -777,9 +943,11 @@ function syncObsServer(prev) {
 let obsTimer = null;
 let obsBusy = false;
 const obsPrev = new Map();
+/** Intervalo mínimo entre capturas de cada janela (a captura custa; o HUD só muda ~1x por segundo). */
+const OBS_MIN_MS = { hud: 900, main: 450, macros: 250, regex: 250, item: 250 };
 
 function startObsMirror() {
-  if (!obsTimer) obsTimer = setInterval(() => void obsMirrorTick(), 250);
+  if (!obsTimer) obsTimer = setInterval(() => void obsMirrorTick(), 200);
 }
 
 function stopObsMirror() {
@@ -798,6 +966,7 @@ async function obsMirrorTick() {
       ['hud', hudWin, 1, true],
       ['main', mainWin, 2, overGame],
       ['macros', macroWin, 3, true],
+      ['regex', regexWin, 5, true],
       ['item', itemWin, 4, true],
     ];
     for (const [name, win, z, allowed] of wins) {
@@ -809,14 +978,35 @@ async function obsMirrorTick() {
       if (!obs.hasClients) continue;
       const b = win.getBounds();
       const rect = { x: b.x - d.x, y: b.y - d.y, w: b.width, h: b.height };
+      const prev0 = obsPrev.get(name);
+      const rectKey0 = JSON.stringify(rect);
+      // Arrastando o HUD no jogo: só acompanha a posição (sem recapturar a cada passo, que travava o jogo).
+      if (prev0 && name === 'hud' && dragTimer !== null) {
+        if (prev0.rectKey !== rectKey0) {
+          obs.setLayer(name, null, rect, z);
+          obsPrev.set(name, { ...prev0, rectKey: rectKey0 });
+        }
+        continue;
+      }
+      const now = Date.now();
+      if (prev0 && now - (prev0.at || 0) < (OBS_MIN_MS[name] || 300)) {
+        if (prev0.rectKey !== rectKey0) {
+          obs.setLayer(name, null, rect, z);
+          obsPrev.set(name, { ...prev0, rectKey: rectKey0 });
+        }
+        continue;
+      }
       const img = await win.webContents.capturePage();
       if (img.isEmpty()) continue;
       const hash = require('crypto').createHash('md5').update(img.toBitmap()).digest('hex');
       const rectKey = JSON.stringify(rect);
       const prev = obsPrev.get(name);
-      if (prev && prev.hash === hash && prev.rectKey === rectKey) continue;
+      if (prev && prev.hash === hash && prev.rectKey === rectKey) {
+        obsPrev.set(name, { ...prev, at: now });
+        continue;
+      }
       obs.setLayer(name, prev && prev.hash === hash ? null : img.toPNG(), rect, z);
-      obsPrev.set(name, { hash, rectKey });
+      obsPrev.set(name, { hash, rectKey, at: now });
     }
   } catch (err) {
     dlog('obs-mirror', { error: String(err?.message || err).slice(0, 120) });
@@ -835,7 +1025,7 @@ function registerIpc() {
     if (JSON.stringify(prev?.hotkeys) !== JSON.stringify(config?.hotkeys) || prev?.itemInfo?.omnikey !== config?.itemInfo?.omnikey) registerHotkeys();
     startClipboardWatch();
     if (prev?.hud?.scale !== config?.hud?.scale) {
-      for (const w of [hudWin, itemWin, macroWin]) applyZoom(w);
+      for (const w of [hudWin, itemWin, macroWin, regexWin]) applyZoom(w);
       if (hudWin) {
         const b = hudWin.getBounds();
         const size = hudSize();
@@ -844,6 +1034,7 @@ function registerIpc() {
       }
     }
     syncObsServer(prev);
+    if (prev?.ui?.appScale !== config?.ui?.appScale && mainWin && !mainWin.isDestroyed()) mainWin.webContents.setZoomFactor(appZoom());
     applyHudLock();
     lastEnvKey = '';
     pollEnv();
@@ -907,6 +1098,12 @@ function registerIpc() {
   ipcMain.handle('update:install', () => updater?.install());
   ipcMain.on('macros:run', (_e, index) => void runMacro(Number(index)));
   ipcMain.on('macros:close', () => closeMacroMenu());
+  ipcMain.on('regex:pick', (_e, id, variant) => pickRegex(id, variant));
+  ipcMain.on('regex:close', () => closeRegexMenu());
+  ipcMain.on('regex:size', (_e, height) => {
+    regexState.height = Math.max(80, Math.min(900, Math.ceil(Number(height) || 400)));
+    if (regexWin && regexState.visible) placeRegexWindow();
+  });
   ipcMain.on('macros:size', (_e, height) => {
     macroState.height = Math.max(60, Math.min(1200, Math.round((Number(height) || 300) * overlayZoom())));
     if (macroState.visible) placeMacroWindow();
@@ -925,9 +1122,10 @@ function registerIpc() {
     if (cmd?.type === 'openRoute' && mainWin) showMainOverGame();
     send(mainWin, 'hud:command', cmd);
   });
-  ipcMain.on('hud:interactive', (_e, interactive) => {
-    if (!hudWin || dragTimer) return;
-    hudWin.setIgnoreMouseEvents(!interactive, { forward: true });
+  ipcMain.on('hud:rects', (_e, rects) => {
+    hudRects = (Array.isArray(rects) ? rects : [])
+      .slice(0, 20)
+      .map((r) => ({ x: Number(r?.x) || 0, y: Number(r?.y) || 0, w: Number(r?.w) || 0, h: Number(r?.h) || 0 }));
   });
   ipcMain.on('hud:reset-position', () => {
     if (!hudWin) return;
@@ -942,12 +1140,20 @@ function registerIpc() {
     const [wx, wy] = hudWin.getPosition();
     const off = { x: cur.x - wx, y: cur.y - wy };
     hudWin.setIgnoreMouseEvents(false);
+    hudHit = true;
+    let lx = null;
+    let ly = null;
     dragTimer = setInterval(() => {
       if (!hudWin) return;
       const p = screen.getCursorScreenPoint();
+      const x = p.x - off.x;
+      const y = p.y - off.y;
+      if (x === lx && y === ly) return; // parado: nada a mover
+      lx = x;
+      ly = y;
       // setBounds com tamanho fixo: setPosition em monitores com escala (125%, 150%) faz a janela crescer.
-      hudWin.setBounds({ x: p.x - off.x, y: p.y - off.y, ...hudSize() });
-    }, 10);
+      hudWin.setBounds({ x, y, ...hudSize() });
+    }, 16);
   });
   ipcMain.on('hud:drag-end', () => {
     if (!dragTimer) return;
@@ -994,6 +1200,7 @@ app.whenReady().then(() => {
   createHudWindow();
   createItemWindow();
   createMacroWindow();
+  createRegexWindow();
   registerHotkeys();
 
   // Atualizador: confere a última Release do GitHub ao abrir e a cada 6 horas.
@@ -1032,7 +1239,22 @@ app.whenReady().then(() => {
         macroWin.showInactive();
         await new Promise((r) => setTimeout(r, 1500));
       }
-      for (const [name, win] of [['main', mainWin], ['hud', hudWin], ['item', itemWin], ['macros', macroWin]]) {
+      if (process.env.GDE_SNAPSHOT_REGEX) {
+        // Teste visual do menu rápido de regex (GDE_SNAPSHOT_REGEX=list|compact|radial|sub).
+        config.regex = { ...(config.regex || {}), quick: { ...(config.regex?.quick || {}), style: process.env.GDE_SNAPSHOT_REGEX === 'sub' ? 'list' : process.env.GDE_SNAPSHOT_REGEX } };
+        regexState.visible = true;
+        regexWin.setSize(regexWidth(), 500);
+        applyZoom(regexWin);
+        send(regexWin, 'regex:show', { items: regexItems(), style: config.regex.quick.style, last: null });
+        if (process.env.GDE_SNAPSHOT_REGEX === 'sub') {
+          await new Promise((r) => setTimeout(r, 600));
+          send(regexWin, 'regex:key', '2');
+        }
+        regexWin.setPosition(200, 200);
+        regexWin.showInactive();
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      for (const [name, win] of [['main', mainWin], ['hud', hudWin], ['item', itemWin], ['macros', macroWin], ['regex', regexWin]]) {
         if (!win) continue;
         try {
           const img = await win.webContents.capturePage();

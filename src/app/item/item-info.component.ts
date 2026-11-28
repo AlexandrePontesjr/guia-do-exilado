@@ -75,6 +75,14 @@ export class ItemInfoComponent implements AfterViewInit, OnDestroy {
     return { key, wanted, rest, interest, dangerText };
   });
 
+  protected skulls(danger: number): string {
+    return danger >= 2 ? '☠'.repeat(Math.min(3, danger - 1)) : '';
+  }
+
+  protected stars(n: number): string {
+    return '★'.repeat(Math.max(0, Math.min(3, n)));
+  }
+
   protected cycle(id: string): void {
     this.maps.cycleRank(id);
   }

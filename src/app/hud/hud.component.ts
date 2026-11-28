@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, effect, inject, signal } from '@angular/core';
 import { bridge } from '../core/bridge';
 import { I18n, TPipe } from '../core/i18n/i18n';
 import type { HudSnapshot } from '../core/models';
@@ -17,7 +17,10 @@ import { GuideTextComponent, RewardLineComponent } from '../shared/guide-text.co
   templateUrl: './hud.component.html',
   styleUrl: './hud.component.scss',
 })
-export class HudComponent implements OnDestroy {
+export class HudComponent implements AfterViewInit, OnDestroy {
+  private host = inject(ElementRef<HTMLElement>);
+  private ro: ResizeObserver | null = null;
+  private rectsRaf = 0;
   protected i18n = inject(I18n);
   protected readonly snap = signal<HudSnapshot | null>(null);
   protected readonly dragging = signal(false);
@@ -27,14 +30,34 @@ export class HudComponent implements OnDestroy {
     document.body.classList.add('hud-mode');
     this.subs.push(bridge.hud.onState((s) => this.snap.set(s)));
     bridge.hud.ready();
+    effect(() => {
+      this.snap();
+      this.scheduleRects();
+    });
+  }
+
+  ngAfterViewInit(): void {
+    this.ro = new ResizeObserver(() => this.scheduleRects());
+    this.ro.observe(this.host.nativeElement);
+  }
+
+  /** Avisa o processo principal onde ficam os botões (o resto do HUD deixa o clique passar). */
+  private scheduleRects(): void {
+    cancelAnimationFrame(this.rectsRaf);
+    this.rectsRaf = requestAnimationFrame(() => {
+      const els = (this.host.nativeElement as HTMLElement).querySelectorAll('.grip, .chev, button.route');
+      const rects = Array.from(els).map((e) => {
+        const r = e.getBoundingClientRect();
+        return { x: r.left, y: r.top, w: r.width, h: r.height };
+      });
+      bridge.hud.setRects(rects);
+    });
   }
 
   ngOnDestroy(): void {
     this.subs.forEach((u) => u());
-  }
-
-  protected interactive(on: boolean): void {
-    if (!this.dragging()) bridge.hud.setInteractive(on);
+    this.ro?.disconnect();
+    cancelAnimationFrame(this.rectsRaf);
   }
 
   protected cmd(type: 'prev' | 'next' | 'openRoute'): void {

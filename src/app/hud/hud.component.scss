@@ -279,3 +279,52 @@ button.route {
   letter-spacing: 0.02em;
   color: #9c8cc4;
 }
+
+/* Dica do vendedor (cidade): atalho do menu rápido de regex. */
+.vendor-tip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 2px 2px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid #5a4733;
+  background: linear-gradient(180deg, rgba(120, 84, 40, 0.28), rgba(60, 40, 20, 0.28));
+}
+.vt-ic {
+  color: var(--copper-2);
+  flex: none;
+}
+.vt-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  strong {
+    color: #f0c58a;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  span {
+    color: #b9a791;
+    font-size: 0.82rem;
+  }
+}
+.vendor-tip kbd {
+  flex: none;
+  font: inherit;
+  font-size: 0.85rem;
+  color: #f0c58a;
+  border: 1px solid #7a5a35;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+.objective .opt-tag {
+  font-style: italic;
+  font-size: 0.8em;
+  color: #a99ad0;
+  margin-right: 6px;
+  white-space: nowrap;
+}

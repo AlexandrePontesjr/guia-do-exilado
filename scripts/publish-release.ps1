@@ -39,7 +39,10 @@ $files = @(
 )
 foreach ($f in $files) {
   $uri = ($rel.upload_url -replace '\{.*\}', '') + '?name=' + [Uri]::EscapeDataString($f.Name)
-  $null = Invoke-RestMethod -Method Post -Uri $uri -Headers $h -InFile $f.Path -ContentType 'application/octet-stream' -TimeoutSec 1800
+  # Envia uma cópia: o EXE portátil pode estar aberto (em teste) e travado para leitura.
+  $tmp = Join-Path $env:TEMP ('gde-up-' + $f.Name)
+  Copy-Item -LiteralPath $f.Path -Destination $tmp -Force
+  try { $null = Invoke-RestMethod -Method Post -Uri $uri -Headers $h -InFile $tmp -ContentType 'application/octet-stream' -TimeoutSec 1800 } finally { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
   "enviado: $($f.Name)"
 }
 "release: $($rel.html_url)"
