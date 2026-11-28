@@ -74,6 +74,10 @@ export interface ChatMacro {
   id: string;
   label: string;
   command: string;
+  /** Descrição curta (aparece na lista da aba Macros). */
+  desc?: string;
+  /** Ícone escolhido (nome do IconComponent); sem ele, o app adivinha pelo comando. */
+  icon?: string;
 }
 
 export interface GemList {
@@ -138,7 +142,7 @@ export interface AppConfig {
     exactGemNames: boolean;
     seeded: boolean;
     /** Seleção rápida (tecla no jogo): escolhe a busca sem abrir o app e aplica no campo de busca do vendedor. */
-    quick: { style: 'list' | 'compact' | 'radial'; position: 'cursor' | 'center'; onlyFavorites: boolean; closeAfter: boolean; remember: boolean; autoPaste: boolean; lastId?: string };
+    quick: { onlyFavorites: boolean; closeAfter: boolean; remember: boolean; autoPaste: boolean; lastId?: string };
   };
 }
 

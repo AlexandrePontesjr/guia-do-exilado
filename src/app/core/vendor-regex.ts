@@ -39,7 +39,7 @@ export const VENDOR_CLASSES: VendorGroup[] = [
   {
     id: 'offhand',
     en: 'Off-hand',
-    pt: 'Segunda mão',
+    pt: 'Mão secundária',
     options: [
       o('shields', 'Shields', 'Escudos', 's: sh'),
       o('bucklers', 'Bucklers', 'Broquéis', 's: bu'),
@@ -54,6 +54,8 @@ export const VENDOR_CLASSES: VendorGroup[] = [
     options: [
       o('wands', 'Wands', 'Varinhas', 's: wa'),
       o('sceptres', 'Sceptres', 'Cetros', 's: sc'),
+      o('swords1', 'One Hand Swords', 'Espadas de Uma Mão', 's: one hand sw'),
+      o('axes1', 'One Hand Axes', 'Machados de Uma Mão', 's: one hand ax'),
       o('maces1', 'One Hand Maces', 'Maças de Uma Mão', 's: one hand m'),
       o('spears', 'Spears', 'Lanças', 's: spe'),
       o('claws', 'Claws', 'Garras', 's: cl'),
@@ -70,14 +72,17 @@ export const VENDOR_CLASSES: VendorGroup[] = [
       o('crossbows', 'Crossbows', 'Bestas', 's: cr'),
       o('staves', 'Staves', 'Cajados', 's: st'),
       o('qstaves', 'Quarterstaves', 'Bastões', 's: qua'),
+      o('swords2', 'Two Hand Swords', 'Espadas de Duas Mãos', 's: two hand sw'),
+      o('axes2', 'Two Hand Axes', 'Machados de Duas Mãos', 's: two hand ax'),
       o('maces2', 'Two Hand Maces', 'Maças de Duas Mãos', 's: two hand m'),
       o('talismans', 'Talismans', 'Talismãs', 's: ta'),
+      o('traps', 'Traps', 'Armadilhas', 's: tra'),
     ],
   },
   {
     id: 'jewellery',
     en: 'Jewellery',
-    pt: 'Joalheria',
+    pt: 'Acessórios',
     options: [o('amulets', 'Amulets', 'Amuletos', 's: am'), o('rings', 'Rings', 'Anéis', 's: ri'), o('belts', 'Belts', 'Cintos', 's: be')],
   },
 ];
@@ -102,8 +107,8 @@ export const VENDOR_GROUPS: VendorGroup[] = [
   },
   {
     id: 'props',
-    en: 'Properties',
-    pt: 'Propriedades',
+    en: 'Additional features',
+    pt: 'Características adicionais',
     options: [
       o('sockets', 'Sockets', 'Soquetes', 'ts: s'),
       o('quality', 'Quality', 'Qualidade', 'y: \\+'),
@@ -123,20 +128,25 @@ export const VENDOR_GROUPS: VendorGroup[] = [
   },
   {
     id: 'defmods',
-    en: 'Life & defences',
-    pt: 'Vida e defesas',
+    en: 'Life, Mana & Spirit',
+    pt: 'Vida, Mana e Spirit',
     options: [
       o('life', 'Maximum Life', 'Vida máxima', 'm life'),
       o('mana', 'Maximum Mana', 'Mana máxima', 'm mana'),
       o('esmod', 'Maximum Energy Shield', 'Escudo de energia máximo', 'm ene'),
       o('spirit', '+# to Spirit', '+# de Espírito', 'o spi'),
-      o('rarity', 'Increased Rarity of Items', 'Raridade de itens', 'd rari'),
     ],
   },
   {
+    id: 'other',
+    en: 'Other',
+    pt: 'Outros',
+    options: [o('rarity', 'Increased Rarity of Items', 'Raridade de itens', 'd rari')],
+  },
+  {
     id: 'damage',
-    en: 'Damage (weapons)',
-    pt: 'Dano (armas)',
+    en: 'Damage',
+    pt: 'Dano',
     options: [
       o('flatphys', 'Adds Physical Damage', 'Dano físico adicional', 'adds.*phy'),
       o('flatele', 'Adds Elemental Damage', 'Dano elemental adicional', 'adds.*(fi|co|li)'),
@@ -145,6 +155,13 @@ export const VENDOR_GROUPS: VendorGroup[] = [
       o('flatlight', 'Adds Lightning Damage', 'Dano de raio adicional', 'adds.*lig'),
       o('incphys', 'Increased Physical Damage', 'Dano físico aumentado', 'd phy'),
       o('spelldmg', 'Spell Damage', 'Dano de feitiço', 'ell da'),
+    ],
+  },
+  {
+    id: 'speed',
+    en: 'Speed & critical',
+    pt: 'Velocidade e crítico',
+    options: [
       o('aspd', 'Attack Speed', 'Velocidade de ataque', 'ck sp'),
       o('cspd', 'Cast Speed', 'Velocidade de conjuração', 'st sp'),
       o('crit', 'Critical Hit Chance', 'Chance de acerto crítico', 'l hit c'),
@@ -215,7 +232,7 @@ export interface VendorSelection {
   maxReqLevel: number; // 0 = desligado
 }
 
-const MOD_GROUPS = new Set(['res', 'defmods', 'damage', 'skills', 'attr']);
+const MOD_GROUPS = new Set(['res', 'defmods', 'damage', 'speed', 'skills', 'attr', 'other']);
 
 /** Monta a busca final. Retorna os termos (cada um entre aspas) e o texto completo. */
 export function buildVendorRegex(sel: VendorSelection): { terms: string[]; text: string; over: boolean } {

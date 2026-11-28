@@ -1,9 +1,4 @@
 <div class="page">
-  <header class="head">
-    <h1>{{ 'map.title' | t }}</h1>
-    <p class="sub">{{ 'map.subtitle' | t }}</p>
-  </header>
-
   <div class="bar">
   <nav class="views">
     @for (v of views; track v) {
@@ -243,6 +238,8 @@
       <label class="switch"><input type="checkbox" [checked]="cfg.config().mapInfo.hideNeutral" (change)="opt('hideNeutral', $event)" /> {{ 'map.hideNeutral' | t }}</label>
       <button class="btn small danger reset" (click)="reset()">{{ 'map.reset' | t }}</button>
     </section>
+
+    <app-item-settings />
   }
 
   @if (toast()) {

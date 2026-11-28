@@ -60,3 +60,27 @@ Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:
   - Para simular eventos, escreva linhas num Client.txt falso.
   - `GDE_SNAPSHOT_ITEM` aponta para um texto de item.
 - Toda mudança visível ao jogador deve ser conferida em captura antes da entrega.
+
+
+## 7. Documentos do projeto
+
+- [README.md](../README.md): o que o app faz e como usar.
+- [ARQUITETURA.md](ARQUITETURA.md): como o código é organizado.
+- [STATUS.md](STATUS.md): entregas e próximos passos (atualizar a cada entrega).
+- [SEGURANCA.md](SEGURANCA.md) e [PRIVACIDADE.md](PRIVACIDADE.md): o que o app faz e não faz.
+- [TWITCH_STATUS.md](TWITCH_STATUS.md): selo da live.
+- `docs/releases/`: notas de cada versão.
+
+## 8. Como trabalhar neste projeto (para qualquer chat ou IA)
+
+- **Idioma**: responder sempre em português do Brasil; textos do app em pt-BR (inglês também, nas chaves de `i18n`).
+- **Não subir nada ao GitHub sem o autor pedir.** Mudanças ficam locais; cada subida leva junto uma Release com os EXEs.
+- **Antes de implementar mudanças grandes**, olhar as imagens e textos que o autor manda: ele costuma enviar wireframes e pede
+  "parecido, não igual" (manter a identidade visual: tema escuro, cobre/laranja, serifada).
+- **Dados do jogo**: confirmar no poe2db (ou no que o Exile-UI usa) antes de escrever; não inventar rotas, IDs ou valores. Dizer
+  quando algo veio de página resumida e precisa de conferência no jogo.
+- **Validar sem o jogo**: capturas das janelas (`GDE_SNAPSHOT_*`, ver ARQUITETURA), simulação do `GuideEngine` e o navegador de
+  teste. Dizer claramente o que não foi testado dentro do jogo.
+- **EXE de teste**: gerar com `npm run dist`; se o portátil da versão atual estiver aberto, subir o número da versão primeiro.
+- **Cada aba guarda os próprios ajustes**; Configurações é só para o que é geral do app.
+- **Após cada entrega**, atualizar [STATUS.md](STATUS.md), o README e, se mudar a estrutura, a ARQUITETURA.

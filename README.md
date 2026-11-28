@@ -9,7 +9,7 @@ e reescrito em **Angular + Electron**. Créditos completos em [NOTICE.md](NOTICE
 
 ## Funções
 
-- **Campanha (Act Tracker)**
+- **Campanha (Act Tracker)**: uma aba só, com três visões: **Progressão** (rota do ato à esquerda, objetivo atual à direita com recompensa, vendedor e próximo destino, e uma faixa de progresso por ato com o cronômetro), **Recompensas** (os 32 bônus permanentes da campanha: 24 pontos passivos, 100 Spirit, resistências, vida/mana, escolhas e utilidades, com onde e como pegar cada um) e **Desempenho** (cronômetro, tempos por ato e comparação com o melhor registro)
   - Guia dos Atos 1–4 e dos Interlúdios 1–3, com abas por ato e linha do tempo das etapas.
   - Avança sozinho quando você entra na área de destino (lida do `Client.txt`).
   - Se você pular etapas, sincroniza ao entrar numa área mais à frente.
@@ -38,22 +38,26 @@ e reescrito em **Angular + Electron**. Créditos completos em [NOTICE.md](NOTICE
   - **Busca de waystones** para o stash: evitar, encontrar ou combinar — filtre dezenas de mapas de uma vez com Ctrl+F.
 - **Regex rápida (F6)**
   - Perto de um vendedor, aperte **F6** (configurável): um menu mostra suas buscas favoritas; escolha com o mouse, setas + Enter ou os números 1–9, sem abrir o app. A busca é copiada e aplicada no campo de busca do vendedor (Ctrl+F, Ctrl+V; dá para desligar).
-  - Três estilos (lista, compacto e radial), posição (cursor ou centro), só favoritas, lembrar a última opção. Uma busca com mais de uma variação abre um submenu.
-  - A ordem das favoritas (arraste os cartões em **Minhas Regex**) define os números.
+  - Um menu compacto sempre junto ao mouse. Em **Regex → Ajustes**: a tecla, só favoritas, fechar depois de escolher, lembrar a última opção e colar no campo de busca. Uma busca com mais de uma variação abre um submenu.
+  - A ordem das favoritas (use ▲▼ em **Meus RegEx**) define os números.
 - **Chat macros**
   - Uma tecla para `/hideout` e outra que abre um menu com até 9 comandos (escolha com o mouse ou 1–9).
-  - Os comandos são editáveis na página **Macros**; as teclas ficam em Configurações → Atalhos.
+  - Na aba **Macros**: lista com ícone, nome, descrição e comando, edição por linha, prévia do menu do jogo e as teclas (F3 e F5). O menu do jogo e o de regex favoritas têm o mesmo visual.
 - **Regex**
-  - Layout enxuto: grupos de equipamento e modificador que abrem e fecham, busca de modificadores, sugestões conforme o equipamento (ex.: botas destacam velocidade de movimento) e um resumo fixo à direita (a regex fica escondida; o botão </> mostra).
+  - Criar: tudo visível de uma vez, em três painéis com ícones (Tipo de equipamento, Propriedades e Modificadores) e um resumo fixo à direita com a regex gerada. Cobre armaduras, mão secundária, armas de uma e duas mãos (incluindo espadas, machados e armadilhas) e acessórios; o equipamento escolhido destaca os modificadores mais úteis (ex.: botas destacam velocidade de movimento).
   - **Vendedor**: escolha o tipo de item (botas, peitoral, arco...), a defesa da base (armadura, evasão, escudo de energia), raridade e modificadores (velocidade de movimento, resistências, vida, dano adicional, +nível de habilidades, atributos), nível do item e nível exigido. A busca sai pronta para colar no vendedor (até 250 caracteres).
   - O painel "O que esta busca encontra?" explica a busca em português.
   - **Biblioteca**: buscas prontas (botas com movimento, resistências, vida, mana, spirit, +nível) e por classe de arma (arco, besta, maça, bastão, lança, varinha, cajado, cetro, foco).
-  - **Minhas Regex**: suas buscas com favoritos, variações, categorias e exportar/importar coleções. As favoritas aparecem na Campanha quando você chega na cidade.
+  - **Meus RegEx**: suas buscas com favoritos, variações, categorias e exportar/importar coleções. As favoritas aparecem na Campanha quando você chega na cidade.
   - Tudo é copiado para a área de transferência: no jogo, **Ctrl+F → Ctrl+V**.
 
 ## Transmissão (OBS)
 
 Para mostrar na live o que o Guia mostra por cima do jogo (HUD, popups de item e waystone, menu de macros e o app aberto ao **segurar ESC**) **sem transmitir a tela inteira**: em **Configurações → Transmissão (OBS)**, ligue o link e copie o endereço. No OBS: Fontes → + → **Navegador**, cole o link e use a mesma proporção da sua tela (ex.: 2560 × 1440). O fundo é transparente e cada janela aparece no mesmo lugar e só enquanto estiver visível. É um espelho das janelas do próprio Guia (nunca do jogo); o servidor é local (127.0.0.1) e protegido por uma chave. Não mostre o link na live.
+
+## Configurações
+
+Cada aba tem os próprios ajustes: **Campanha → Ajustes** (guia, cronômetro, HUD e atalhos de navegação), **Regex → Ajustes** (menu rápido F6), **Macros** (teclas F3 e F5) e **Mapas → Perfis e overlay** (Item info e omnikey). A aba **Configurações** guarda só o que é geral: idioma, tamanho do texto, log do jogo, janela, selo do canal, link do OBS e atualizações.
 
 ## Idioma e tamanho do texto
 
@@ -112,6 +116,8 @@ npm run app        # build de produção + Electron
 npm run dist       # gera o instalador e a versão portátil em release/
 ```
 
+Para contribuir, veja [docs/ARQUITETURA.md](docs/ARQUITETURA.md) (visão geral do código), [docs/REGRAS.md](docs/REGRAS.md) e [docs/STATUS.md](docs/STATUS.md) (estado e próximos passos).
+
 Estrutura:
 
 ```
@@ -120,7 +126,7 @@ electron/            processo principal (janelas, IPC, leitura do log, foco)
   win32.cjs          janela em primeiro plano (somente leitura)
   poe-paths.cjs      localiza o Client.txt (Steam/GGG/Epic)
 src/app/core/        serviços: LogWatcher, GuideEngine, Timer, Level, HudSync, i18n
-src/app/pages/       Campanha, Regex, Configurações
+src/app/pages/       Campanha (progressão, recompensas, desempenho), Regex, Mapas, Macros, Configurações
 src/app/hud/         overlay
 public/data/         areas.json, gems.json (derivados) e guide.json (autoral)
 ```

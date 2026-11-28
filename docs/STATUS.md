@@ -1,115 +1,116 @@
 # Estado do projeto
 
-Última atualização: 27/11/2026 · versão 0.3.0
+Última atualização: 28/11/2026 · versão **0.4.3** (publicada no GitHub, com Release e EXEs)
 
-Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia do Exilado
-(Angular + Electron), o que falta e as limitações conhecidas. Atualize-o a cada entrega.
+Este arquivo é o ponto de partida para retomar o trabalho (inclusive num chat novo). Atualize-o a cada entrega.
+Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQUITETURA.md) (como o código é organizado) ·
+[REGRAS](REGRAS.md) (privacidade, git, anti-cheat, como trabalhar) · [SEGURANCA](SEGURANCA.md) · [PRIVACIDADE](PRIVACIDADE.md) ·
+[TWITCH_STATUS](TWITCH_STATUS.md) · `docs/releases/` (notas de cada versão).
+
+## Para retomar rápido
+
+1. **A 0.4.3 está publicada** (inclui tudo de 0.3.9 a 0.4.3). Notas em [releases/v0.4.3.md](releases/v0.4.3.md). Qualquer
+   trabalho novo começa de uma working tree limpa; use a próxima versão (0.4.4 ou 0.5.0) ao gerar EXEs de teste.
+2. **Subir só quando o autor mandar.** Fluxo: varredura de privacidade → commit (identidade `zahduk`, termina com a linha
+   `Co-Authored-By` pedida pelo ambiente) → `git push origin main` → `scripts/publish-release.ps1 -Tag vX.Y.Z -NotesFile docs/releases/vX.Y.Z.md`
+   (envia o portátil e o instalador; o script envia uma cópia, então funciona mesmo com o EXE aberto). Detalhes em [REGRAS](REGRAS.md).
+3. **EXE de teste**: `npm run dist` gera em `release/`. Se o EXE portátil da versão atual estiver aberto (o autor testa com ele),
+   o build falha ou trava: suba o número da versão em `package.json` antes (foi assim de 0.3.9 a 0.4.3).
+4. **Testar sem tocar na config real**: `GDE_USER_DATA=<pasta> GDE_SNAPSHOT_DIR=<pasta> GDE_SNAPSHOT_ROUTES=campanha,regex npx electron .`
+   captura as janelas em PNG (ver [ARQUITETURA](ARQUITETURA.md)). Há também uma simulação do `GuideEngine` (serviços falsos) usada
+   para validar respawn, troca de personagem e sincronização; os cenários estão descritos em "Guia" abaixo.
+5. **Nada foi testado dentro do jogo** desde a 0.3.8. Lista do que o autor precisa conferir logo abaixo (e que pode revelar bugs na 0.4.3).
+
+## Falta o autor testar no jogo
+
+- Engasgo do HUD ao passar o mouse/arrastar (a causa provável, o `forward` do mouse, foi trocada por teste de posição).
+- "Respawn at checkpoint" não avançar a missão; trocar de personagem (inclusive logo depois de morrer) atualizar o passo.
+- Opcional com área própria (Mud Burrow, Venom Crypts, Azak Bog, Molten Vault) virando o objetivo do HUD e voltando ao sair.
+- Menu rápido de regex (F6) perto do vendedor: lista compacta, submenu de buscas com mais de uma variação, Ctrl+F e Ctrl+V no campo de busca.
+- Menu de macros (F3) no novo visual; hideout rápido (F5).
+- Popup do waystone com caveiras e estrelas; busca de waystones no stash.
+- Link do OBS (espelho das janelas do Guia) — o autor já testou a versão 0.3.5 e funcionou; falta conferir lag com o HUD novo.
+- Campanha nova (progressão, recompensas, desempenho) com um personagem de verdade; recompensas marcadas pelo progresso.
 
 ## Migração dos módulos do Exile-UI (só PoE2)
 
-| Módulo do Exile-UI | Arquivo de referência | Situação | Onde está aqui |
-| --- | --- | --- | --- |
-| Act-Tracker (guia, areaIDs, condições) | `leveling tracker.ahk` | ✅ Migrado (guia próprio) | `GuideEngine`, `public/data/guide.json` |
-| Leitura do Client.txt | `client log.ahk` | ✅ Migrado | `electron/log-watcher.cjs`, `LogWatcherService` |
-| Timer da campanha + CSV | `leveling tracker.ahk` (Timer) | ✅ Migrado e ampliado (pausa no hideout funciona) | `TimerService` |
-| Indicador de nível da área | `leveling tracker.ahk` (Experience) | ✅ Migrado (fórmula do PoE2) | `LevelService` |
-| Search-strings | `search-strings.ahk` | ✅ Reescrito sem leitura de tela | Página **Regex**: vendedor (bases e mods, como o poe2.re) + strings salvas |
-| Item info (item-checker) | `item-checker.ahk` | 🟡 Parcial: tiers, faixas, rolagem, prefixos/sufixos, links | `item-parser.ts`, janela `#/item` |
-| Omnikey | `omni-key.ahk` | 🟡 Parcial: só item info | `electron/main.cjs` (omnikey) |
-| Map-info | `map-info.ahk`, `map-info 2.txt` | ✅ Migrado: waystones, notas 0–4 por modificador, resumo do mapa | `map-parser.ts`, `map-info.service.ts`, página **Mapas** |
-| Chat macros | `macros.ahk` | ✅ Migrado: tecla do hideout + menu de até 9 comandos (mouse ou 1–9) | `electron/main.cjs` (chat macros), página **Macros** |
-| Minor QoL tools | `qol tools.ahk` | ⏳ Próximo | — |
-| Act-decoder (layouts de zona) | `act-decoder.ahk` | ⬜ Não iniciado | — |
-| Cheat sheets | `cheat sheets.ahk` | ⬜ Não iniciado (usa leitura de tela no original) | — |
-| Map tracker | `map tracker.ahk` | ⬜ Não iniciado | — |
-| Stash-ninja / rune-ninja | `stash-ninja.ahk`, `rune-ninja.ahk` | ⬜ Não iniciado | — |
-| Anoints, sanctum, exchange, lootfilter, statlas, seed-explorer, TLDR tooltips | vários | ⬜ Não iniciado | — |
-| Geartracker, PoB import, árvore de passivas | `leveling tracker.ahk` | ⬜ Fora do escopo atual | — |
+| Módulo do Exile-UI | Situação | Onde está aqui |
+| --- | --- | --- |
+| Act-Tracker (guia, areaIDs, condições) | ✅ Migrado (guia próprio) | `GuideEngine`, `public/data/guide.json` |
+| Leitura do Client.txt | ✅ Migrado | `electron/log-watcher.cjs`, `LogWatcherService` |
+| Timer da campanha + CSV | ✅ Migrado e ampliado | `TimerService` |
+| Indicador de nível da área | ✅ Migrado (fórmula do PoE2) | `LevelService` |
+| Search-strings | ✅ Reescrito sem leitura de tela | Aba **Regex** |
+| Item info (item-checker) | 🟡 Parcial: tiers, faixas, rolagem, prefixos/sufixos, links | `item-parser.ts`, `#/item` |
+| Omnikey | 🟡 Parcial: só item info | `electron/main.cjs` |
+| Map-info | ✅ Migrado e redesenhado (caveiras/estrelas) | aba **Mapas**, `map-info.service.ts` |
+| Chat macros | ✅ Migrado e redesenhado | aba **Macros**, `#/macros` |
+| Minor QoL tools | ⏳ Próximo | — |
+| Act-decoder, cheat sheets, map tracker, stash/rune-ninja, anoints, sanctum, exchange, lootfilter, statlas, seed-explorer, TLDR | ⬜ Não iniciado | — |
+| Geartracker, PoB import, árvore de passivas | ⬜ Fora do escopo atual | — |
 
-## O que existe hoje
+## O que existe hoje (visão por aba)
 
-- **Janela principal**: Campanha (abas de ato, cartão da etapa, linha do tempo, cronômetro), Regex, Configurações.
-- **HUD** (overlay):
-  - Compacto e legível, com arraste pela alça ⋮⋮.
-  - Só aparece com o PoE2 em foco e em área de campanha; some no login, no atlas e no hideout.
-- **Guia**:
-  - Avança ao entrar na área de destino.
-  - Sincroniza pelo ato ao abrir o app ou trocar de personagem.
-  - Opcionais aparecem embaixo do passo principal (na Campanha e no HUD), sem virar passo à parte; league start configurável.
-- **Item info**:
-  - Ctrl+Alt+C ou omnikey (CapsLock) mostra o painel ao lado do cursor.
-  - Links para poe2wiki, poe2db e Craft of Exile.
-- **Map-info**:
-  - Ao copiar um waystone, o painel mostra o resumo (revives, pack size, raridade, waystones) e os modificadores por grupo, coloridos pela nota.
-  - Clicar num modificador muda a nota; a página **Mapas** ajusta todas.
-- **Chat macros**: tecla do hideout (`/hideout`) e menu ao lado do cursor com até 9 comandos editáveis na página **Macros**; teclas sem padrão, definidas pelo jogador.
-- **Atalhos**: omnikey, etapa anterior/próxima, pausar cronômetro, mostrar/ocultar HUD (só ativos com o jogo em foco).
-- **Atualizador**: confere a última Release do GitHub ao abrir e a cada 6 h; a versão instalada se atualiza e reabre, a portátil baixa o novo EXE na mesma pasta e o abre. Confere tamanho e SHA-256.
-- **Idioma**: app em português ou inglês; nomes do jogo (áreas, classes, bases, únicos) em inglês, português ou os dois, com tradução do poe2db.
-- **Guia com recompensas**: cada passo mostra a recompensa oficial da missão (poe2db), com ícone e nome EN/PT; opcionais mostram a recompensa em ícones no HUD. Ícones próprios (gemas, ouro, livro, patuá, runa, anel, waypoint, portal, checkpoint...).
-- **Idioma dos nomes**: inglês (como no cliente) ou português; no modo português o texto do guia também troca áreas, chefes e itens pelos nomes oficiais em pt-BR.
-- **Janela por cima do jogo**: segurar ESC com o PoE2 em foco abre o Guia por cima do jogo; ao clicar no jogo ele volta para a barra de tarefas. Começa minimizado.
-- **Morte não avança o guia**: o renascimento depois de "has been slain" é ignorado.
-- **Diagnóstico**: `%APPDATA%\guia-do-exilado\debug.log`.
+- **Campanha** (uma aba, quatro visões): *Progressão* (rota do ato + objetivo atual com a paisagem ao fundo, faixa de
+  progresso por ato e cronômetro), *Recompensas* (32 bônus permanentes: 24 pontos passivos, 100 Spirit, resistências, vida/mana,
+  escolhas e utilidades; dados em `public/data/campaign-bonuses.json`), *Desempenho* (cronômetro, tempos por ato, comparação com o
+  melhor registro, CSV) e *Ajustes* (guia, cronômetro, HUD e atalhos de navegação).
+- **Regex**: *Criar* (tudo visível em três painéis com ícones + resumo fixo à direita, "Marcar todas/Limpar" por grupo, classes de
+  item incluindo espadas, machados e armadilhas), *Biblioteca* (linhas compactas), *Meus RegEx* (Acesso rápido na ordem do F6 e
+  demais buscas), *Ajustes* (tecla F6, só favoritas, fechar depois de escolher, lembrar a última, colar no campo de busca).
+- **Mapas**: *Classificação* (3 caveiras de perigo, 3 estrelas de interesse, mínimos), *Busca de waystones*, *Perfis e overlay*
+  (perfis de build e de farm, opções do overlay e **Item info/omnikey**).
+- **Macros**: atalhos F3/F5, lista com ícone/descrição/comando e edição por linha, prévia do menu do jogo.
+- **Configurações** (só o geral): idioma, tamanho do texto do app (padrão 110%), log do jogo, janela (ESC, iniciar escondido), selo do
+  canal, link do OBS, atualizações, segurança e sobre.
+- **Overlays**: HUD (com dica do vendedor, opcional por área, recompensas de chefes), popup de item/waystone, menu de macros e menu
+  rápido de regex (mesmo visual, sempre junto ao mouse), espelho do OBS.
+- **Janela por cima do jogo**: segurar ESC abre o Guia sem pausar; app na bandeja; atualizador pelo GitHub; selo da live (Twitch/YouTube).
+
+## Guia (regras do `GuideEngine`)
+
+- Avança só ao entrar na área de destino do passo. Entrar de novo na **mesma área** (respawn, recarga) nunca avança.
+- Depois da morte, a primeira área é o renascimento e não conta; a seleção de personagem (login) zera isso e libera voltar de ato.
+- Outro personagem: pula para o ato/passo dele depois de um login ou ao abrir o app. Sincroniza poucas etapas à frente, ignorando
+  cidades e a área do próprio passo.
+- Dados: Atos 1–4 e Interlúdios 1–3 sem selo de rascunho (rota conferida com o poe2db, sem teste em jogo). Os Interlúdios ganharam
+  os chefes de cada área; o poe2db não lista as missões deles. O "Act 5" (Oriath) do poe2db não tem lista de áreas/IDs e fica de fora.
 
 ## Limitações conhecidas
 
-- Guia: o selo "rascunho" saiu do Ato 4 e dos Interlúdios (rota conferida com o poe2db, sem teste em jogo). Interlúdios (= "Act 6" do poe2db: Refuge, Khari Bazaar, Glade) ganharam os chefes de cada área (poe2db), mas o poe2db não lista as missões deles. O "Act 5" (Oriath) do poe2db não tem lista de áreas/IDs: fica de fora até o jogo trazer os dados.
-- Atalhos globais não aceitam botões do mouse (limitação do Electron/RegisterHotKey).
+- Atalhos globais não aceitam botões do mouse (limitação do Electron).
 - Item info ainda não mostra nível de item necessário por tier nem preço.
-- Map-info: notas padrão são um ponto de partida; modificadores novos do jogo aparecem como "não reconhecidos" até o `map-mods.json` ser atualizado.
+- Map-info: modificadores novos do jogo aparecem como "não reconhecidos" até o `map-mods.json` ser atualizado.
 - O texto do item é lido no formato em inglês (cliente do jogo em inglês).
-- Tradução PT dos **textos dos modificadores** ainda não existe: o poe2db carrega esses textos por JavaScript; precisa de outra fonte de dados. Nomes de áreas, classes, bases e únicos já são bilíngues.
-- O guia da campanha só existe em português; no modo English a interface muda, os passos não.
-- O EXE não é assinado (aviso do SmartScreen na primeira execução); o autor envia cada versão à Microsoft.
+- Tradução PT dos textos dos modificadores não existe (o poe2db os carrega por JavaScript).
+- O guia da campanha e as recompensas permanentes só existem em português.
+- Os nomes das classes de item da Regex vêm da lista que o Exile-UI usa para o texto copiado do jogo; se algum padrão não casar no
+  vendedor, ajustar em `src/app/core/vendor-regex.ts`.
+- O EXE não é assinado (aviso do SmartScreen); o autor envia cada versão à Microsoft.
+- `poe.ninja` aparece nos créditos como fonte do futuro Profit Calculator; ainda não é usado.
 
-## Próximos passos (ordem combinada)
+## Próximos passos (ordem sugerida)
 
-0. **Atualizar a campanha para a versão atual do jogo**: o poe2db já lista Ato 5 (Oriath) e Ato 6; o guia ainda usa os Interlúdios antigos.
-
-1. **Minor QoL tools**: avaliar item por item do `qol tools.ahk` (alarme/timer, notas, etc.).
+1. Corrigir o que aparecer nos testes da 0.4.3 no jogo.
+2. **Coleções de regex por build**: trocar a coleção muda as favoritas do F6 e da Campanha (ideia do wireframe; fora das versões atuais).
+3. **Profit Calculator** e **Craft**: hoje só abas "em breve" (o autor ainda não definiu o que cada uma faz).
+4. **Atos 5 e 6** do poe2db, quando o jogo trouxer áreas e IDs.
+5. **Minor QoL tools** do `qol tools.ahk` (alarme/timer, notas...).
+6. Aplicar o visual novo (linhas compactas, ícones) a outras páginas, se o autor aprovar.
 
 ## Histórico de entregas
 
-- **Próxima (local, 0.3.6 a 0.3.8)**: aba Regex minimalista (grupos expansíveis, busca de modificadores, sugestões por equipamento, resumo fixo à direita com a regex escondida; biblioteca em linhas compactas; Minhas Regex com Acesso rápido na ordem do F6 e demais buscas); tamanho do texto do app em Configurações (padrão 110%). Map-info refeito: 3 caveiras (perigo) e 3 estrelas (interesse), em 3 abas (Classificação, Busca de waystones, Perfis e overlay); config v7 migra as estrelas antigas (2 → 3 estrelas). HUD: sem encaminhamento de mouse na janela transparente (acerto por posição) e arrasto mais leve, para tirar o engasgo ao passar o mouse. respawn/recarga da mesma área não avança o guia; troca de personagem (também logo após morrer) atualiza o passo; opcional com área própria vira o objetivo do HUD; dica do vendedor no HUD; recompensas de chefes; menu rápido de regex (F6, lista/compacto/radial, submenu, ordem por arrastar, Ctrl+F+Ctrl+V); espelho do OBS mais leve. Verificado com o motor do guia simulado e snapshots no Electron; falta testar no jogo.
-- **Antes (local)**: link para o OBS (Fonte de Navegador) que espelha as janelas do Guia (HUD, popups de item/waystone, macros e o app aberto com ESC), cada uma na posição certa e só enquanto visível; servidor local em 127.0.0.1 com chave. Testado no Electron (HUD espelhado com transparência); falta testar no OBS de verdade e com item/macros/app.
-
-- **0.3.3**:
-  - Abas "Profit Calculator" e "Craft" reservadas ("em breve").
-  - Rodapé: o "por Zahduk" saiu e entrou o selo do canal (ao vivo na Twitch ↔ YouTube). Robô `.github/workflows/twitch-status.yml` grava o status na branch `status` (segredos da Twitch já cadastrados; ver docs/TWITCH_STATUS.md).
-  - Popups de item/waystone 30% menores; propriedades do waystone com estrela e mínimo.
-  - Sem SignPath: o autor envia os EXEs à Microsoft; `release.yml` virou build manual de conferência.
-
-- **0.3.2**:
-  - Layout novo: navegação no topo, aba Campanha no estilo do mockup (quests à esquerda, área em destaque, barra de progresso do ato) e página **Atos** com o cronômetro.
-  - Overlays escalam com a resolução (base 1080p) + ajuste de tamanho do HUD nas Configurações.
-  - HUD começa encostado embaixo, no centro (como o Exile-UI).
-  - Segurar ESC abre o Guia sem pausar o jogo; toque curto continua sendo ESC normal.
-  - Nomes do jogo só em inglês ou só em português; ícones do Exile-UI; só recompensas importantes.
-  - HUD mais estreito com texto bem maior; item info com texto maior.
-  - Atalhos padrão: F5 = hideout, F3 = menu de macros.
-  - Links do item info: wiki pela busca, poe2db da base e página de modificadores certa (ex.: Body_Armours_dex).
-  - App roda escondido com ícone na bandeja; segurar ESC (250 ms, como o Exile-UI) abre o Guia sobre o jogo; o X só esconde.
-  - Overlays em outra origem (gde://overlay): o zoom deles não mexe mais na janela principal (era por isso que o HUD ficava pequeno no jogo).
-  - Map-info novo: resumo do perigo no overlay (resto em "Ver outros"), página com contadores, abas, perfis por build, exportar/importar e regex de waystones.
-  - Frascos fora das recompensas importantes; página Atos ocupa a tela toda.
-  - HUD: "(opcional)" antes das missões opcionais. Página Mapas dividida ~70/30, cada coluna com rolagem própria.
-  - Regex: abas Criar / Biblioteca (buscas prontas por classe) / Minhas Regex (favoritos, coleções); "O que esta busca encontra?"; favoritas sugeridas na Campanha ao chegar na cidade.
-  - Map-info com interesse de farm (estrelas: desejável/prioritário), perfis de farm separados dos de build (modelos Currency, Gold, Experience, Essence, Strongbox), valores mínimos (raridade, quantidade, pack size, monstros raros, waystones) e busca em 3 modos: evitar, encontrar e combinar. Tokens evitam as linhas extras dos mods atuais ("more Waystones found", "more Pack size"...), conferidas no poe2db.
-
-- **0.3.0**:
-  - Regex de vendedor (bases, defesa, raridade e modificadores) no lugar das gemas.
-  - Recompensas oficiais das missões (poe2db) e ícones próprios no guia e no HUD.
-  - Morte não avança mais o guia.
-- **0.2.0**:
-  - Atualizador automático (quem está na 0.1.0 precisa baixar a 0.2.0 manualmente uma vez).
-  - Chat macros.
-  - Opcionais do guia embaixo do passo principal, em vez de passos extras.
-  - Item info compacto no visual do app; mods craftados, profanados e fraturados reconhecidos.
-  - Idioma do app (pt-BR/English) e nomes do jogo em inglês + português (poe2db).
-- **0.1.0**:
-  - Act Tracker, HUD, cronômetro e CSV.
-  - Regex (gemas + strings salvas).
-  - Item info com omnikey e links.
-  - Map-info (waystones) com notas por modificador.
-  - Instalador e versão portátil.
+- **0.4.3** (publicada; inclui 0.3.9 a 0.4.3)
+  - Campanha e Atos unificadas; Progressão em duas colunas com a paisagem do ato e faixa de progresso; Recompensas com os 32 bônus; Desempenho com fontes maiores.
+  - Títulos repetidos removidos das páginas.
+  - Regex "Criar" refeita (tudo visível, ícones, espadas/machados/armadilhas, "Marcar todas"); "Meus RegEx".
+  - Menu rápido de regex só no estilo compacto, maior e sempre no mouse; menu de macros no mesmo padrão; aba Macros refeita.
+  - Ajustes de cada função nas próprias abas; Configurações só com o geral; Segurança e Sobre reescritos.
+- **0.3.8** (publicada): Map-info com caveiras/estrelas e abas; Regex minimalista; menu rápido F6; respawn e troca de personagem; opcional por área; dica do vendedor e recompensas de chefes no HUD; HUD sem `forward`; tamanho do texto do app; `publish-release.ps1` envia cópia do EXE.
+- **0.3.5**: link do OBS que espelha as janelas do Guia (servidor local em 127.0.0.1 com chave).
+- **0.3.4**: guia sem rascunho (Ato 4 e Interlúdios com chefes).
+- **0.3.3**: abas Profit Calculator e Craft ("em breve"); selo Twitch/YouTube no rodapé; sem SignPath (o autor envia os EXEs à Microsoft); `release.yml` é só build manual de conferência.
+- **0.3.2**: layout com navegação no topo; HUD e popups escalam com a resolução; segurar ESC abre o Guia; ícone na bandeja; atalhos padrão F5/F3.
+- **0.3.0**: regex de vendedor; recompensas oficiais das missões (poe2db); morte não avança o guia.
+- **0.2.0**: atualizador automático; chat macros; idioma do app e nomes do jogo (EN/PT).
+- **0.1.0**: Act Tracker, HUD, cronômetro e CSV; Regex; Item info com omnikey; Map-info.

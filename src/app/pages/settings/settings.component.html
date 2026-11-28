@@ -1,6 +1,4 @@
 <div class="page">
-  <h2>{{ 'settings.title' | t }}</h2>
-
   <div class="grid">
     <!-- Idioma -->
     <section class="card sec">
@@ -69,76 +67,6 @@
       </div>
     </section>
 
-    <!-- Guia -->
-    <section class="card sec">
-      <h3>{{ 'settings.guide' | t }}</h3>
-      <label class="switch"><input type="checkbox" [checked]="c().guide.leagueStart" (change)="bool('guide', 'leagueStart', $event)" /> {{ 'settings.leagueStart' | t }}</label>
-      <label class="switch"><input type="checkbox" [checked]="c().guide.showOptionals" (change)="bool('guide', 'showOptionals', $event)" /> {{ 'settings.showOptionals' | t }}</label>
-      <label class="switch"><input type="checkbox" [checked]="c().guide.autoAdvance" (change)="bool('guide', 'autoAdvance', $event)" /> {{ 'settings.autoAdvance' | t }}</label>
-
-      <h3 class="mt">{{ 'settings.timer' | t }}</h3>
-      <label class="switch"><input type="checkbox" [checked]="c().timer.enabled" (change)="bool('timer', 'enabled', $event)" /> {{ 'settings.timerEnabled' | t }}</label>
-      <label class="switch"><input type="checkbox" [checked]="c().timer.autoStart" (change)="bool('timer', 'autoStart', $event)" /> {{ 'settings.autoStart' | t }}</label>
-      <label class="switch"><input type="checkbox" [checked]="c().timer.pauseOnFocusLoss" (change)="bool('timer', 'pauseOnFocusLoss', $event)" /> {{ 'settings.pauseFocus' | t }}</label>
-      @if (isElectron && !log.env().focusDetection) {
-        <p class="hint warn">{{ 'settings.focusUnavailable' | t }}</p>
-      }
-      <label class="switch"><input type="checkbox" [checked]="c().timer.pauseAfk" (change)="bool('timer', 'pauseAfk', $event)" /> {{ 'settings.pauseAfk' | t }}</label>
-      <div class="inline">
-        <span>{{ 'settings.afkSeconds' | t }}</span>
-        <input type="number" min="5" max="600" class="num" [ngModel]="c().timer.afkSeconds" (change)="setAfk($any($event.target).value)" />
-      </div>
-      <label class="switch"><input type="checkbox" [checked]="c().timer.pauseInHideout" (change)="bool('timer', 'pauseInHideout', $event)" /> {{ 'settings.pauseHideout' | t }}</label>
-    </section>
-
-    <!-- HUD -->
-    <section class="card sec">
-      <h3>{{ 'settings.hud' | t }}</h3>
-      <label class="switch"><input type="checkbox" [checked]="c().hud.enabled" (change)="bool('hud', 'enabled', $event)" /> {{ 'settings.hudEnabled' | t }}</label>
-      <p class="hint">{{ 'settings.hudHint' | t }}</p>
-      <label class="switch"><input type="checkbox" [checked]="c().hud.onlyWithGame" (change)="bool('hud', 'onlyWithGame', $event)" /> {{ 'settings.hudOnlyGame' | t }}</label>
-      <label class="switch"><input type="checkbox" [checked]="c().hud.hideOutsideCampaign" (change)="bool('hud', 'hideOutsideCampaign', $event)" /> {{ 'settings.hudCampaignOnly' | t }}</label>
-      <label class="switch"><input type="checkbox" [checked]="c().hud.showTimers" (change)="bool('hud', 'showTimers', $event)" /> {{ 'settings.hudTimers' | t }}</label>
-      <div class="inline">
-        <span>{{ 'settings.hudOpacity' | t }}</span>
-        <input type="range" min="0.4" max="1" step="0.02" [value]="c().hud.opacity" (input)="setOpacity($any($event.target).value)" />
-        <span class="muted">{{ (c().hud.opacity * 100).toFixed(0) }}%</span>
-      </div>
-      <div class="inline">
-        <span>{{ 'settings.hudScale' | t }}</span>
-        <input type="range" min="0.6" max="1.6" step="0.05" [value]="c().hud.scale" (change)="setScale($any($event.target).value)" />
-        <span class="muted">{{ (c().hud.scale * 100).toFixed(0) }}%</span>
-      </div>
-      <p class="hint">{{ 'settings.hudScaleHint' | t }}</p>
-      <button class="btn small" (click)="resetHud()">{{ 'settings.hudReset' | t }}</button>
-    </section>
-
-    <!-- Seleção rápida de regex -->
-    <section class="card sec">
-      <h3>{{ 'settings.quick' | t }}</h3>
-      <p class="hint">{{ 'settings.quickHint' | t }}</p>
-      <div class="inline">
-        <span>{{ 'settings.quickStyle' | t }}</span>
-        <select [value]="quick().style" (change)="setQuick({ style: $any($event.target).value })">
-          <option value="list">{{ 'settings.quickStyle.list' | t }}</option>
-          <option value="compact">{{ 'settings.quickStyle.compact' | t }}</option>
-          <option value="radial">{{ 'settings.quickStyle.radial' | t }}</option>
-        </select>
-      </div>
-      <div class="inline">
-        <span>{{ 'settings.quickPos' | t }}</span>
-        <select [value]="quick().position" (change)="setQuick({ position: $any($event.target).value })">
-          <option value="cursor">{{ 'settings.quickPos.cursor' | t }}</option>
-          <option value="center">{{ 'settings.quickPos.center' | t }}</option>
-        </select>
-      </div>
-      <label class="switch"><input type="checkbox" [checked]="quick().onlyFavorites" (change)="quickBool('onlyFavorites', $event)" /> {{ 'settings.quickFavs' | t }}</label>
-      <label class="switch"><input type="checkbox" [checked]="quick().closeAfter" (change)="quickBool('closeAfter', $event)" /> {{ 'settings.quickClose' | t }}</label>
-      <label class="switch"><input type="checkbox" [checked]="quick().remember" (change)="quickBool('remember', $event)" /> {{ 'settings.quickRemember' | t }}</label>
-      <label class="switch"><input type="checkbox" [checked]="quick().autoPaste" (change)="quickBool('autoPaste', $event)" /> {{ 'settings.quickPaste' | t }}</label>
-      <p class="hint">{{ 'settings.quickPasteHint' | t }}</p>
-    </section>
-
     <!-- Transmissão (OBS) -->
     <section class="card sec">
       <h3>{{ 'settings.obs' | t }}</h3>
@@ -160,29 +88,14 @@
       }
     </section>
 
-    <!-- Atalhos e Item info -->
+    <!-- Janela e canal -->
     <section class="card sec">
-      <h3>{{ 'settings.hotkeys' | t }}</h3>
-      <p class="hint">{{ 'settings.hotkeysHint' | t }}</p>
-      @for (h of hotkeyNames; track h) {
-        <div class="inline hk" [class.disabled]="h === 'omnikey' && !c().itemInfo.omnikey">
-          <span>{{ 'settings.hk.' + h | t }}</span>
-          <input class="hk-input" readonly [value]="c().hotkeys[h] || ('settings.hk.none' | t)" (keydown)="captureHotkey(h, $event)" />
-        </div>
-      }
-
-      <h3 class="mt">{{ 'settings.window' | t }}</h3>
+      <h3>{{ 'settings.window' | t }}</h3>
       <label class="switch"><input type="checkbox" [checked]="c().window.escMenu" (change)="bool('window', 'escMenu', $event)" /> {{ 'settings.escMenu' | t }}</label>
       <label class="switch"><input type="checkbox" [checked]="c().window.startMinimized" (change)="bool('window', 'startMinimized', $event)" /> {{ 'settings.startMinimized' | t }}</label>
 
       <label class="switch"><input type="checkbox" [checked]="c().ui.channelLink !== false" (change)="channelLink($event)" /> {{ 'settings.channelLink' | t }}</label>
       <p class="hint">{{ 'settings.channelLinkHint' | t }}</p>
-
-      <h3 class="mt">{{ 'settings.itemInfo' | t }}</h3>
-      <label class="switch"><input type="checkbox" [checked]="c().itemInfo.enabled" (change)="bool('itemInfo', 'enabled', $event)" /> {{ 'settings.itemInfoEnabled' | t }}</label>
-      <p class="hint">{{ 'settings.itemInfoHint' | t }}</p>
-      <label class="switch"><input type="checkbox" [checked]="c().itemInfo.omnikey" (change)="bool('itemInfo', 'omnikey', $event)" /> {{ 'settings.omnikeyEnabled' | t }}</label>
-      <p class="hint warn">{{ 'settings.omnikeyWarn' | t }}</p>
     </section>
 
     <!-- Atualizações -->
@@ -207,19 +120,37 @@
       <p class="hint">{{ 'update.hint' | t }}</p>
     </section>
 
-    <!-- Segurança e créditos -->
-    <section class="card sec">
-      <h3><app-icon name="shield" [size]="18" /> {{ 'settings.safety' | t }}</h3>
-      <p>{{ 'settings.safetyText' | t }}</p>
-      <h3 class="mt"><app-icon name="info" [size]="18" /> {{ 'settings.about' | t }}</h3>
-      <p>{{ 'settings.aboutText' | t }}</p>
-      <div class="links">
-        <a (click)="openUrl('https://github.com/Lailloken/Exile-UI')">Exile-UI</a>
-        <a (click)="openUrl('https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2')">Path of Building</a>
-        <a (click)="openUrl('https://poe2db.tw/')">poe2db</a>
-        <a (click)="openUrl('https://www.pathofexile.com/developer/docs')">GGG — Developer Docs</a>
+    <!-- Segurança e privacidade / Sobre -->
+    <section class="card sec about">
+      <h2 class="ab-h"><app-icon name="shield" [size]="26" [stroke]="1.7" /> {{ 'about.safetyTitle' | t }}</h2>
+      <p>{{ 'about.safety1' | t }}</p>
+      <p>{{ 'about.safety2' | t }}</p>
+
+      <hr />
+
+      <h2 class="ab-h"><app-icon name="info" [size]="26" [stroke]="1.7" /> {{ 'about.title' | t }}</h2>
+      <div class="ab-name">Guia do Exilado</div>
+      <div class="ab-by">{{ 'about.by' | t }} ZAHDUK</div>
+      <div class="ab-badges">
+        <a class="badge" (click)="openUrl('https://github.com/zahduk/guia-do-exilado')"><app-icon name="branch" [size]="18" /> Open Source · MIT</a>
+        <span class="badge free"><app-icon name="heart" [size]="18" /> {{ 'about.free' | t }}</span>
       </div>
-      <p class="copyright">Exile-UI — Copyright (c) 2022 Lailloken — MIT License.</p>
+      <p>{{ 'about.inspired' | t }}</p>
+
+      <hr />
+
+      <div class="ab-src">{{ 'about.sources' | t }}</div>
+      @for (s of sources; track s.name) {
+        <a class="src" (click)="openUrl(s.url)">
+          <app-icon name="book" [size]="18" [stroke]="1.6" />
+          <span class="n">{{ s.name }}</span>
+          <span class="d">{{ 'about.src.' + s.id | t }}</span>
+        </a>
+      }
+
+      <hr />
+      <p class="ab-foot">{{ 'about.ggg' | t }}</p>
+      <p class="ab-foot copyright">Exile-UI — Copyright (c) 2022 Lailloken — MIT License.</p>
     </section>
   </div>
 </div>

@@ -1,18 +1,22 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ConfigService } from '../../core/config.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
+import { MACRO_ICONS, macroIcon } from '../../core/macro-icons';
 import type { ChatMacro } from '../../core/models';
+import { HotkeyFieldComponent } from '../../shared/hotkey-field.component';
 import { IconComponent } from '../../shared/icon.component';
 
 const MAX = 9;
 
-/** Página Macros: edita a lista de comandos do menu de chat macros. */
+/** Aba Macros: lista organizada de comandos de chat, atalhos e prévia do menu do jogo. */
 @Component({
   selector: 'app-macros',
-  imports: [TPipe, IconComponent],
+  imports: [TPipe, IconComponent, FormsModule, HotkeyFieldComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './macros.component.html',
-  styleUrl: './macros.component.scss',
+  styleUrls: ['./macros.component.scss', '../../shared/overlay-menu.scss'],
 })
 export class MacrosComponent {
   protected cfg = inject(ConfigService);
@@ -20,28 +24,56 @@ export class MacrosComponent {
 
   protected readonly items = computed(() => this.cfg.config().macros.items);
   protected readonly max = MAX;
-  protected readonly keys = computed(() => {
-    const hk = this.cfg.config().hotkeys;
-    const none = this.i18n.t('settings.hk.none');
-    return { h: hk.hideout || none, m: hk.macroMenu || none, any: !!(hk.hideout || hk.macroMenu) };
-  });
+  protected readonly icons = MACRO_ICONS;
+  protected readonly key = computed(() => this.cfg.config().hotkeys.macroMenu || '');
+
+  /** Macro em edição: id existente ou 'new' para uma nova. */
+  protected readonly editing = signal<string | null>(null);
+  protected readonly draft = signal<ChatMacro>({ id: '', label: '', command: '/', desc: '' });
+
+  protected icon(m: Pick<ChatMacro, 'command' | 'icon'>): string {
+    return macroIcon(m);
+  }
+
+  /** Descrição: a escrita pelo jogador ou uma padrão para os comandos conhecidos. */
+  protected desc(m: ChatMacro): string {
+    if (m.desc) return m.desc;
+    const key = 'macros.d.' + m.command.trim().toLowerCase();
+    const t = this.i18n.t(key);
+    return t === key ? '' : t;
+  }
 
   private save(items: ChatMacro[]): void {
     this.cfg.update((c) => ({ ...c, macros: { ...c.macros, items } }));
   }
 
-  protected edit(i: number, field: 'label' | 'command', value: string): void {
-    const items = this.items().map((m, k) => (k === i ? { ...m, [field]: value.slice(0, 256) } : m));
-    this.save(items);
-  }
-
-  protected add(): void {
+  protected startNew(): void {
     if (this.items().length >= MAX) return;
-    this.save([...this.items(), { id: crypto.randomUUID(), label: '', command: '/' }]);
+    this.draft.set({ id: crypto.randomUUID(), label: '', command: '/', desc: '' });
+    this.editing.set('new');
   }
 
-  protected remove(i: number): void {
-    this.save(this.items().filter((_, k) => k !== i));
+  protected startEdit(m: ChatMacro): void {
+    this.draft.set({ ...m, desc: m.desc ?? this.desc(m) });
+    this.editing.set(m.id);
+  }
+
+  protected patch(field: 'label' | 'command' | 'desc' | 'icon', value: string): void {
+    this.draft.update((d) => ({ ...d, [field]: value.slice(0, 256) }));
+  }
+
+  protected commit(): void {
+    const d = this.draft();
+    if (!d.command.trim().startsWith('/') || !d.label.trim()) return;
+    const clean: ChatMacro = { ...d, label: d.label.trim(), command: d.command.trim(), desc: d.desc?.trim() || undefined };
+    const list = this.items();
+    this.save(this.editing() === 'new' ? [...list, clean] : list.map((m) => (m.id === clean.id ? clean : m)));
+    this.editing.set(null);
+  }
+
+  protected remove(id: string): void {
+    this.save(this.items().filter((m) => m.id !== id));
+    this.editing.set(null);
   }
 
   protected move(i: number, dir: -1 | 1): void {

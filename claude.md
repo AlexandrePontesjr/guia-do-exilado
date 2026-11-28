@@ -39,3 +39,6 @@ Decisões já tomadas:
 
 Estado atual e próximos passos: docs/STATUS.md (atualizar a cada entrega).
 Regras detalhadas: docs/REGRAS.md. Segurança/anti-cheat: docs/SEGURANCA.md.
+
+Retomando o trabalho (novo chat): ler primeiro docs/STATUS.md ("Para retomar rápido" e "Falta o autor testar no jogo"),
+depois docs/REGRAS.md (seção 8, como trabalhar) e docs/ARQUITETURA.md. Última versão publicada: 0.4.3.

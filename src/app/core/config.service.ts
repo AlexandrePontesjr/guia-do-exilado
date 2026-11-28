@@ -35,7 +35,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   window: { escMenu: true, startMinimized: true },
   obs: { enabled: false, port: 47631, key: '' },
   mapInfo: { enabled: true, ranks: {}, hidden: {}, compact: true, hideNeutral: false, profile: 'Padrão', profiles: {}, interest: {}, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
-  regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false, quick: { style: 'list', position: 'cursor', onlyFavorites: true, closeAfter: true, remember: true, autoPaste: true } },
+  regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false, quick: { onlyFavorites: true, closeAfter: true, remember: true, autoPaste: true } },
 };
 
 function merge<T>(base: T, over: unknown): T {

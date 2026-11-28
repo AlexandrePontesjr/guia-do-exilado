@@ -4,12 +4,28 @@ import { ConfigService } from './config.service';
 import type { AreaInfo, FlatStep, GemInfo, GuideFile } from './models';
 import type { MapModDef } from './map-parser';
 
+export interface CampaignBonus {
+  act: number;
+  cat: 'resist' | 'spirit' | 'passive' | 'vitals' | 'choice' | 'other';
+  title: string;
+  where: string;
+  area: string | null;
+  how: string;
+  value?: number;
+  options?: string[];
+  warn?: string;
+  /** Só depois de concluir tudo (último passo do ato). */
+  atEnd?: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DataService {
   readonly areas = signal<AreaInfo[]>([]);
   readonly gems = signal<GemInfo[]>([]);
   readonly guide = signal<GuideFile | null>(null);
   readonly mapMods = signal<MapModDef[]>([]);
+  /** Bônus permanentes da campanha (guia da comunidade conferido com o poe2db). */
+  readonly bonuses = signal<CampaignBonus[]>([]);
   /** Nomes em português (poe2db): classes, bases, únicos e áreas, indexados pelo nome em inglês. */
   readonly namesPt = signal<{ classes: Record<string, string>; bases: Record<string, string>; uniques: Record<string, string>; areas: Record<string, string>; items: Record<string, string>; monsters: Record<string, string> }>({ classes: {}, bases: {}, uniques: {}, areas: {}, items: {}, monsters: {} });
   private cfg = inject(ConfigService);
@@ -41,6 +57,12 @@ export class DataService {
       ...MAP_PROP_MODS.map((p) => ({ id: p.id, type: 'props' as const, patterns: [], prop: p.key })),
       ...(mapMods.mods as MapModDef[]).map((m) => ({ ...m, legacy: m.id !== '000' && !CURRENT_WAYSTONE_MODS.has(m.id) })),
     ]);
+    try {
+      const b = await fetch('data/campaign-bonuses.json').then((r) => r.json());
+      this.bonuses.set(b.bonuses ?? []);
+    } catch {
+      /* sem a lista: aba Recompensas fica vazia */
+    }
     this.areas.set(areas.areas);
     this.gems.set(gems.gems);
     this.guide.set(guide);

@@ -8,8 +8,9 @@ import { VENDOR_CLASSES, VENDOR_GROUPS, VendorGroup, buildVendorRegex } from '..
 import type { SavedString } from '../../core/models';
 import { REGEX_LIBRARY } from '../../core/regex-library';
 import { IconComponent } from '../../shared/icon.component';
+import { RegexSettingsComponent } from '../../shared/feature-settings.component';
 
-type Tab = 'vendor' | 'library' | 'saved';
+type Tab = 'vendor' | 'library' | 'saved' | 'settings';
 
 /**
  * Módulo Regex: gera buscas e só as copia para a área de transferência.
@@ -17,7 +18,7 @@ type Tab = 'vendor' | 'library' | 'saved';
  */
 @Component({
   selector: 'app-regex',
-  imports: [TPipe, IconComponent, FormsModule],
+  imports: [TPipe, IconComponent, FormsModule, RegexSettingsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './regex.component.html',
   styleUrl: './regex.component.scss',
@@ -28,7 +29,7 @@ export class RegexComponent {
 
   protected readonly limit = SEARCH_LIMIT;
   /** Aba inicial; aceita #/regex?tab=library|saved (links e testes). */
-  protected readonly tab = signal<Tab>((/[?&]tab=(library|saved)/.exec(location.hash)?.[1] as Tab) ?? 'vendor');
+  protected readonly tab = signal<Tab>((/[?&]tab=(library|saved|settings)/.exec(location.hash)?.[1] as Tab) ?? 'vendor');
   protected readonly toast = signal('');
 
   /* ---------- Vendedor ---------- */
@@ -54,41 +55,85 @@ export class RegexComponent {
     }),
   );
 
-  /* ---- Grupos expansíveis, busca de modificadores e contexto ---- */
-  protected readonly openGroups = signal<Set<string>>(new Set());
-  protected readonly modQuery = signal('');
-  protected readonly showRx = signal(false);
+  /* ---- Tudo visível: classes, propriedades e modificadores com ícones ---- */
+  protected readonly saving = signal(false);
 
-  protected toggleGroup(key: string): void {
-    this.openGroups.update((s) => {
-      const n = new Set(s);
-      n.has(key) ? n.delete(key) : n.add(key);
-      return n;
-    });
+  /** Ícones de traço fino (cobre) de cada grupo, como no wireframe. */
+  protected readonly groupIcon: Record<string, string> = {
+    armour: 'shirt',
+    offhand: 'shield',
+    weapon1h: 'sword',
+    weapon2h: 'swords',
+    jewellery: 'gem',
+    rarity: 'gem',
+    defence: 'shield',
+    props: 'target',
+    damage: 'flame',
+    speed: 'bolt',
+    res: 'shield',
+    defmods: 'heart',
+    skills: 'spark',
+    attr: 'dumbbell',
+    other: 'gem',
+  };
+
+  protected readonly propGroups = VENDOR_GROUPS.filter((g) => ['rarity', 'defence', 'props'].includes(g.id));
+  /** Ordem de exibição dos modificadores (catálogo). */
+  protected readonly modView = ['damage', 'speed', 'res', 'defmods', 'skills', 'attr', 'other']
+    .map((id) => VENDOR_GROUPS.find((g) => g.id === id))
+    .filter((g): g is VendorGroup => !!g);
+
+  protected groupName(g: VendorGroup): string {
+    return this.cfg.config().ui?.gameNames === 'pt' ? g.pt : this.i18n.lang() === 'en' ? g.en : g.pt;
   }
 
-  /** Aberto à mão, ou porque a busca de modificadores achou algo nele. */
-  protected isOpen(kind: 'c' | 'm', g: VendorGroup): boolean {
-    return this.openGroups().has(kind + ':' + g.id) || (!!this.modQuery().trim() && kind === 'm');
+  /** Cor da raridade (Normal, Magic, Rare) como no jogo. */
+  protected rarityClass(id: string): string {
+    return id === 'magic' ? 'r-magic' : id === 'rare' ? 'r-rare' : '';
   }
 
   protected selectedIn(kind: 'c' | 'm', g: VendorGroup): number {
     return g.options.filter((o) => (kind === 'c' ? this.classes().has(o.id) : this.isOn(g.id, o.id))).length;
   }
 
+  protected readonly totalSelected = computed(() => this.classes().size);
+
+  /** Todas as opções do grupo marcadas? */
+  protected allOn(kind: 'c' | 'm', g: VendorGroup): boolean {
+    return g.options.length > 0 && this.selectedIn(kind, g) === g.options.length;
+  }
+
+  /** Marca todas as opções do grupo (ou desmarca, se já estiverem todas marcadas). */
+  protected toggleAll(kind: 'c' | 'm', g: VendorGroup): void {
+    const on = !this.allOn(kind, g);
+    if (kind === 'c') {
+      this.classes.update((s) => {
+        const n = new Set(s);
+        for (const o of g.options) on ? n.add(o.id) : n.delete(o.id);
+        return n;
+      });
+    } else {
+      this.options.update((s) => {
+        const n = new Set(s);
+        for (const o of g.options) on ? n.add(g.id + ':' + o.id) : n.delete(g.id + ':' + o.id);
+        return n;
+      });
+    }
+  }
+
   /**
-   * Contexto: com certos equipamentos escolhidos, os modificadores mais úteis para eles vêm primeiro
-   * e ganham destaque. Nada é escondido.
+   * Contexto: com certos equipamentos escolhidos, os modificadores mais úteis ganham destaque.
+   * Nada é escondido nem reordenado.
    */
   private readonly ctx = computed(() => {
     const cls = this.classes();
     const spell = ['wands', 'sceptres', 'staves', 'foci'].some((c) => cls.has(c));
-    const attack = ['bows', 'crossbows', 'spears', 'claws', 'daggers', 'flails', 'maces1', 'maces2', 'qstaves', 'talismans'].some((c) => cls.has(c));
+    const attack = ['bows', 'crossbows', 'spears', 'claws', 'daggers', 'flails', 'maces1', 'maces2', 'qstaves', 'talismans', 'swords1', 'swords2', 'axes1', 'axes2'].some((c) => cls.has(c));
     const armour = ['helmets', 'body', 'gloves', 'boots', 'shields', 'bucklers'].some((c) => cls.has(c));
     const jewel = ['amulets', 'rings', 'belts'].some((c) => cls.has(c));
     const hot = new Set<string>();
-    if (spell) ['damage:spelldmg', 'damage:cspd', 'skills:spell', 'skills:anyskill', 'defmods:mana', 'defmods:spirit'].forEach((k) => hot.add(k));
-    if (attack) ['damage:flatphys', 'damage:flatele', 'damage:incphys', 'damage:aspd', 'damage:crit', 'skills:anyskill'].forEach((k) => hot.add(k));
+    if (spell) ['damage:spelldmg', 'speed:cspd', 'skills:spell', 'skills:anyskill', 'defmods:mana', 'defmods:spirit'].forEach((k) => hot.add(k));
+    if (attack) ['damage:flatphys', 'damage:flatele', 'damage:incphys', 'speed:aspd', 'speed:crit', 'skills:anyskill'].forEach((k) => hot.add(k));
     if (armour) ['defence:ar', 'defence:ev', 'defence:es', 'defmods:life', 'defmods:esmod'].forEach((k) => hot.add(k));
     if (jewel) ['defmods:life', 'defmods:spirit', 'attr:str', 'attr:dex', 'attr:int'].forEach((k) => hot.add(k));
     if (armour || jewel) ['res:fire', 'res:cold', 'res:light', 'res:chaos', 'res:allres'].forEach((k) => hot.add(k));
@@ -102,22 +147,6 @@ export class RegexComponent {
 
   protected readonly moveHot = computed(() => this.ctx().has('move'));
 
-  /** Grupos de modificador que passam pela busca, com as opções que casam (as do contexto primeiro). */
-  protected readonly shownMods = computed(() => {
-    const q = this.modQuery().trim().toLowerCase();
-    const pt = this.cfg.config().ui?.gameNames === 'pt';
-    return this.modGroups
-      .map((g) => {
-        const opts = g.options
-          .filter((o) => !q || o.en.toLowerCase().includes(q) || o.pt.toLowerCase().includes(q) || g.en.toLowerCase().includes(q) || g.pt.toLowerCase().includes(q))
-          .map((o, i) => ({ o, i, hot: this.isHot(g.id, o.id) }))
-          .sort((a, b) => Number(b.hot) - Number(a.hot) || a.i - b.i)
-          .map((x) => ({ ...x.o, hot: x.hot }));
-        return { g, opts, name: pt ? g.pt : g.en };
-      })
-      .filter((x) => x.opts.length);
-  });
-
   protected clearSel(kind: 'c' | 'm', id: string, group?: string): void {
     if (kind === 'c') this.toggleClass(id);
     else this.toggleOption(group ?? '', id);
@@ -127,11 +156,23 @@ export class RegexComponent {
   protected readonly picked = computed(() => {
     const pick = (groups: VendorGroup[], has: (g: string, id: string) => boolean, kind: 'c' | 'm') =>
       groups.flatMap((g) => g.options.filter((o) => has(g.id, o.id)).map((o) => ({ kind, group: g.id, id: o.id, name: this.label(o).main })));
+    const props = ['rarity', 'defence', 'props'];
+    const all = pick(VENDOR_GROUPS, (g, id) => this.isOn(g, id), 'm');
     return {
       classes: pick(VENDOR_CLASSES, (_g, id) => this.classes().has(id), 'c'),
-      mods: pick(VENDOR_GROUPS, (g, id) => this.isOn(g, id), 'm'),
+      mods: all.filter((m) => !props.includes(m.group)),
+      props: all.filter((m) => props.includes(m.group)),
     };
   });
+
+  protected saveNow(): void {
+    if (!this.saving()) {
+      this.saving.set(true);
+      return;
+    }
+    this.saveVendor();
+    if (!this.saveName().trim()) this.saving.set(false);
+  }
 
   /** Nome da opção conforme a preferência de nomes do jogo (inglês, português ou os dois). */
   protected label(o: { en: string; pt: string }): { main: string; sub: string } {
@@ -166,7 +207,7 @@ export class RegexComponent {
   }
 
   protected resetVendor(): void {
-    this.modQuery.set('');
+    this.saving.set(false);
     this.classes.set(new Set());
     this.options.set(new Set());
     this.moveSpeed.set(0);
@@ -184,6 +225,7 @@ export class RegexComponent {
       regex: { ...c.regex, saved: [{ id: crypto.randomUUID(), name, category: this.i18n.t('regex.vendor.category'), variants: [text] }, ...c.regex.saved] },
     }));
     this.saveName.set('');
+    this.saving.set(false);
     this.flash(this.i18n.t('regex.vendor.savedOk'));
   }
 

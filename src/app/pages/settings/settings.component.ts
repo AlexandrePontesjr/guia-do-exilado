@@ -8,8 +8,6 @@ import { UpdateService } from '../../core/update.service';
 import type { AppConfig } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
 
-type HotkeyName = keyof AppConfig['hotkeys'];
-
 @Component({
   selector: 'app-settings',
   imports: [TPipe, IconComponent, FormsModule],
@@ -24,8 +22,13 @@ export class SettingsComponent {
   protected updates = inject(UpdateService);
 
   protected readonly candidates = signal<{ file: string; mtime: number }[]>([]);
-  protected readonly hotkeyNames: HotkeyName[] = ['omnikey', 'hideout', 'macroMenu', 'regexMenu', 'prev', 'next', 'pause', 'toggleHud'];
   protected readonly isElectron = bridge.isElectron;
+  protected readonly sources = [
+    { id: 'exileui', name: 'Exile-UI', url: 'https://github.com/Lailloken/Exile-UI' },
+    { id: 'pob', name: 'Path of Building', url: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2' },
+    { id: 'poe2db', name: 'PoE2DB', url: 'https://poe2db.tw/' },
+    { id: 'ninja', name: 'poe.ninja', url: 'https://poe.ninja/' },
+  ];
   protected readonly gameNameModes = ['en', 'pt'] as const;
 
   protected readonly obsStatus = signal<ObsStatus | null>(null);
@@ -97,66 +100,17 @@ export class SettingsComponent {
     this.cfg.patch('log', { character: name.trim() });
   }
 
-  protected bool(section: 'guide' | 'timer' | 'hud' | 'itemInfo' | 'updates' | 'window', key: string, ev: Event): void {
+  protected bool(section: 'updates' | 'window', key: string, ev: Event): void {
     const v = (ev.target as HTMLInputElement).checked;
     this.cfg.patch(section, { [key]: v } as never);
   }
 
-  protected quick() {
-    return this.c().regex.quick;
-  }
-
-  protected setQuick(values: Partial<AppConfig['regex']['quick']>): void {
-    this.cfg.patch('regex', { quick: { ...this.quick(), ...values } });
-  }
-
-  protected quickBool(key: 'onlyFavorites' | 'closeAfter' | 'remember' | 'autoPaste', ev: Event): void {
-    this.setQuick({ [key]: (ev.target as HTMLInputElement).checked });
-  }
-
-  protected channelLink(ev: Event): void {
+        protected channelLink(ev: Event): void {
     this.cfg.patch('ui', { channelLink: (ev.target as HTMLInputElement).checked });
   }
 
-  protected setAfk(v: number): void {
-    const n = Math.max(5, Math.min(600, Math.round(Number(v) || 10)));
-    this.cfg.patch('timer', { afkSeconds: n });
-  }
-
-  protected setScale(v: number): void {
-    this.cfg.patch('hud', { scale: Math.max(0.6, Math.min(1.6, Number(v) || 1)) });
-  }
-
-  protected setOpacity(v: number): void {
-    this.cfg.patch('hud', { opacity: Math.max(0.4, Math.min(1, Number(v))) });
-  }
-
-  protected resetHud(): void {
-    bridge.hud.resetPosition();
-  }
-
-  /** Converte a tecla pressionada em um "accelerator" do Electron. */
-  protected captureHotkey(name: HotkeyName, ev: KeyboardEvent): void {
-    ev.preventDefault();
-    if (ev.key === 'Escape' || ev.key === 'Backspace' || ev.key === 'Delete') {
-      this.cfg.patch('hotkeys', { [name]: '' } as never);
-      return;
-    }
-    if (['Control', 'Shift', 'Alt', 'Meta'].includes(ev.key)) return;
-    if (ev.key === 'CapsLock') {
-      this.cfg.patch('hotkeys', { [name]: 'Capslock' } as never);
-      return;
-    }
-    let key = ev.key.length === 1 ? ev.key.toUpperCase() : ev.key;
-    if (/^Arrow/.test(key)) key = key.replace('Arrow', '');
-    if (key === ' ') key = 'Space';
-    const mods = [ev.ctrlKey && 'Ctrl', ev.altKey && 'Alt', ev.shiftKey && 'Shift'].filter(Boolean);
-    const isF = /^F\d{1,2}$/.test(key);
-    if (!mods.length && !isF && !/^(PageUp|PageDown|Home|End|Insert)$/.test(key)) return; // exige modificador para teclas comuns
-    this.cfg.patch('hotkeys', { [name]: [...mods, key].join('+') } as never);
-  }
-
-  protected openUrl(url: string): void {
+          /** Converte a tecla pressionada em um "accelerator" do Electron. */
+    protected openUrl(url: string): void {
     void bridge.files.openExternal(url);
   }
 }

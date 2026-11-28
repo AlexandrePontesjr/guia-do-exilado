@@ -28,7 +28,6 @@ export interface QuickRegexItem {
 
 export interface QuickRegexPayload {
   items: QuickRegexItem[];
-  style: 'list' | 'compact' | 'radial';
   last: string | null;
 }
 
@@ -71,7 +70,7 @@ export interface ExiladoBridge {
     onStatus(cb: (s: UpdateStatus) => void): Unsub;
   };
   macros: {
-    onShow(cb: (items: { label: string; command: string }[]) => void): Unsub;
+    onShow(cb: (items: { label: string; command: string; icon?: string }[]) => void): Unsub;
     run(index: number): void;
     close(): void;
     size(height: number): void;

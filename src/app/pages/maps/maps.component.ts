@@ -7,6 +7,7 @@ import { FARM_PRESETS, MapInfoService, rankOfSkulls, skullsOf } from '../../core
 import { MAP_MOD_TYPES, MapModType } from '../../core/map-mods-pt';
 import { FindMode, MAP_PROPS, SEARCH_LIMIT } from '../../core/map-regex';
 import { IconComponent } from '../../shared/icon.component';
+import { ItemSettingsComponent } from '../../shared/feature-settings.component';
 
 type SearchMode = 'avoid' | 'find' | 'combine';
 type View = 'classify' | 'search' | 'profiles';
@@ -19,7 +20,7 @@ type View = 'classify' | 'search' | 'profiles';
  */
 @Component({
   selector: 'app-maps',
-  imports: [TPipe, IconComponent],
+  imports: [TPipe, IconComponent, ItemSettingsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maps.component.html',
   styleUrl: './maps.component.scss',

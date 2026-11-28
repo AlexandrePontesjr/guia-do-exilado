@@ -48,22 +48,21 @@ function itemWidth() {
 }
 /** Menu rápido de regex: um pouco menor que os outros overlays (dimensões compactas). */
 function regexZoom() {
-  return overlayZoom() * 0.8;
+  return overlayZoom() * 0.95;
 }
-const REGEX_WIDTH = { list: 400, compact: 320, radial: 440 };
+/** Menus rápidos (regex e macros) têm o mesmo tamanho e o mesmo visual. */
 function regexWidth() {
-  const style = config?.regex?.quick?.style;
-  return Math.round((REGEX_WIDTH[style] || REGEX_WIDTH.list) * regexZoom());
+  return Math.round(400 * regexZoom());
 }
 function macroWidth() {
-  return Math.round(380 * overlayZoom());
+  return regexWidth();
 }
 /** Tamanho do texto da janela principal (Configurações → Idioma e texto). */
 function appZoom() {
   return Math.max(0.8, Math.min(1.6, Number(config?.ui?.appScale) || 1.1));
 }
 function applyZoom(win) {
-  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(win === itemWin ? itemZoom() : win === regexWin ? regexZoom() : overlayZoom());
+  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(win === itemWin ? itemZoom() : win === regexWin || win === macroWin ? regexZoom() : overlayZoom());
 }
 
 // Desenvolvimento/testes: pasta de dados separada (não mexe nas configurações reais).
@@ -774,21 +773,14 @@ function createRegexWindow() {
 }
 
 function placeRegexWindow() {
-  const q = config?.regex?.quick || {};
+  // Sempre junto ao mouse.
   const c = screen.getCursorScreenPoint();
   const { bounds } = screen.getDisplayNearestPoint(c);
   const w = regexWidth();
   const h = Math.min(regexState.height, bounds.height - 20);
-  let x;
-  let y;
-  if (q.position === 'center') {
-    x = bounds.x + Math.round((bounds.width - w) / 2);
-    y = bounds.y + Math.round((bounds.height - h) / 2);
-  } else {
-    x = c.x + 24;
-    if (x + w > bounds.x + bounds.width - 10) x = c.x - w - 24;
-    y = c.y - Math.round(h / 3);
-  }
+  let x = c.x + 24;
+  if (x + w > bounds.x + bounds.width - 10) x = c.x - w - 24;
+  let y = c.y - Math.round(h / 3);
   x = Math.max(bounds.x + 10, Math.min(x, bounds.x + bounds.width - w - 10));
   y = Math.max(bounds.y + 10, Math.min(y, bounds.y + bounds.height - h - 10));
   regexWin.setBounds({ x: Math.round(x), y: Math.round(y), width: w, height: h });
@@ -800,7 +792,7 @@ function openRegexMenu() {
   const q = config?.regex?.quick || {};
   closeMacroMenu();
   hideItem();
-  send(regexWin, 'regex:show', { items, style: q.style || 'list', last: q.remember !== false ? q.lastId || null : null });
+  send(regexWin, 'regex:show', { items, last: q.remember !== false ? q.lastId || null : null });
   placeRegexWindow();
   regexWin.showInactive();
   regexState.visible = true;
@@ -1240,12 +1232,11 @@ app.whenReady().then(() => {
         await new Promise((r) => setTimeout(r, 1500));
       }
       if (process.env.GDE_SNAPSHOT_REGEX) {
-        // Teste visual do menu rápido de regex (GDE_SNAPSHOT_REGEX=list|compact|radial|sub).
-        config.regex = { ...(config.regex || {}), quick: { ...(config.regex?.quick || {}), style: process.env.GDE_SNAPSHOT_REGEX === 'sub' ? 'list' : process.env.GDE_SNAPSHOT_REGEX } };
+        // Teste visual do menu rápido de regex (GDE_SNAPSHOT_REGEX=list|sub).
         regexState.visible = true;
-        regexWin.setSize(regexWidth(), 500);
+        regexWin.setSize(regexWidth(), 420);
         applyZoom(regexWin);
-        send(regexWin, 'regex:show', { items: regexItems(), style: config.regex.quick.style, last: null });
+        send(regexWin, 'regex:show', { items: regexItems(), last: null });
         if (process.env.GDE_SNAPSHOT_REGEX === 'sub') {
           await new Promise((r) => setTimeout(r, 600));
           send(regexWin, 'regex:key', '2');

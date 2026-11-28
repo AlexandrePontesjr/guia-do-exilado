@@ -11,7 +11,7 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'campanha' },
       { path: 'campanha', loadComponent: () => import('./pages/campaign/campaign.component').then((m) => m.CampaignComponent) },
-      { path: 'atos', loadComponent: () => import('./pages/acts/acts.component').then((m) => m.ActsComponent) },
+      { path: 'atos', redirectTo: 'campanha' },
       { path: 'mapas', loadComponent: () => import('./pages/maps/maps.component').then((m) => m.MapsComponent) },
       {
         path: 'profit',
