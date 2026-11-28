@@ -1,8 +1,8 @@
 # Estado do projeto
 
-Última atualização: 28/11/2026 · versão **0.4.10** (arte de fundo por ato na Campanha; Release publicada a partir de `docs/releases/v0.4.10.md`)
+Última atualização: 28/11/2026 · versão **0.5.0** (notas em [releases/v0.5.0.md](releases/v0.5.0.md); a Release publicada no GitHub continua a **v0.4.10** até o autor mandar subir)
 
-> 0.4.10: o painel da Campanha usa `public/art/ato-N.webp` (1–4 e interlúdios 5–7; o endgame, ato 8, ainda usa a cena SVG). Guia para gerar
+> 0.4.10: o painel da Campanha usa `public/art/ato-N.webp` (1–4 e interlúdios 5–7; o endgame, ato 8 só nos dados, reaproveita o ato-7). Guia para gerar
 > as imagens em [ARTE_PROMPTS.md](ARTE_PROMPTS.md); regras da GGG resumidas em [POLITICAS_GGG.md](POLITICAS_GGG.md). A arte dos interlúdios
 > parece captura do jogo e deve ser trocada por arte original.
 
@@ -10,6 +10,14 @@ Este arquivo é o ponto de partida para retomar o trabalho (inclusive num chat n
 Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQUITETURA.md) (como o código é organizado) ·
 [REGRAS](REGRAS.md) (privacidade, git, anti-cheat, como trabalhar) · [SEGURANCA](SEGURANCA.md) · [PRIVACIDADE](PRIVACIDADE.md) ·
 [TWITCH_STATUS](TWITCH_STATUS.md) · `docs/releases/` (notas de cada versão).
+
+> 0.4.16: a janela da omnikey (CapsLock) deixou de inspecionar itens e passou a mostrar 4 botões grandes: Wiki, PoE2DB, Modificadores e Craft of Exile (abre já com o item, pelo parâmetro `eimport`, testado no site). Waystones continuam abrindo o painel de map-info.
+
+> 0.4.17: alarme com overlay por cima do jogo (arrastar, pausar, parar, reiniciar, fechar no X), notas fixas no jogo (alfinete na nota) e ícones na tabela de preços (Ferramentas). Janelas novas: `widget/alarm` e `widget/note` (`electron/main.cjs`, `core/widget-sync.service.ts`). Posições salvas em `widgets.json`.
+
+> 0.4.18: Ferramentas redesenhada (4 cartões: Alarmes, Notas, Economia, Trocas). Alarmes: relógio com seletor de tempo, alarmes ativos e cronômetro em cartões separados, Meus alarmes (salvos, com ícone). Notas viraram o diário: modelos (objetivos da liga, upgrades da build, farm, crafting), objetivos com progresso e overlay no jogo com marcação direta. Visual dos overlays igual aos mockups.
+
+> Reorganização das abas: Profit Calculator, Craft e Macros agora ficam dentro de **Ferramentas**; **Economia** (preços do poe.ninja) virou aba própria. Abertura do app: só o estandarte, ~1,5 s.
 
 ## Para retomar rápido
 
@@ -20,8 +28,8 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
 2. **Subir só quando o autor mandar.** Fluxo: varredura de privacidade → commit (identidade `zahduk`, termina com a linha
    `Co-Authored-By` pedida pelo ambiente) → `git push origin main` → `scripts/publish-release.ps1 -Tag vX.Y.Z -NotesFile docs/releases/vX.Y.Z.md`
    (envia o portátil e o instalador; o script envia uma cópia, então funciona mesmo com o EXE aberto). Detalhes em [REGRAS](REGRAS.md).
-3. **EXE de teste**: `npm run dist` gera em `release/`. Se o EXE portátil da versão atual estiver aberto (o autor testa com ele),
-   o build falha ou trava: suba o número da versão em `package.json` antes (foi assim de 0.3.9 a 0.4.3).
+3. **EXE de teste**: `npm run dist:teste` gera em `release-teste/` sem mexer na versão. **Não suba o número da versão a cada teste**:
+   só quando o autor pedir uma versão. A última Release publicada é a **v0.4.10**; a 0.5.0 está pronta (commit local e EXEs em `release/`), esperando o autor mandar publicar.
 4. **Testar sem tocar na config real**: `GDE_USER_DATA=<pasta> GDE_SNAPSHOT_DIR=<pasta> GDE_SNAPSHOT_ROUTES=campanha,regex npx electron .`
    captura as janelas em PNG (ver [ARQUITETURA](ARQUITETURA.md)). Há também uma simulação do `GuideEngine` (serviços falsos) usada
    para validar respawn, troca de personagem e sincronização; os cenários estão descritos em "Guia" abaixo.
@@ -55,8 +63,12 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
 | Map-info | ✅ Migrado e redesenhado (caveiras/estrelas) | aba **Mapas**, `map-info.service.ts` |
 | Chat macros | ✅ Migrado e redesenhado | aba **Macros**, `#/macros` |
 | (extra) Checagem de preço, modelo Exiled Exchange 2 | ✅ Primeira versão | `electron/trade.cjs`, `core/price/`, `price/` |
-| Minor QoL tools | ⏳ Próximo | — |
-| Act-decoder, cheat sheets, map tracker, stash/rune-ninja, anoints, sanctum, exchange, lootfilter, statlas, seed-explorer, TLDR | ⬜ Não iniciado | — |
+| Alarme/timer (contagem regressiva e cronômetro, com som) | ✅ 0.4.12 (falta testar no jogo) | aba **Ferramentas**, `tools.service.ts`; alarmes aparecem no rodapé do HUD |
+| Bloco de notas | ✅ 0.4.12 | aba **Ferramentas → Notas** (salva em localStorage). Notas fixas na tela: não feitas |
+| Statlas (atlas: mapas, chefes e estatísticas) | ✅ 0.4.13 sem OCR (falta testar no jogo) | aba **Mapas → Atlas**, `map-tracker.service.ts`, `public/data/atlas-maps.json`. Escolhe o mapa na lista ou segue o mapa atual (Client.txt); tempo e mortes por passada. Imagens de layout/chefe são opcionais (`public/atlas/<id>.webp`, `boss-<nome>.webp`) e **não** foram copiadas do Exile-UI (arte do jogo). Sem contagem de kills |
+| Vaal Street (exchange e async trade) | ✅ Versão sem tela (0.4.14) | **Ferramentas → Trocas**: calculadora de razão e diário de compras/vendas com saldo, tudo preenchido à mão. Sem log automático nem repreço (dependiam de ler a tela) |
+| Rune-Ninja e Stash-Ninja (preços sobre a tela) | ✅ Alternativa sem tela (0.4.14) | **Ferramentas → Preços**: tabela do poe.ninja por categoria (moedas, runas, núcleos de alma, essências...) em Divine/Exalted, com variação de 7 dias. O overlay sobre o inventário/stash não é feito (exigiria ler a tela) |
+| Act-decoder, cheat sheets, map tracker, anoints, sanctum, lootfilter, seed-explorer, TLDR | ⬜ Não iniciado | — |
 | Geartracker, PoB import, árvore de passivas | ⬜ Fora do escopo atual | — |
 
 ## O que existe hoje (visão por aba)

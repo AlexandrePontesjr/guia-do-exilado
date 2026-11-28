@@ -217,8 +217,26 @@ export interface HudSnapshot {
   hasNext: boolean;
   timer: { enabled: boolean; total: string; act: string; state: 'idle' | 'running' | 'paused' | 'finished'; reason: string };
   level: { char: number | null; area: number | null; diff: string; state: LevelState; recommended: string };
+  /** Alarmes ativos (Ferramentas), no rodapé do HUD. */
+  alarms: { label: string; time: string; ringing: boolean; paused: boolean }[];
   opacity: number;
 }
+
+/** Overlays de alarme e de notas fixas (janelinhas por cima do jogo). */
+export type WidgetKind = 'alarm' | 'note';
+
+export interface WidgetSnapshot {
+  /** O jogador quer ver o overlay dos alarmes (não fechou no X e a opção está ligada). */
+  alarmOverlay: boolean;
+  alarms: { id: string; label: string; time: string; state: 'running' | 'paused' | 'ringing'; pct: number }[];
+  notes: { id: string; title: string; text: string; icon: string; tasks: { id: string; text: string; done: boolean }[] }[];
+}
+
+export type WidgetCommand =
+  | { type: 'alarm-pause' | 'alarm-resume' | 'alarm-restart' | 'alarm-remove'; id: string }
+  | { type: 'alarm-silence' | 'alarm-close' }
+  | { type: 'note-unpin'; id: string }
+  | { type: 'note-task'; id: string; taskId: string };
 
 export interface TimerRun {
   id: string;

@@ -66,7 +66,8 @@ export class CampaignComponent {
   /** Ilustração do ato: art/ato-<n>.webp (ver docs/ARTE_PROMPTS.md). */
   protected artUrl(act?: number): string | null {
     if (!act) return null;
-    const file = `art/ato-${act}.webp`;
+    // O jogo tem 4 atos + 3 interlúdios (1–7); a cidade do endgame (ato 8 nos dados) usa a arte do Interlúdio 3.
+    const file = `art/ato-${Math.min(act, 7)}.webp`;
     return this.artMissing().has(file) ? null : file;
   }
 

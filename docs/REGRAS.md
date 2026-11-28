@@ -81,7 +81,9 @@ Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:
   quando algo veio de página resumida e precisa de conferência no jogo.
 - **Validar sem o jogo**: capturas das janelas (`GDE_SNAPSHOT_*`, ver ARQUITETURA), simulação do `GuideEngine` e o navegador de
   teste. Dizer claramente o que não foi testado dentro do jogo.
-- **EXE de teste**: gerar com `npm run dist`; se o portátil da versão atual estiver aberto, subir o número da versão primeiro.
+- **Versões**: o número em `package.json` só sobe quando o autor pedir uma versão (ou uma Release). Nunca subir a cada teste.
+- **EXE de teste**: gerar com `npm run dist:teste` (sai em `release-teste/`, ignorado pelo git, sem mudar a versão). Se o portátil de teste
+  estiver aberto, o build falha: pedir para fechar. `npm run dist` (pasta `release/`) é só para uma versão pedida pelo autor.
 - **Cada aba guarda os próprios ajustes**; Configurações é só para o que é geral do app (exceções: Atalhos reúne todas as teclas e
   Overlays liga/desliga cada overlay, com link para os ajustes da aba).
 - **Padrão visual**: telas de ajustes usam as classes `.set-*` de `styles.scss` (título + descrição curta à esquerda, controle à

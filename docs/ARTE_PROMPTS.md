@@ -1,6 +1,6 @@
 # Guia de arte: uma ilustração por ato (Campanha)
 
-Imagem de fundo do painel da direita da Campanha, **uma por ato** (8 no total). Geradas fora do app
+Imagem de fundo do painel da direita da Campanha, **uma por ato** (7 no total: 4 atos + 3 interlúdios). Geradas fora do app
 (IA de imagem) e colocadas em `public/art/`. Se faltar a imagem de algum ato, o app usa a cena em SVG.
 
 ## Como entregar
@@ -18,7 +18,6 @@ Imagem de fundo do painel da direita da Campanha, **uma por ato** (8 no total). 
 | `ato-5.webp` | Interlúdio 1 |
 | `ato-6.webp` | Interlúdio 2 |
 | `ato-7.webp` | Interlúdio 3 |
-| `ato-8.webp` | Endgame |
 
 ## Regras (GGG)
 
@@ -33,7 +32,7 @@ dark fantasy digital matte painting, desaturated warm sepia and charcoal palette
 ```
 
 Dicas: gere 4 variações por ato e escolha a mais escura à esquerda. Use a mesma ferramenta, o mesmo modelo e a
-mesma referência de estilo/seed nos 8 para manter a coerência. Midjourney: acrescente `--ar 16:9 --style raw`.
+mesma referência de estilo/seed nas 7 para manter a coerência. Midjourney: acrescente `--ar 16:9 --style raw`.
 
 ## Prompts (tema do ato + estilo fixo)
 
@@ -44,6 +43,5 @@ mesma referência de estilo/seed nos 8 para manter a coerência. Midjourney: acr
 5. **Interlúdio 1** (`ato-5.webp`): a burnt farmland and cold moor with an ancient stone circle, a gothic half-timbered town and a stone fortress on a hill on the right, falling ash, stormy red-orange horizon
 6. **Interlúdio 2** (`ato-6.webp`): a busy desert bazaar city at nightfall, striped awnings and lanterns, sandstone terraces and an oasis pool on the right, warm gold light, dusty air
 7. **Interlúdio 3** (`ato-7.webp`): snowy mountains at blue dusk, a frozen lake and icy caves, a small wooden village with torches on the right, a deep ravine with faint glowing runes, falling snow
-8. **Endgame** (`ato-8.webp`): a vast refuge camp on top of a giant ziggurat under a starry sky, braziers and banners on the right, distant glowing portals and a vast mist-filled world below, faint violet-copper light
 
 Exemplo completo (Ato 1): o tema acima, seguido do estilo fixo.

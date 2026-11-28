@@ -1,6 +1,6 @@
 {
   "name": "guia-do-exilado",
-  "version": "0.4.10",
+  "version": "0.5.0",
   "scripts": {
     "ng": "ng",
     "build": "ng build",
@@ -9,6 +9,7 @@
     "dev": "concurrently -k -n ng,electron \"ng serve --port 4300\" \"wait-on http-get://localhost:4300 && node scripts/dev-electron.mjs\"",
     "dist": "ng build && electron-builder --win",
     "dist:dir": "ng build && electron-builder --win --dir",
+    "dist:teste": "ng build && electron-builder --win --config.directories.output=release-teste",
     "icon": "electron scripts/make-icon.cjs"
   },
   "private": true,

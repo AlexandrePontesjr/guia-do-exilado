@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { TPipe } from '../../core/i18n/i18n';
 import { IconComponent } from '../../shared/icon.component';
@@ -9,13 +9,13 @@ import { IconComponent } from '../../shared/icon.component';
   imports: [TPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="page">
+    <div class="page" [class.flat]="embedded()">
       <span class="eyebrow">{{ 'soon.eyebrow' | t }}</span>
       <div class="copper-rule"></div>
-      <h1>{{ 'soon.' + key + '.title' | t }}</h1>
-      <p class="sub">{{ 'soon.' + key + '.desc' | t }}</p>
+      <h1>{{ 'soon.' + key() + '.title' | t }}</h1>
+      <p class="sub">{{ 'soon.' + key() + '.desc' | t }}</p>
       <div class="card empty">
-        <app-icon [name]="icon" [size]="40" [stroke]="1.3" />
+        <app-icon [name]="icon()" [size]="40" [stroke]="1.3" />
         <b>{{ 'soon.badge' | t }}</b>
         <span>{{ 'soon.hint' | t }}</span>
       </div>
@@ -27,6 +27,9 @@ import { IconComponent } from '../../shared/icon.component';
     }
     .page {
       padding: 28px clamp(24px, 4vw, 70px) 30px;
+      &.flat {
+        padding: 0;
+      }
     }
     .eyebrow {
       font-family: var(--font-title);
@@ -73,6 +76,10 @@ import { IconComponent } from '../../shared/icon.component';
   `,
 })
 export class ComingSoonComponent {
-  protected key: string = inject(ActivatedRoute).snapshot.data['key'] ?? 'profit';
-  protected icon: string = inject(ActivatedRoute).snapshot.data['icon'] ?? 'spark';
+  private data = inject(ActivatedRoute).snapshot.data;
+  /** Usado dentro da aba Ferramentas: qual função (profit, craft) e sem o recuo da página. */
+  readonly feature = input<string>('');
+  readonly embedded = input(false);
+  protected readonly key = computed(() => this.feature() || (this.data['key'] as string) || 'profit');
+  protected readonly icon = computed(() => (this.data['icon'] as string) || (this.feature() === 'craft' ? 'sliders' : 'spark'));
 }

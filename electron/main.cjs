@@ -223,6 +223,7 @@ function pollEnv() {
   if (macroState.visible && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || Date.now() - macroState.shownAt > 15000)) closeMacroMenu();
   if (regexState.visible && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || Date.now() - regexState.shownAt > 30000)) closeRegexMenu();
   syncHotkeys(fg);
+  evalWidgets(fg);
   const ours = BrowserWindow.getFocusedWindow() !== null;
   const idleSec = powerMonitor.getSystemIdleTime();
   const env = { focusDetection: fg.available, poeFocused: fg.poeFocused, appFocused: ours, idleSec };
@@ -523,6 +524,136 @@ function startHudHitTest() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Widgets (alarmes e notas fixas): janelinhas por cima do jogo        */
+/* ------------------------------------------------------------------ */
+
+const WIDGET_KINDS = ['alarm', 'note'];
+const WIDGET_WIDTH = { alarm: 300, note: 330 };
+const widgetWins = {};
+const widgetShown = {};
+const widgetDrag = {};
+const widgetSize = { alarm: 120, note: 140 };
+let widgetStore = null;
+let widgetPos = {};
+let widgetState = null;
+
+function widgetDefaultPosition(kind) {
+  const { bounds } = screen.getPrimaryDisplay();
+  const z = overlayZoom();
+  return kind === 'alarm'
+    ? { x: Math.round(bounds.x + bounds.width - (WIDGET_WIDTH.alarm + 24) * z), y: Math.round(bounds.y + 90 * z) }
+    : { x: Math.round(bounds.x + 24 * z), y: Math.round(bounds.y + 140 * z) };
+}
+
+function createWidgetWindow(kind) {
+  const z = overlayZoom();
+  const pos = widgetPos[kind] || widgetDefaultPosition(kind);
+  const win = new BrowserWindow({
+    width: Math.round(WIDGET_WIDTH[kind] * z),
+    height: Math.round(widgetSize[kind] * z),
+    x: pos.x,
+    y: pos.y,
+    show: false,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    focusable: false, // clicar no widget não tira o foco do jogo
+    skipTaskbar: true,
+    hasShadow: false,
+    alwaysOnTop: true,
+    fullscreenable: false,
+    backgroundColor: '#00000000',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.loadURL(overlayUrl('widget/' + kind));
+  win.webContents.on('did-finish-load', () => applyZoom(win));
+  win.on('closed', () => {
+    widgetWins[kind] = null;
+    widgetShown[kind] = false;
+  });
+  widgetWins[kind] = win;
+}
+
+function saveWidgetPosition(kind) {
+  const win = widgetWins[kind];
+  if (!win || win.isDestroyed() || !widgetStore) return;
+  const [x, y] = win.getPosition();
+  widgetPos[kind] = { x, y };
+  widgetStore.write(widgetPos);
+}
+
+/** Mostra/esconde os widgets: só com o jogo (ou o Guia) em primeiro plano; alarme tocando aparece sempre. */
+function evalWidgets(fg = lastFg) {
+  if (!widgetState) return;
+  const inGame = !fg.available || fg.poeFocused || BrowserWindow.getFocusedWindow() !== null;
+  const ringing = widgetState.alarms.some((a) => a.state === 'ringing');
+  const want = {
+    alarm: !!widgetState.alarmOverlay && widgetState.alarms.length > 0 && (inGame || ringing),
+    note: widgetState.notes.length > 0 && inGame,
+  };
+  for (const kind of WIDGET_KINDS) {
+    const win = widgetWins[kind];
+    if (!win || win.isDestroyed()) continue;
+    const visible = want[kind] || !!widgetDrag[kind];
+    if (visible !== !!widgetShown[kind]) {
+      widgetShown[kind] = visible;
+      if (visible) win.showInactive();
+      else win.hide();
+    }
+  }
+}
+
+function registerWidgetIpc() {
+  ipcMain.on('widgets:state', (_e, state) => {
+    widgetState = state && typeof state === 'object' ? state : null;
+    for (const kind of WIDGET_KINDS) send(widgetWins[kind], 'widgets:state', widgetState);
+    evalWidgets();
+  });
+  ipcMain.on('widgets:ready', (e) => {
+    if (widgetState) e.sender.send('widgets:state', widgetState);
+    send(mainWin, 'widgets:request-state', null);
+  });
+  ipcMain.on('widgets:command', (_e, cmd) => send(mainWin, 'widgets:command', cmd));
+  ipcMain.on('widget:size', (_e, kind, height) => {
+    const win = widgetWins[kind];
+    if (!win || win.isDestroyed()) return;
+    const z = overlayZoom();
+    widgetSize[kind] = Math.max(40, Math.min(900, Math.round(Number(height) || 120)));
+    const b = win.getBounds();
+    win.setBounds({ x: b.x, y: b.y, width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) });
+  });
+  // Arrastar pela alça: o widget segue o cursor até soltar o botão.
+  ipcMain.on('widget:drag-start', (_e, kind) => {
+    const win = widgetWins[kind];
+    if (!win || win.isDestroyed() || widgetDrag[kind]) return;
+    const cur = screen.getCursorScreenPoint();
+    const [wx, wy] = win.getPosition();
+    const off = { x: cur.x - wx, y: cur.y - wy };
+    let lx = null;
+    let ly = null;
+    widgetDrag[kind] = setInterval(() => {
+      if (win.isDestroyed()) return;
+      const p = screen.getCursorScreenPoint();
+      const x = p.x - off.x;
+      const y = p.y - off.y;
+      if (x === lx && y === ly) return;
+      lx = x;
+      ly = y;
+      // setBounds com tamanho fixo: setPosition em monitores com escala faz a janela crescer.
+      const z = overlayZoom();
+      win.setBounds({ x, y, width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) });
+    }, 16);
+  });
+  ipcMain.on('widget:drag-end', (_e, kind) => {
+    if (!widgetDrag[kind]) return;
+    clearInterval(widgetDrag[kind]);
+    widgetDrag[kind] = null;
+    saveWidgetPosition(kind);
+  });
+}
+
+/* ------------------------------------------------------------------ */
 /* Item info: janela perto do cursor com os dados do item copiado      */
 /* ------------------------------------------------------------------ */
 
@@ -547,6 +678,35 @@ function createItemWindow() {
   itemWin.loadURL(overlayUrl('item', 'item'));
   itemWin.webContents.on('did-finish-load', () => applyZoom(itemWin));
   itemWin.on('closed', () => (itemWin = null));
+}
+
+/** Abre o Craft of Exile (PoE2) com o item importado. URLs longas passam por uma página local que redireciona. */
+function openCraftOfExile(text) {
+  const clean = text
+    .replace(/\r\n/g, '\n')
+    // Itens que o personagem não pode usar trazem este aviso, que atrapalha a importação (igual ao Exile-UI).
+    .replace(/-{8}\nYou cannot use this item[^\n]*\n?/g, '')
+    .trim();
+  const base = 'https://www.craftofexile.com/?game=poe2';
+  if (!looksLikeItem(clean) || clean.length > 20000) {
+    shell.openExternal(base);
+    return;
+  }
+  const url = base + '&eimport=' + encodeURIComponent(clean);
+  // O Windows costuma cortar URLs acima de ~2000 caracteres ao chamar o navegador: usa um redirecionamento local.
+  if (url.length <= 1900) {
+    shell.openExternal(url);
+    return;
+  }
+  try {
+    const file = path.join(app.getPath('temp'), `gde-craft-of-exile-${Date.now()}.html`);
+    const target = JSON.stringify(url).replace(/</g, '\\u003c');
+    fs.writeFileSync(file, `<!doctype html><meta charset="utf-8"><title>Craft of Exile</title><body style="background:#111;color:#ccc;font:16px sans-serif">Abrindo o Craft of Exile...<script>location.replace(${target})</script>`);
+    void shell.openPath(file);
+    setTimeout(() => fs.rm(file, { force: true }, () => {}), 60000);
+  } catch {
+    shell.openExternal(base);
+  }
 }
 
 function looksLikeItem(text) {
@@ -1278,6 +1438,9 @@ function registerIpc() {
     if (itemState.visible) placeItemWindow();
   });
   ipcMain.on('item:hide', () => hideItem());
+  // Botão "Craft of Exile": abre o site já com o item importado (parâmetro eimport, texto copiado do jogo).
+  // Só roda por clique do jogador; o texto do item vai para o navegador e dali para o craftofexile.com.
+  ipcMain.on('item:craft', (_e, text) => openCraftOfExile(String(text ?? '')));
   ipcMain.on('price:size', (_e, height) => {
     priceState.height = Math.max(120, Math.min(1600, Math.round((Number(height) || 400) * priceZoom())));
     if (priceState.visible) placePriceWindow();
@@ -1336,6 +1499,7 @@ function registerIpc() {
   });
 
   // Relay entre a janela principal (dona do estado) e o HUD.
+  registerWidgetIpc();
   ipcMain.on('hud:state', (_e, snapshot) => send(hudWin, 'hud:state', snapshot));
   ipcMain.handle('obs:status', () => ({ running: !!obs?.running, port: obs?.port || 0, error: obs?.error || '' }));
   ipcMain.on('hud:ready', () => {
@@ -1399,6 +1563,8 @@ app.whenReady().then(() => {
   const dataDir = app.getPath('userData');
   configStore = new JsonStore(dataDir, 'config');
   stateStore = new JsonStore(dataDir, 'state');
+  widgetStore = new JsonStore(dataDir, 'widgets');
+  widgetPos = widgetStore.read() || {};
   config = configStore.read() || {};
   dlog('inicio', { version: app.getVersion(), focus: foregroundInfo().available });
 
@@ -1421,6 +1587,7 @@ app.whenReady().then(() => {
   createMainWindow();
   createTray();
   createHudWindow();
+  for (const kind of WIDGET_KINDS) createWidgetWindow(kind);
   createItemWindow();
   createMacroWindow();
   createRegexWindow();

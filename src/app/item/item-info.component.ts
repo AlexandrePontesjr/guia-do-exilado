@@ -1,19 +1,22 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, inject, signal } from '@angular/core';
 import { bridge } from '../core/bridge';
 import { I18n, TPipe } from '../core/i18n/i18n';
-import { ItemMod, modifiersPage, parseItem } from '../core/item-parser';
+import { modifiersPage, parseItem } from '../core/item-parser';
 import { ConfigService } from '../core/config.service';
 import { MapInfoService } from '../core/map-info.service';
 import { DataService } from '../core/data.service';
 import type { MapModHit } from '../core/map-parser';
+import { IconComponent } from '../shared/icon.component';
 
 /**
- * Item info: aparece perto do cursor quando um item do PoE2 é copiado
+ * Atalhos do item: aparece perto do cursor quando um item do PoE2 é copiado
  * (Ctrl+Alt+C no jogo, ou a omnikey opcional). Só lê a área de transferência.
+ * Waystones mostram o painel de map-info; qualquer outro item mostra 4 botões grandes:
+ * Wiki, PoE2DB, modificadores (PoE2DB) e Craft of Exile (já com o item importado).
  */
 @Component({
   selector: 'app-item-info',
-  imports: [TPipe],
+  imports: [TPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './item-info.component.html',
   styleUrl: './item-info.component.scss',
@@ -87,9 +90,6 @@ export class ItemInfoComponent implements AfterViewInit, OnDestroy {
     this.maps.cycleRank(id);
   }
 
-  protected readonly affixMods = computed(() => (this.item()?.mods ?? []).filter((m) => m.kind === 'prefix' || m.kind === 'suffix'));
-  protected readonly otherMods = computed(() => (this.item()?.mods ?? []).filter((m) => m.kind !== 'prefix' && m.kind !== 'suffix'));
-
   constructor() {
     document.body.classList.add('hud-mode');
     this.unsub = bridge.item.onShow((text) => {
@@ -112,58 +112,34 @@ export class ItemInfoComponent implements AfterViewInit, OnDestroy {
     this.ro?.disconnect();
   }
 
-  protected rarityClass(r: string): string {
-    return 'r-' + (r || 'normal').toLowerCase();
-  }
-
-  protected tierClass(m: ItemMod): string {
-    if (m.tier == null) return 't-none';
-    if (m.tier <= 1) return 't-1';
-    if (m.tier === 2) return 't-2';
-    if (m.tier === 3) return 't-3';
-    if (m.tier <= 5) return 't-4';
-    return 't-low';
-  }
-
-  protected kindLabel(m: ItemMod): string {
-    return m.kind === 'prefix' ? 'P' : m.kind === 'suffix' ? 'S' : '';
-  }
-
-  /** Atalhos para sites de referência (abrem no navegador padrão). */
-  protected readonly links = computed(() => {
+  /** Os 4 botões (abrem no navegador padrão). Wiki e PoE2DB usam a base (ou o nome, se for único). */
+  protected readonly tiles = computed(() => {
     const it = this.item();
     if (!it) return [];
-    // A busca da wiki cai direto na página quando o nome existe (e lista resultados quando não).
-    const wiki = (page: string) => 'https://www.poe2wiki.net/index.php?search=' + encodeURIComponent(page);
-    const db = (page: string) => 'https://poe2db.tw/us/' + encodeURIComponent(page.replace(/ /g, '_'));
-    const out: { label: string; url: string }[] = [];
     const main = it.rarity === 'Unique' || !it.base ? it.name : it.base;
-    if (main) out.push({ label: 'Wiki: ' + main, url: wiki(main) });
-    if (main) out.push({ label: 'poe2db: ' + main, url: db(main) });
     const modsPage = modifiersPage(it);
-    if (modsPage) out.push({ label: this.i18n.t('item.link.poe2db'), url: db(modsPage) + '#ModifiersCalc' });
-    out.push({ label: 'Craft of Exile', url: 'https://www.craftofexile.com/?game=poe2' });
-    return out;
+    return [
+      { id: 'wiki', icon: 'book', label: this.i18n.t('item.tile.wiki'), enabled: !!main },
+      { id: 'db', icon: 'database', label: 'PoE2DB', enabled: !!main },
+      { id: 'mods', icon: 'scroll', label: this.i18n.t('item.tile.mods'), enabled: !!modsPage },
+      { id: 'craft', icon: 'hammer', label: 'Craft of Exile', enabled: true },
+    ];
   });
 
   protected interactive(on: boolean): void {
     bridge.item.interactive(on);
   }
 
-  protected open(url: string): void {
-    void bridge.files.openExternal(url);
+  protected openTile(id: string): void {
+    const it = this.item();
+    if (!it) return;
+    const wiki = (page: string) => 'https://www.poe2wiki.net/index.php?search=' + encodeURIComponent(page);
+    const db = (page: string) => 'https://poe2db.tw/us/' + encodeURIComponent(page.replace(/ /g, '_'));
+    const main = it.rarity === 'Unique' || !it.base ? it.name : it.base;
+    if (id === 'wiki' && main) void bridge.files.openExternal(wiki(main));
+    else if (id === 'db' && main) void bridge.files.openExternal(db(main));
+    else if (id === 'mods') void bridge.files.openExternal(db(modifiersPage(it)) + '#ModifiersCalc');
+    else if (id === 'craft') void bridge.item.craftOfExile(this.raw());
     bridge.item.hide();
-  }
-
-  protected rollClass(r: number): string {
-    return r >= 0.9 ? 'r-top' : r >= 0.6 ? 'r-good' : r >= 0.3 ? 'r-mid' : 'r-low';
-  }
-
-  protected pct(v: number | undefined): number {
-    return Math.round((v ?? 0) * 100);
-  }
-
-  protected slots(n: number, max: number): number[] {
-    return Array.from({ length: Math.max(n, max) }, (_, i) => (i < n ? 1 : 0));
   }
 }

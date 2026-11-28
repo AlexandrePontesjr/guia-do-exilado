@@ -175,6 +175,16 @@
   flex: none;
 }
 
+.alarms {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  border-top: 1px solid #3a3027;
+  padding: 5px 4px 3px;
+  font-size: 19px;
+}
+
 .footer {
   display: flex;
   align-items: center;
@@ -201,6 +211,26 @@
   }
   &.paused strong {
     color: #b4a899;
+  }
+  &.alarm {
+    app-icon {
+      color: var(--copper-2);
+    }
+    .muted {
+      color: #b4a899;
+      max-width: 9em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    &.ringing {
+      color: #8fb6e6;
+      animation: alarmBlink 0.9s ease-in-out infinite;
+      strong,
+      app-icon {
+        color: #8fb6e6;
+      }
+    }
   }
   &.lvl-ok {
     color: var(--ok);
@@ -327,4 +357,10 @@ button.route {
   color: #a99ad0;
   margin-right: 6px;
   white-space: nowrap;
+}
+
+@keyframes alarmBlink {
+  50% {
+    opacity: 0.35;
+  }
 }

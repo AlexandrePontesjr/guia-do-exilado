@@ -1,0 +1,32 @@
+<div class="page">
+  <nav class="tabs">
+    @for (t of tabs; track t.id) {
+      <button [class.on]="tab() === t.id" (click)="tab.set(t.id)">
+        <app-icon [name]="t.icon" [size]="26" [stroke]="1.6" />
+        <b>{{ t.title | t }}</b>
+        <small>{{ t.sub | t }}</small>
+      </button>
+    }
+  </nav>
+
+  @switch (tab()) {
+    @case ('alarm') {
+      <app-alarms />
+    }
+    @case ('notes') {
+      <app-notes />
+    }
+    @case ('trades') {
+      <app-trades />
+    }
+    @case ('macros') {
+      <app-macros [embedded]="true" />
+    }
+    @case ('craft') {
+      <app-coming-soon feature="craft" [embedded]="true" />
+    }
+    @case ('profit') {
+      <app-coming-soon feature="profit" [embedded]="true" />
+    }
+  }
+</div>

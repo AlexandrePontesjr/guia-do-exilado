@@ -7,6 +7,7 @@ import { I18n } from './i18n/i18n';
 import { LevelService } from './level.service';
 import { LogWatcherService } from './log-watcher.service';
 import { TimerService } from './timer.service';
+import { ToolsService } from './tools.service';
 import { RewardsService } from './rewards.service';
 import type { HudSnapshot } from './models';
 
@@ -18,6 +19,7 @@ import type { HudSnapshot } from './models';
 export class HudSyncService {
   private guide = inject(GuideEngine);
   private timer = inject(TimerService);
+  private tools = inject(ToolsService);
   private level = inject(LevelService);
   private data = inject(DataService);
   private cfg = inject(ConfigService);
@@ -82,6 +84,7 @@ export class HudSyncService {
         state: this.level.state(),
         recommended: this.level.recommended(),
       },
+      alarms: this.tools.hudAlarms(),
       opacity: cfg.hud.opacity,
     };
   }

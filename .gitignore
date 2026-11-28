@@ -45,6 +45,7 @@ Thumbs.db
 
 # Electron
 /release
+/release-teste
 /.angular
 /.claude/settings.local.json
 /scripts/.privacy-patterns.txt

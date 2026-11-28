@@ -1,4 +1,4 @@
-import type { AppConfig, EnvInfo, HudSnapshot, LogEvent, PersistedState } from './models';
+import type { AppConfig, EnvInfo, HudSnapshot, LogEvent, PersistedState, WidgetCommand, WidgetKind, WidgetSnapshot } from './models';
 
 type Unsub = () => void;
 
@@ -105,8 +105,21 @@ export interface ExiladoBridge {
     size(height: number): void;
     hide(): void;
     interactive(on: boolean): void;
+    /** Abre o Craft of Exile com o item (texto copiado do jogo) já importado. */
+    craftOfExile(text: string): void;
   };
   price: ExiladoPriceApi;
+  widgets: {
+    sendState(s: WidgetSnapshot): void;
+    onState(cb: (s: WidgetSnapshot) => void): Unsub;
+    ready(): void;
+    onRequestState(cb: () => void): Unsub;
+    command(cmd: WidgetCommand): void;
+    onCommand(cb: (cmd: WidgetCommand) => void): Unsub;
+    size(kind: WidgetKind, height: number): void;
+    dragStart(kind: WidgetKind): void;
+    dragEnd(kind: WidgetKind): void;
+  };
   hud: {
     sendState(s: HudSnapshot): void;
     onState(cb: (s: HudSnapshot) => void): Unsub;
@@ -162,7 +175,7 @@ function browserFallback(): ExiladoBridge {
     update: { get: async () => null, check: async () => ({ state: 'none', current: '0.0.0', kind: 'dev' }), install: async () => {}, onStatus: noop },
     macros: { onShow: noop, run: () => {}, close: () => {}, size: () => {} },
     regex: { onShow: noop, onKey: noop, pick: () => {}, close: () => {}, size: () => {} },
-    item: { onShow: noop, size: () => {}, hide: () => {}, interactive: () => {} },
+    item: { onShow: noop, size: () => {}, hide: () => {}, interactive: () => {}, craftOfExile: () => {} },
     price: {
       onShow: noop,
       size: () => {},
@@ -175,6 +188,17 @@ function browserFallback(): ExiladoBridge {
       fetch: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
       exchange: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
       ninja: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+    },
+    widgets: {
+      sendState: () => {},
+      onState: noop,
+      ready: () => {},
+      onRequestState: noop,
+      command: () => {},
+      onCommand: noop,
+      size: () => {},
+      dragStart: () => {},
+      dragEnd: () => {},
     },
     hud: {
       sendState: () => {},

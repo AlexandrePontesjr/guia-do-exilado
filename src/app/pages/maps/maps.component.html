@@ -3,7 +3,7 @@
   <nav class="subtabs">
     @for (v of views; track v) {
       <button [class.on]="view() === v" (click)="view.set(v)">
-        <app-icon [name]="v === 'classify' ? 'library' : v === 'search' ? 'search' : 'sliders'" [size]="18" [stroke]="1.9" />
+        <app-icon [name]="v === 'classify' ? 'library' : v === 'search' ? 'search' : v === 'atlas' ? 'compass' : 'sliders'" [size]="18" [stroke]="1.9" />
         {{ 'map.tab.' + v | t }}
       </button>
     }
@@ -29,6 +29,11 @@
     </label>
   </div>
   </div>
+
+  <!-- ===================== Atlas ===================== -->
+  @if (view() === 'atlas') {
+    <app-atlas />
+  }
 
   <!-- ===================== Classificação ===================== -->
   @if (view() === 'classify') {

@@ -89,104 +89,14 @@
       </div>
     }
   </div>
-} @else if (item(); as it) {
-  <div class="card">
-    <header [class]="rarityClass(it.rarity)">
-      <div class="name">{{ it.rarity === 'Unique' ? gameName(it.name, 'uniques') : it.name }}</div>
-      @if (it.base) {
-        <div class="base">{{ gameName(it.base, 'bases') }}</div>
-      }
-      <div class="meta">
-        <span>{{ gameName(it.itemClass, 'classes') }}</span>
-        @if (it.itemLevel) {
-          <span>· {{ 'item.ilvl' | t }} <b>{{ it.itemLevel }}</b></span>
-        }
-        @if (it.levelReq) {
-          <span>· {{ 'item.req' | t }} {{ it.levelReq }}</span>
-        }
-        @if (it.quality) {
-          <span>· {{ 'item.quality' | t }} {{ it.quality }}%</span>
-        }
-      </div>
-    </header>
-
-    @if (it.maxAffixes || it.properties.length || it.sockets) {
-      <div class="strip">
-        @if (it.maxAffixes) {
-          <span class="aff">
-            P
-            @for (s of slots(it.prefixes, it.maxAffixes); track $index) {
-              <i [class.on]="s"></i>
-            }
-          </span>
-          <span class="aff">
-            S
-            @for (s of slots(it.suffixes, it.maxAffixes); track $index) {
-              <i [class.on]="s"></i>
-            }
-          </span>
-          @if (it.prefixes < it.maxAffixes || it.suffixes < it.maxAffixes) {
-            <span class="open">{{ 'item.open' | t: { p: it.maxAffixes - it.prefixes, s: it.maxAffixes - it.suffixes } }}</span>
-          }
-        }
-        @for (p of it.properties; track p.label) {
-          <span class="prop">{{ p.label }} <b>{{ p.value }}</b></span>
-        }
-        @if (it.sockets) {
-          <span class="prop">{{ 'item.sockets' | t }} <b>{{ it.sockets }}</b></span>
-        }
-      </div>
-    }
-
-    @for (group of [otherMods(), affixMods()]; track $index) {
-      @if (group.length) {
-        <ul class="mods">
-          @for (m of group; track $index) {
-            <li [class]="m.kind + (m.origin ? ' o-' + m.origin : '')">
-              <span class="tag">{{ kindLabel(m) || ('item.kind.' + m.kind | t) }}</span>
-              <span class="txt">
-                @for (line of m.lines; track $index) {
-                  <span class="line">@for (p of line; track $index) {@if (p.text != null) {<span>{{ p.text }}</span>} @else {<b>{{ p.shown }}</b><span class="range">({{ p.min }}–{{ p.max }})</span>}}</span>
-                }
-                @if (m.name || m.origin) {
-                  <span class="sub">
-                    @if (m.origin) {
-                      <span class="origin">{{ 'item.origin.' + m.origin | t }}</span>
-                    }
-                    {{ m.name }}
-                  </span>
-                }
-              </span>
-              <span class="roll" [class]="m.roll != null ? rollClass(m.roll) : ''" [title]="m.roll != null ? ('item.roll' | t) + ': ' + pct(m.roll) + '%' : ''">
-                {{ m.roll != null ? pct(m.roll) + '%' : '' }}
-              </span>
-              <span class="tier" [class]="tierClass(m)">{{ m.tier != null ? 'T' + m.tier : '' }}</span>
-            </li>
-          }
-        </ul>
-      }
-    }
-
-    @if (!it.advanced && it.mods.length) {
-      <p class="hint">{{ 'item.basicHint' | t }}</p>
-    }
-    @if (it.corrupted || it.unidentified || it.mirrored) {
-      <div class="flags">
-        @if (it.corrupted) {
-          <span class="bad">{{ 'item.corrupted' | t }}</span>
-        }
-        @if (it.unidentified) {
-          <span class="bad">{{ 'item.unidentified' | t }}</span>
-        }
-        @if (it.mirrored) {
-          <span>{{ 'item.mirrored' | t }}</span>
-        }
-      </div>
-    }
-
-    <nav class="links" (mouseenter)="interactive(true)" (mouseleave)="interactive(false)">
-      @for (l of links(); track l.url) {
-        <button (click)="open(l.url)">{{ l.label }}</button>
+} @else if (item()) {
+  <div class="card tiles-card">
+    <nav class="tiles" (mouseenter)="interactive(true)" (mouseleave)="interactive(false)">
+      @for (t of tiles(); track t.id) {
+        <button class="tile" [disabled]="!t.enabled" (click)="openTile(t.id)">
+          <app-icon [name]="t.icon" [size]="34" [stroke]="1.6" />
+          <span>{{ t.label }}</span>
+        </button>
       }
     </nav>
   </div>

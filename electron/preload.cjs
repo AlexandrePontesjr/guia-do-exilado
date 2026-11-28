@@ -64,6 +64,7 @@ contextBridge.exposeInMainWorld('exilado', {
     size: (h) => ipcRenderer.send('item:size', h),
     hide: () => ipcRenderer.send('item:hide'),
     interactive: (on) => ipcRenderer.send('item:interactive', !!on),
+    craftOfExile: (text) => ipcRenderer.send('item:craft', String(text ?? '')),
   },
   price: {
     onShow: on('price:show'),
@@ -77,6 +78,17 @@ contextBridge.exposeInMainWorld('exilado', {
     fetch: (ids, queryId) => ipcRenderer.invoke('price:fetch', ids, queryId),
     exchange: (league, query) => ipcRenderer.invoke('price:exchange', league, query),
     ninja: (league, type) => ipcRenderer.invoke('price:ninja', league, type),
+  },
+  widgets: {
+    sendState: (s) => ipcRenderer.send('widgets:state', s),
+    onState: on('widgets:state'),
+    ready: () => ipcRenderer.send('widgets:ready'),
+    onRequestState: on('widgets:request-state'),
+    command: (cmd) => ipcRenderer.send('widgets:command', cmd),
+    onCommand: on('widgets:command'),
+    size: (kind, h) => ipcRenderer.send('widget:size', kind, h),
+    dragStart: (kind) => ipcRenderer.send('widget:drag-start', kind),
+    dragEnd: (kind) => ipcRenderer.send('widget:drag-end', kind),
   },
   hud: {
     sendState: (snapshot) => ipcRenderer.send('hud:state', snapshot),

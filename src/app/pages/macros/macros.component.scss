@@ -4,6 +4,9 @@
 
 .page {
   padding: 16px var(--page-x) 28px;
+  &.flat {
+    padding: 0;
+  }
 }
 
 .muted {

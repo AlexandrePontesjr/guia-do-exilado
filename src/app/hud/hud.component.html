@@ -71,6 +71,20 @@
       </div>
     }
 
+    @if (s.alarms.length) {
+      <div class="alarms">
+        @for (a of s.alarms; track $index) {
+          <span class="f-item alarm" [class.ringing]="a.ringing" [class.paused]="a.paused">
+            <app-icon name="timer" [size]="17" [stroke]="2" />
+            @if (a.label) {
+              <span class="muted">{{ a.label }}</span>
+            }
+            <strong>{{ a.ringing ? ('tools.done' | t) : a.time }}</strong>
+          </span>
+        }
+      </div>
+    }
+
     <div class="footer">
       @if (s.timer.enabled) {
         <span class="f-item" [class.paused]="s.timer.state !== 'running'" [title]="s.timer.reason">

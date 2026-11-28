@@ -1,0 +1,45 @@
+:host {
+  display: block;
+}
+.page {
+  padding: 16px var(--page-x) 28px;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+  button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 14px 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #15110d;
+    color: var(--text-2);
+    font: inherit;
+    cursor: pointer;
+    app-icon {
+      color: var(--copper-2);
+      margin-bottom: 2px;
+    }
+    b {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #f4ebde;
+    }
+    small {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    &:hover {
+      border-color: var(--copper-dim);
+    }
+    &.on {
+      border-color: var(--copper);
+      background: linear-gradient(180deg, rgba(194, 122, 67, 0.26), rgba(194, 122, 67, 0.1));
+    }
+  }
+}

@@ -8,9 +8,10 @@ import { MAP_MOD_TYPES, MapModType } from '../../core/map-mods-pt';
 import { FindMode, MAP_PROPS, SEARCH_LIMIT } from '../../core/map-regex';
 import { IconComponent } from '../../shared/icon.component';
 import { ItemSettingsComponent } from '../../shared/feature-settings.component';
+import { AtlasComponent } from './atlas.component';
 
 type SearchMode = 'avoid' | 'find' | 'combine';
-type View = 'classify' | 'search' | 'profiles';
+type View = 'classify' | 'search' | 'profiles' | 'atlas';
 
 /**
  * Página Map-info em três abas:
@@ -20,7 +21,7 @@ type View = 'classify' | 'search' | 'profiles';
  */
 @Component({
   selector: 'app-maps',
-  imports: [TPipe, IconComponent, ItemSettingsComponent],
+  imports: [TPipe, IconComponent, ItemSettingsComponent, AtlasComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maps.component.html',
   styleUrl: './maps.component.scss',
@@ -32,7 +33,7 @@ export class MapsComponent {
   private i18n = inject(I18n);
 
   protected readonly view = signal<View>('classify');
-  protected readonly views: View[] = ['classify', 'search', 'profiles'];
+  protected readonly views: View[] = ['classify', 'search', 'profiles', 'atlas'];
   protected readonly levels = [1, 2, 3];
   protected readonly types = MAP_MOD_TYPES;
   protected readonly limit = SEARCH_LIMIT;

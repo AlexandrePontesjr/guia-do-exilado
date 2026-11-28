@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ConfigService } from '../../core/config.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
@@ -19,6 +19,8 @@ const MAX = 9;
   styleUrls: ['./macros.component.scss', '../../shared/overlay-menu.scss'],
 })
 export class MacrosComponent {
+  /** Dentro da aba Ferramentas: sem o recuo da página. */
+  readonly embedded = input(false);
   protected cfg = inject(ConfigService);
   private i18n = inject(I18n);
 

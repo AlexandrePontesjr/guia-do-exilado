@@ -1,10 +1,13 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 
 export const routes: Routes = [
   { path: 'macros', loadComponent: () => import('./macros/macro-menu.component').then((m) => m.MacroMenuComponent) },
   { path: 'regex-quick', loadComponent: () => import('./quick-regex/quick-regex.component').then((m) => m.QuickRegexComponent) },
   { path: 'price', loadComponent: () => import('./price/price-check.component').then((m) => m.PriceCheckComponent) },
   { path: 'item', loadComponent: () => import('./item/item-info.component').then((m) => m.ItemInfoComponent) },
+  { path: 'widget/alarm', loadComponent: () => import('./widgets/widget-alarm.component').then((m) => m.WidgetAlarmComponent) },
+  { path: 'widget/note', loadComponent: () => import('./widgets/widget-note.component').then((m) => m.WidgetNoteComponent) },
   { path: 'hud', loadComponent: () => import('./hud/hud.component').then((m) => m.HudComponent) },
   {
     path: '',
@@ -14,17 +17,12 @@ export const routes: Routes = [
       { path: 'campanha', loadComponent: () => import('./pages/campaign/campaign.component').then((m) => m.CampaignComponent) },
       { path: 'atos', redirectTo: 'campanha' },
       { path: 'mapas', loadComponent: () => import('./pages/maps/maps.component').then((m) => m.MapsComponent) },
-      {
-        path: 'profit',
-        data: { key: 'profit', icon: 'spark' },
-        loadComponent: () => import('./pages/coming-soon/coming-soon.component').then((m) => m.ComingSoonComponent),
-      },
-      {
-        path: 'craft',
-        data: { key: 'craft', icon: 'sliders' },
-        loadComponent: () => import('./pages/coming-soon/coming-soon.component').then((m) => m.ComingSoonComponent),
-      },
-      { path: 'macros-chat', loadComponent: () => import('./pages/macros/macros.component').then((m) => m.MacrosComponent) },
+      { path: 'economia', loadComponent: () => import('./pages/tools/prices.component').then((m) => m.PricesComponent) },
+      // Profit Calculator, Craft e Macros agora ficam dentro de Ferramentas.
+      { path: 'profit', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=profit') },
+      { path: 'craft', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=craft') },
+      { path: 'macros-chat', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=macros') },
+      { path: 'ferramentas', loadComponent: () => import('./pages/tools/tools.component').then((m) => m.ToolsComponent) },
       { path: 'regex', loadComponent: () => import('./pages/regex/regex.component').then((m) => m.RegexComponent) },
       { path: 'configuracoes', loadComponent: () => import('./pages/settings/settings.component').then((m) => m.SettingsComponent) },
     ],
