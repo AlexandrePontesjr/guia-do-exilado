@@ -55,9 +55,13 @@ e reescrito em **Angular + Electron**. Créditos completos em [NOTICE.md](NOTICE
 
 Para mostrar na live o que o Guia mostra por cima do jogo (HUD, popups de item e waystone, menu de macros e o app aberto ao **segurar ESC**) **sem transmitir a tela inteira**: em **Configurações → Transmissão (OBS)**, ligue o link e copie o endereço. No OBS: Fontes → + → **Navegador**, cole o link e use a mesma proporção da sua tela (ex.: 2560 × 1440). O fundo é transparente e cada janela aparece no mesmo lugar e só enquanto estiver visível. É um espelho das janelas do próprio Guia (nunca do jogo); o servidor é local (127.0.0.1) e protegido por uma chave. Não mostre o link na live.
 
+## Checagem de preço
+
+Passe o mouse sobre um item no jogo e aperte **Ctrl+D** (a janela fecha sozinha ao afastar o mouse; segure Ctrl para manter) ou **Ctrl+Alt+D** (fica aberta até Esc, × ou clique fora). As teclas se trocam em **Configurações → Preço**. O app copia o item, monta os filtros (pseudo-mods de resistência e vida marcados, os demais mods desmarcados, como no Exiled Exchange 2) e consulta o site de trade da GGG; moedas e fragmentos usam o mercado de câmbio e o poe.ninja. A janela abre ao lado do painel do jogo, sem tirar o foco. Modelo: [Exiled Exchange 2](https://github.com/kvan7/Exiled-Exchange-2) (MIT). Detalhes: [docs/ESTUDO_PRICE_CHECK.md](docs/ESTUDO_PRICE_CHECK.md) e [docs/PRIVACIDADE.md](docs/PRIVACIDADE.md).
+
 ## Configurações
 
-Cada aba tem os próprios ajustes: **Campanha → Ajustes** (guia, cronômetro, HUD e atalhos de navegação), **Regex → Ajustes** (menu rápido F6), **Macros** (teclas F3 e F5) e **Mapas → Perfis e overlay** (Item info e omnikey). A aba **Configurações** guarda só o que é geral: idioma, tamanho do texto, log do jogo, janela, selo do canal, link do OBS e atualizações.
+Cada aba tem os próprios ajustes: **Campanha → Ajustes** (guia, cronômetro, HUD e atalhos de navegação), **Regex → Ajustes** (menu rápido F6), **Macros** (teclas F3 e F5) e **Mapas → Perfis e overlay** (Item info e omnikey). A aba **Configurações** (menu lateral) reúne o geral: Aparência e idioma, Integração com o jogo, Atalhos (todos), Overlays (tamanho e liga/desliga), Preço, Transmissão (OBS), Comportamento (ESC, bandeja, atualizações) e Sobre e créditos. O tamanho dos overlays 100% é o padrão atual (antes era 80%).
 
 ## Idioma e tamanho do texto
 
@@ -83,7 +87,7 @@ O app confere sozinho se há versão nova no GitHub (ao abrir e a cada 6 horas) 
 
 ## Selo do canal (Twitch / YouTube)
 
-No rodapé, um selo mostra **Ao vivo na Twitch** (com o jogo da live) quando o autor está no ar e, fora da live, o canal do **YouTube**. O app só lê um arquivo público do GitHub atualizado por um robô do próprio repositório; ele não fala com a Twitch e não envia nada seu. Dá para desligar em **Configurações**. Detalhes em [docs/TWITCH_STATUS.md](docs/TWITCH_STATUS.md).
+No rodapé, um selo mostra **Ao vivo na Twitch** (com o jogo da live) quando o autor está no ar e, fora da live, o canal do **YouTube**. O app só lê um arquivo público do GitHub atualizado por um robô do próprio repositório; ele não fala com a Twitch e não envia nada seu. O selo é fixo. Detalhes em [docs/TWITCH_STATUS.md](docs/TWITCH_STATUS.md).
 
 ## Aviso do Windows ao baixar (SmartScreen)
 

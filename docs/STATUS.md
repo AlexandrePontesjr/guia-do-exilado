@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Última atualização: 28/11/2026 · versão **0.4.3** (publicada no GitHub, com Release e EXEs)
+Última atualização: 28/11/2026 · versão **0.4.8** (código no GitHub; a Release com EXEs publicada continua a **0.4.3**)
 
 Este arquivo é o ponto de partida para retomar o trabalho (inclusive num chat novo). Atualize-o a cada entrega.
 Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQUITETURA.md) (como o código é organizado) ·
@@ -9,8 +9,10 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
 
 ## Para retomar rápido
 
-1. **A 0.4.3 está publicada** (inclui tudo de 0.3.9 a 0.4.3). Notas em [releases/v0.4.3.md](releases/v0.4.3.md). Qualquer
-   trabalho novo começa de uma working tree limpa; use a próxima versão (0.4.4 ou 0.5.0) ao gerar EXEs de teste.
+1. **O código da 0.4.8 está no GitHub (`main`), mas a última Release com EXEs é a 0.4.3** ([releases/v0.4.3.md](releases/v0.4.3.md)).
+   Falta escrever `docs/releases/v0.4.8.md` e rodar `publish-release.ps1` quando o autor mandar. A 0.4.8 reúne: Configurações com menu
+   lateral, visual padronizado, **checagem de preço** (modelo Exiled Exchange 2) e overlays com o 100% antigo = 80%. Para EXEs de
+   teste, suba o número da versão (0.4.9...) se o portátil atual estiver aberto.
 2. **Subir só quando o autor mandar.** Fluxo: varredura de privacidade → commit (identidade `zahduk`, termina com a linha
    `Co-Authored-By` pedida pelo ambiente) → `git push origin main` → `scripts/publish-release.ps1 -Tag vX.Y.Z -NotesFile docs/releases/vX.Y.Z.md`
    (envia o portátil e o instalador; o script envia uma cópia, então funciona mesmo com o EXE aberto). Detalhes em [REGRAS](REGRAS.md).
@@ -19,10 +21,13 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
 4. **Testar sem tocar na config real**: `GDE_USER_DATA=<pasta> GDE_SNAPSHOT_DIR=<pasta> GDE_SNAPSHOT_ROUTES=campanha,regex npx electron .`
    captura as janelas em PNG (ver [ARQUITETURA](ARQUITETURA.md)). Há também uma simulação do `GuideEngine` (serviços falsos) usada
    para validar respawn, troca de personagem e sincronização; os cenários estão descritos em "Guia" abaixo.
-5. **Nada foi testado dentro do jogo** desde a 0.3.8. Lista do que o autor precisa conferir logo abaixo (e que pode revelar bugs na 0.4.3).
+5. **Nada foi testado dentro do jogo** desde a 0.3.8 (a checagem de preço foi validada só com buscas reais fora do jogo e capturas). Lista do que o autor precisa conferir logo abaixo.
 
 ## Falta o autor testar no jogo
 
+- **Checagem de preço:** os dois atalhos (Ctrl+D fecha sozinho, Ctrl+Alt+D fixa), onde a janela abre (ao lado do painel do jogo), segurar Ctrl
+  mantendo aberta, duplo clique nos campos de número (foco volta ao jogo no Enter), se o personagem ainda anda ao usar o atalho, se o
+  "Aguarde N s" sumiu depois da correção dos limites, tamanho dos overlays no novo 100%.
 - Engasgo do HUD ao passar o mouse/arrastar (a causa provável, o `forward` do mouse, foi trocada por teste de posição).
 - "Respawn at checkpoint" não avançar a missão; trocar de personagem (inclusive logo depois de morrer) atualizar o passo.
 - Opcional com área própria (Mud Burrow, Venom Crypts, Azak Bog, Molten Vault) virando o objetivo do HUD e voltando ao sair.
@@ -45,6 +50,7 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
 | Omnikey | 🟡 Parcial: só item info | `electron/main.cjs` |
 | Map-info | ✅ Migrado e redesenhado (caveiras/estrelas) | aba **Mapas**, `map-info.service.ts` |
 | Chat macros | ✅ Migrado e redesenhado | aba **Macros**, `#/macros` |
+| (extra) Checagem de preço, modelo Exiled Exchange 2 | ✅ Primeira versão | `electron/trade.cjs`, `core/price/`, `price/` |
 | Minor QoL tools | ⏳ Próximo | — |
 | Act-decoder, cheat sheets, map tracker, stash/rune-ninja, anoints, sanctum, exchange, lootfilter, statlas, seed-explorer, TLDR | ⬜ Não iniciado | — |
 | Geartracker, PoB import, árvore de passivas | ⬜ Fora do escopo atual | — |
@@ -61,6 +67,7 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
 - **Mapas**: *Classificação* (3 caveiras de perigo, 3 estrelas de interesse, mínimos), *Busca de waystones*, *Perfis e overlay*
   (perfis de build e de farm, opções do overlay e **Item info/omnikey**).
 - **Macros**: atalhos F3/F5, lista com ícone/descrição/comando e edição por linha, prévia do menu do jogo.
+- **Preço** (sem aba própria): atalhos Ctrl+D / Ctrl+Alt+D, janela `#/price`; ajustes em Configurações → Preço. Ver a seção "Checagem de preço" abaixo.
 - **Configurações** (menu lateral, linhas compactas): Aparência e idioma · Integração com o jogo (log, personagem) · Atalhos (todos,
   os mesmos das abas) · Overlays (tamanho dos overlays e liga/desliga de HUD, item e waystone) · Transmissão (OBS) · Comportamento
   (ESC, bandeja, atualizações) · Sobre e créditos. O selo do canal no rodapé é fixo (sem opção).
@@ -108,6 +115,8 @@ Modelo do Exiled Exchange 2 (estudo em [ESTUDO_PRICE_CHECK.md](ESTUDO_PRICE_CHEC
 
 ## Próximos passos (ordem sugerida)
 
+0a. **Checagem de preço, próximas fases:** marcar enchants/anoints ("Allocates ..." com preço dos óleos, como o EE2), editor de runas, histórico de preço, ligas privadas (login), texto do item em português, atalho extra de wiki.
+
 0. **Checagem de preço**: primeira versão pronta (ver seção acima); estudo do Exiled Exchange 2 em [ESTUDO_PRICE_CHECK.md](ESTUDO_PRICE_CHECK.md) (referência clonada em
    `_referencia\Exiled-Exchange-2`, fora do projeto). Falta o autor decidir escopo da 1ª fase e fonte de preços (ver seção 7 do estudo).
 
@@ -120,7 +129,10 @@ Modelo do Exiled Exchange 2 (estudo em [ESTUDO_PRICE_CHECK.md](ESTUDO_PRICE_CHEC
 
 ## Histórico de entregas
 
-- **Não publicado (próxima 0.4.4)**: Configurações refeitas com menu lateral e textos curtos; padrão visual único para telas de
+- **0.4.8** (no GitHub, sem Release): checagem de preço, ajustes finos da janela (faixa categoria/base, Trade em destaque, tiers T1 amarelo
+  / T2 verde / T3 dourado, waystone sem nome nem iLvl, até 20 anúncios), correção dos limites de taxa por regra, foco do jogo preservado, overlays
+  100% = antigo 80% (config v8). Junto, o que estava em 0.4.4 abaixo.
+- **0.4.4 (agrupada na 0.4.8)**: Configurações refeitas com menu lateral e textos curtos; padrão visual único para telas de
   ajustes (`.set-row`, `.set-label`, `.set-ctrl`, `.set-group` em `styles.scss`), usado também em Campanha/Regex/Mapas › Ajustes;
   abas internas únicas (`.subtabs`, com ícones, em Campanha/Regex/Mapas) e margem lateral única (`--page-x`); textos do HUD e dos
   menus mais claros; escala de texto (`--fs-*`) e texto secundário mais claro; opção do selo do canal removida; "Tamanho dos overlays" saiu da
