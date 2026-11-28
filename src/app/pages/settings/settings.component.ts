@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { bridge } from '../../core/bridge';
+import { bridge, type ObsStatus } from '../../core/bridge';
 import { ConfigService } from '../../core/config.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
 import { LogWatcherService } from '../../core/log-watcher.service';
@@ -28,8 +28,51 @@ export class SettingsComponent {
   protected readonly isElectron = bridge.isElectron;
   protected readonly gameNameModes = ['en', 'pt'] as const;
 
+  protected readonly obsStatus = signal<ObsStatus | null>(null);
+  protected readonly obsCopied = signal(false);
+
   constructor() {
     void bridge.log.candidates().then((c) => this.candidates.set(c));
+    void this.refreshObs();
+  }
+
+  protected obs() {
+    return this.c().obs ?? { enabled: false, port: 47631, key: '' };
+  }
+
+  /** Endereço da Fonte de Navegador do OBS (a chave fica só neste computador). */
+  protected obsUrl(masked = false): string {
+    const o = this.obs();
+    return `http://127.0.0.1:${o.port}/?key=${masked ? '•'.repeat(12) : o.key}`;
+  }
+
+  protected newKey(): string {
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  protected async obsToggle(ev: Event): Promise<void> {
+    const enabled = (ev.target as HTMLInputElement).checked;
+    const o = this.obs();
+    this.cfg.patch('obs', { enabled, key: o.key || this.newKey() });
+    await this.refreshObs();
+  }
+
+  protected async obsRegenerate(): Promise<void> {
+    this.cfg.patch('obs', { key: this.newKey() });
+    await this.refreshObs();
+  }
+
+  protected async obsCopy(): Promise<void> {
+    await bridge.clipboard.write(this.obsUrl());
+    this.obsCopied.set(true);
+    setTimeout(() => this.obsCopied.set(false), 2000);
+  }
+
+  protected async refreshObs(): Promise<void> {
+    await new Promise((r) => setTimeout(r, 300));
+    this.obsStatus.set(await bridge.obs.status());
   }
 
   protected c() {

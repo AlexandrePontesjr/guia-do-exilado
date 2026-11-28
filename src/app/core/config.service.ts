@@ -33,6 +33,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   updates: { autoCheck: true },
   ui: { lang: 'pt-BR', gameNames: 'en', channelLink: true },
   window: { escMenu: true, startMinimized: true },
+  obs: { enabled: false, port: 47631, key: '' },
   mapInfo: { enabled: true, ranks: {}, hidden: {}, compact: true, hideNeutral: false, profile: 'Padrão', profiles: {}, interest: {}, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
   regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false },
 };

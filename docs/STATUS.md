@@ -71,6 +71,8 @@ Este arquivo registra o que já foi migrado do Exile-UI (AutoHotkey) para o Guia
 
 ## Histórico de entregas
 
+- **Próxima (local)**: link para o OBS (Fonte de Navegador) que espelha as janelas do Guia (HUD, popups de item/waystone, macros e o app aberto com ESC), cada uma na posição certa e só enquanto visível; servidor local em 127.0.0.1 com chave. Testado no Electron (HUD espelhado com transparência); falta testar no OBS de verdade e com item/macros/app.
+
 - **0.3.3**:
   - Abas "Profit Calculator" e "Craft" reservadas ("em breve").
   - Rodapé: o "por Zahduk" saiu e entrou o selo do canal (ao vivo na Twitch ↔ YouTube). Robô `.github/workflows/twitch-status.yml` grava o status na branch `status` (segredos da Twitch já cadastrados; ver docs/TWITCH_STATUS.md).

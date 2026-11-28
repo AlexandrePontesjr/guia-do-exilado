@@ -14,6 +14,12 @@ export interface UpdateStatus {
   checkedAt?: number;
 }
 
+export interface ObsStatus {
+  running: boolean;
+  port: number;
+  error: string;
+}
+
 export interface HudCommand {
   type: 'prev' | 'next' | 'openRoute' | 'pause';
 }
@@ -45,6 +51,7 @@ export interface ExiladoBridge {
     refresh(): Promise<ChannelStatus | null>;
     onStatus(cb: (s: ChannelStatus) => void): Unsub;
   };
+  obs: { status(): Promise<ObsStatus> };
   update: {
     get(): Promise<UpdateStatus | null>;
     check(): Promise<UpdateStatus>;
@@ -114,6 +121,7 @@ function browserFallback(): ExiladoBridge {
       openExternal: async (url) => (window.open(url, '_blank'), true),
     },
     channel: { get: async () => null, refresh: async () => null, onStatus: noop },
+    obs: { status: async () => ({ running: false, port: 0, error: '' }) },
     update: { get: async () => null, check: async () => ({ state: 'none', current: '0.0.0', kind: 'dev' }), install: async () => {}, onStatus: noop },
     macros: { onShow: noop, run: () => {}, close: () => {}, size: () => {} },
     item: { onShow: noop, size: () => {}, hide: () => {}, interactive: () => {} },

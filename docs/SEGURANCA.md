@@ -31,6 +31,14 @@ aberto ao lado do jogo. Toda função nova precisa seguir as regras abaixo.
 - Automatizar qualquer ação do jogo (a regra da GGG é: uma ação no servidor por tecla apertada pelo jogador).
 - Interceptar tráfego de rede do jogo.
 
+## Link para o OBS (opcional, desligado por padrão)
+
+Em Configurações → Transmissão (OBS) o app abre um servidor HTTP **só em 127.0.0.1** (não aparece na rede)
+que entrega, para uma Fonte de Navegador do OBS, imagens das **janelas do próprio Guia** (HUD, popups, macros e o app aberto com ESC), no lugar e enquanto estiverem visíveis.
+- São capturas das janelas do app (`capturePage`), nunca da tela nem do jogo.
+- As imagens só saem com uma **chave secreta** (gerada no computador do jogador, regenerável); a página confere o cabeçalho Host (anti DNS rebinding).
+- Só leitura: o OBS não manda comando nenhum ao app. Não toca no jogo e não envia nada à internet.
+
 ## Notas
 
 - O HUD funciona com o jogo em **janela** ou **tela cheia sem bordas** (*windowed fullscreen*).

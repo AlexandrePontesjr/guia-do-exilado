@@ -110,6 +110,8 @@ export interface AppConfig {
   updates: { autoCheck: boolean };
   ui: { lang: UiLang; gameNames: GameNamesMode; /** Selo do canal (Twitch/YouTube) no rodapé. */ channelLink?: boolean };
   window: { escMenu: boolean; startMinimized: boolean };
+  /** Fonte de Navegador do OBS: espelho das janelas do app (HUD, popups e app aberto com ESC), servidor local com chave. */
+  obs?: { enabled: boolean; port: number; key: string };
   itemInfo: { enabled: boolean; omnikey: boolean };
   mapInfo: {
     enabled: boolean;

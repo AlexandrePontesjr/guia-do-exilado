@@ -45,6 +45,10 @@ e reescrito em **Angular + Electron**. Créditos completos em [NOTICE.md](NOTICE
   - **Minhas Regex**: suas buscas com favoritos, variações, categorias e exportar/importar coleções. As favoritas aparecem na Campanha quando você chega na cidade.
   - Tudo é copiado para a área de transferência: no jogo, **Ctrl+F → Ctrl+V**.
 
+## Transmissão (OBS)
+
+Para mostrar na live o que o Guia mostra por cima do jogo (HUD, popups de item e waystone, menu de macros e o app aberto ao **segurar ESC**) **sem transmitir a tela inteira**: em **Configurações → Transmissão (OBS)**, ligue o link e copie o endereço. No OBS: Fontes → + → **Navegador**, cole o link e use a mesma proporção da sua tela (ex.: 2560 × 1440). O fundo é transparente e cada janela aparece no mesmo lugar e só enquanto estiver visível. É um espelho das janelas do próprio Guia (nunca do jogo); o servidor é local (127.0.0.1) e protegido por uma chave. Não mostre o link na live.
+
 ## Idioma
 
 Em **Configurações → Idioma**:

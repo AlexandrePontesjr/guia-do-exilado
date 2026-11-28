@@ -104,6 +104,27 @@
       <button class="btn small" (click)="resetHud()">{{ 'settings.hudReset' | t }}</button>
     </section>
 
+    <!-- Transmissão (OBS) -->
+    <section class="card sec">
+      <h3>{{ 'settings.obs' | t }}</h3>
+      <p class="hint">{{ 'settings.obsHint' | t }}</p>
+      <label class="switch"><input type="checkbox" [checked]="obs().enabled" (change)="obsToggle($event)" /> {{ 'settings.obsEnabled' | t }}</label>
+      @if (obs().enabled) {
+        @if (obsStatus(); as st) {
+          <p class="hint" [class.warn]="!st.running">
+            {{ st.running ? ('settings.obsRunning' | t) : ('settings.obsStopped' | t) }}{{ st.error ? ' — ' + st.error : '' }}
+          </p>
+        }
+        <div class="inline">
+          <input class="hk-input" readonly style="width: 100%" [value]="obsUrl(true)" />
+          <button class="btn small" (click)="obsCopy()">{{ obsCopied() ? ('settings.obsCopied' | t) : ('settings.obsCopy' | t) }}</button>
+        </div>
+        <p class="hint">{{ 'settings.obsHowTo' | t }}</p>
+        <p class="hint warn">{{ 'settings.obsWarn' | t }}</p>
+        <button class="btn small" (click)="obsRegenerate()">{{ 'settings.obsRegen' | t }}</button>
+      }
+    </section>
+
     <!-- Atalhos e Item info -->
     <section class="card sec">
       <h3>{{ 'settings.hotkeys' | t }}</h3>

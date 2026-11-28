@@ -21,6 +21,7 @@ const { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKe
 const { JsonStore } = require('./store.cjs');
 const { Updater } = require('./updater.cjs');
 const { ChannelWatcher } = require('./channel.cjs');
+const { ObsServer } = require('./obs-server.cjs');
 
 const DEV_URL = process.env.ELECTRON_DEV_URL || '';
 /**
@@ -70,6 +71,7 @@ let overGame = false;
 let escTimer = null;
 let updateTimer = null;
 let channel = null;
+let obs = null;
 const macroState = { visible: false, shownAt: 0, height: 300 };
 // Enquanto um chat macro usa a área de transferência, o item info ignora as mudanças.
 let suppressClipUntil = 0;
@@ -753,6 +755,76 @@ function registerHotkeys() {
 /* IPC                                                                 */
 /* ------------------------------------------------------------------ */
 
+/** Liga/desliga o servidor do OBS conforme Configurações → Transmissão (OBS). */
+function syncObsServer(prev) {
+  const c = config?.obs;
+  const want = !!(c?.enabled && c?.key);
+  const port = Number(c?.port) || 47631;
+  if (!obs) return;
+  if (!want) {
+    obs.stop();
+    stopObsMirror();
+    return;
+  }
+  if (!obs.running || obs.port !== port || prev?.obs?.key !== c.key || obs.error) obs.start(port);
+  startObsMirror();
+}
+
+/*
+ * Espelho para o OBS: a cada 250 ms confere quais janelas do app estão visíveis (HUD, popups,
+ * macros e o app aberto com ESC) e, se o OBS estiver conectado, manda a imagem de cada uma que mudou.
+ */
+let obsTimer = null;
+let obsBusy = false;
+const obsPrev = new Map();
+
+function startObsMirror() {
+  if (!obsTimer) obsTimer = setInterval(() => void obsMirrorTick(), 250);
+}
+
+function stopObsMirror() {
+  if (obsTimer) clearInterval(obsTimer);
+  obsTimer = null;
+  obsPrev.clear();
+}
+
+async function obsMirrorTick() {
+  if (!obs?.running || obsBusy) return;
+  obsBusy = true;
+  try {
+    const d = screen.getPrimaryDisplay().bounds;
+    if (obs.hasClients) obs.setScreen(d.width, d.height);
+    const wins = [
+      ['hud', hudWin, 1, true],
+      ['main', mainWin, 2, overGame],
+      ['macros', macroWin, 3, true],
+      ['item', itemWin, 4, true],
+    ];
+    for (const [name, win, z, allowed] of wins) {
+      if (!win || win.isDestroyed() || !allowed || !win.isVisible() || win.isMinimized()) {
+        obs.hideLayer(name);
+        obsPrev.delete(name);
+        continue;
+      }
+      if (!obs.hasClients) continue;
+      const b = win.getBounds();
+      const rect = { x: b.x - d.x, y: b.y - d.y, w: b.width, h: b.height };
+      const img = await win.webContents.capturePage();
+      if (img.isEmpty()) continue;
+      const hash = require('crypto').createHash('md5').update(img.toBitmap()).digest('hex');
+      const rectKey = JSON.stringify(rect);
+      const prev = obsPrev.get(name);
+      if (prev && prev.hash === hash && prev.rectKey === rectKey) continue;
+      obs.setLayer(name, prev && prev.hash === hash ? null : img.toPNG(), rect, z);
+      obsPrev.set(name, { hash, rectKey });
+    }
+  } catch (err) {
+    dlog('obs-mirror', { error: String(err?.message || err).slice(0, 120) });
+  } finally {
+    obsBusy = false;
+  }
+}
+
 function registerIpc() {
   ipcMain.handle('config:get', () => config);
   ipcMain.handle('config:set', (e, next) => {
@@ -771,6 +843,7 @@ function registerIpc() {
         saveHudPosition();
       }
     }
+    syncObsServer(prev);
     applyHudLock();
     lastEnvKey = '';
     pollEnv();
@@ -844,6 +917,7 @@ function registerIpc() {
 
   // Relay entre a janela principal (dona do estado) e o HUD.
   ipcMain.on('hud:state', (_e, snapshot) => send(hudWin, 'hud:state', snapshot));
+  ipcMain.handle('obs:status', () => ({ running: !!obs?.running, port: obs?.port || 0, error: obs?.error || '' }));
   ipcMain.on('hud:ready', () => {
     send(mainWin, 'hud:request-state', null);
   });
@@ -932,6 +1006,9 @@ app.whenReady().then(() => {
   // Selo da live no rodapé: só lê um JSON público do GitHub (desligável em Configurações).
   channel = new ChannelWatcher((st) => send(mainWin, 'channel:status', st), dlog, () => config?.ui?.channelLink !== false);
   channel.start();
+  // Fonte de Navegador do OBS: servidor local só em 127.0.0.1, desligado por padrão.
+  obs = new ObsServer(() => config, dlog);
+  syncObsServer(null);
   startClipboardWatch();
 
   // A leitura do log começa quando a interface chama `log:restart` (pronta para receber eventos).
@@ -982,6 +1059,8 @@ app.on('will-quit', () => {
   if (clipTimer) clearInterval(clipTimer);
   if (updateTimer) clearInterval(updateTimer);
   channel?.stop();
+  obs?.stop();
+  stopObsMirror();
   if (escTimer) clearInterval(escTimer);
   watcher?.stop();
 });
