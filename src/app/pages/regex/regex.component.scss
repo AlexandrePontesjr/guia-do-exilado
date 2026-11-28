@@ -3,7 +3,7 @@
 }
 
 .page {
-  padding: 18px clamp(24px, 3vw, 48px) 28px;
+  padding: 16px var(--page-x) 28px;
 }
 
 /* Cabeçalho compacto */
@@ -27,34 +27,10 @@
   }
 }
 
-/* Abas */
-.rtabs {
-  display: flex;
-  gap: 8px;
+.subtabs {
   margin-bottom: 16px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
-  button {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 18px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: transparent;
-    color: var(--text-2);
-    font-size: 1.05rem;
-    cursor: pointer;
-    &:hover {
-      color: var(--text);
-      border-color: var(--line-2);
-    }
-    &.on {
-      background: #2d2116;
-      border-color: #7a5a35;
-      color: #f4d9b0;
-    }
-  }
 }
 
 .seg {
@@ -165,7 +141,7 @@
   }
 }
 .hot-tag {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 1px 8px;
@@ -683,7 +659,7 @@
   border-top: 1px solid var(--line);
 }
 .hot-tag {
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 1px 8px;
@@ -717,7 +693,7 @@
 }
 .s-l {
   margin: 10px 0 2px;
-  font-size: 0.82rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.1em;
   color: var(--muted);
 }
@@ -807,6 +783,6 @@
   margin-left: auto;
 }
 
-.rtabs .gear {
+.subtabs .gear {
   margin-left: auto;
 }

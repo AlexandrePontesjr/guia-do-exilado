@@ -1,156 +1,436 @@
 <div class="page">
-  <div class="grid">
-    <!-- Idioma -->
-    <section class="card sec">
-      <h3>{{ 'settings.language' | t }}</h3>
-      <div class="field">
-        <span class="lbl">{{ 'settings.uiLang' | t }}</span>
-        <div class="seg">
-          <button [class.on]="c().ui.lang === 'pt-BR'" (click)="cfg.patch('ui', { lang: 'pt-BR' })">Português (Brasil)</button>
-          <button [class.on]="c().ui.lang === 'en'" (click)="cfg.patch('ui', { lang: 'en' })">English</button>
-        </div>
-      </div>
-      <div class="field">
-        <span class="lbl">{{ 'settings.appScale' | t }}</span>
-        <div class="inline">
-          <input type="range" min="0.9" max="1.5" step="0.05" [value]="c().ui.appScale ?? 1.1" (change)="cfg.patch('ui', { appScale: +$any($event.target).value })" />
-          <span class="muted">{{ ((c().ui.appScale ?? 1.1) * 100).toFixed(0) }}%</span>
-          <button class="btn small" (click)="cfg.patch('ui', { appScale: 1.1 })">{{ 'settings.appScaleReset' | t }}</button>
-        </div>
-        <p class="hint">{{ 'settings.appScaleHint' | t }}</p>
-      </div>
-      <div class="field">
-        <span class="lbl">{{ 'settings.gameNames' | t }}</span>
-        <div class="seg">
-          @for (m of gameNameModes; track m) {
-            <button [class.on]="c().ui.gameNames === m" (click)="cfg.patch('ui', { gameNames: m })">{{ 'settings.gameNames.' + m | t }}</button>
-          }
-        </div>
-        <p class="hint">{{ 'settings.languageHint' | t }}</p>
-      </div>
-    </section>
+  <!-- Menu das seções -->
+  <nav class="side">
+    @for (s of sections; track s.id) {
+      <button class="side-item" [class.on]="section() === s.id" (click)="go(s.id)">
+        <app-icon [name]="s.icon" [size]="18" />
+        <span>{{ 'set.nav.' + s.id | t }}</span>
+      </button>
+    }
+  </nav>
 
-    <!-- Log -->
-    <section class="card sec">
-      <h3>{{ 'settings.log' | t }}</h3>
-      <div class="field">
-        <span class="lbl">{{ 'settings.logFile' | t }}</span>
-        <label class="radio">
-          <input type="radio" name="logmode" [checked]="!c().log.file" (change)="setLogFile(null)" />
-          {{ 'settings.logAuto' | t }}
+  <div class="body">
+    @switch (section()) {
+      <!-- ===================== Aparência e idioma ===================== -->
+      @case ('appearance') {
+        <header class="set-head">
+          <h2>{{ 'set.nav.appearance' | t }}</h2>
+          <p>{{ 'set.appearance.sub' | t }}</p>
+        </header>
+
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.uiLang' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <select [value]="c().ui.lang" (change)="cfg.patch('ui', { lang: $any($event.target).value })">
+              <option value="pt-BR">Português (Brasil)</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.gameLang' | t }}</span>
+            <span class="d">{{ 'set.gameLang.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <select [value]="c().ui.gameNames" (change)="cfg.patch('ui', { gameNames: $any($event.target).value })">
+              <option value="en">{{ 'set.gameLang.en' | t }}</option>
+              <option value="pt">{{ 'set.gameLang.pt' | t }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.appScale' | t }}</span>
+            <span class="d">{{ 'set.appScale.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <input type="range" min="0.9" max="1.5" step="0.05" [value]="appScale()" (change)="cfg.patch('ui', { appScale: +$any($event.target).value })" />
+            <span class="val">{{ (appScale() * 100).toFixed(0) }}%</span>
+            <button class="icon-btn" [title]="'set.reset' | t" (click)="cfg.patch('ui', { appScale: 1.1 })"><app-icon name="reset" [size]="17" /></button>
+          </div>
+        </div>
+      }
+
+      <!-- ===================== Integração com o jogo ===================== -->
+      @case ('game') {
+        <header class="set-head">
+          <h2>{{ 'set.nav.game' | t }}</h2>
+          <p>{{ 'set.game.sub' | t }}</p>
+        </header>
+
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.log' | t }}</span>
+            @if (log.file()) {
+              <span class="d"><code [title]="log.file()">{{ shortPath(log.file()) }}</code></span>
+            } @else {
+              <span class="d">{{ 'set.log.none' | t }}</span>
+            }
+          </div>
+          <div class="set-ctrl">
+            <span class="status-dot" [class.ok]="log.status() === 'ok'" [class.bad]="log.status() !== 'ok'">
+              {{ (log.status() === 'ok' ? 'set.log.ok' : 'set.log.bad') | t }}
+            </span>
+            <button class="icon-btn" [title]="'set.log.reload' | t" (click)="restartLog()"><app-icon name="reset" [size]="17" /></button>
+          </div>
+        </div>
+
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.log.auto' | t }}</span>
+            <span class="d">{{ 'set.log.auto.d' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="!c().log.file" (change)="autoLog($event)" /></div>
         </label>
-        @for (cand of candidates(); track cand.file) {
-          <label class="radio">
-            <input type="radio" name="logmode" [checked]="c().log.file === cand.file" (change)="setLogFile(cand.file)" />
-            <code>{{ cand.file }}</code>
-          </label>
+
+        @if (c().log.file) {
+          <div class="set-row">
+            <div class="set-label">
+              <span class="t">{{ 'set.log.file' | t }}</span>
+            </div>
+            <div class="set-ctrl">
+              @if (candidates().length) {
+                <select class="file" [value]="c().log.file" (change)="setLogFile($any($event.target).value)">
+                  @for (cand of candidates(); track cand.file) {
+                    <option [value]="cand.file">{{ shortPath(cand.file) }}</option>
+                  }
+                  @if (!candidates().some(x => x.file === c().log.file)) {
+                    <option [value]="c().log.file">{{ shortPath(c().log.file) }}</option>
+                  }
+                </select>
+              }
+              <button class="btn small" (click)="pickLog()"><app-icon name="folder" [size]="16" /> {{ 'set.log.pick' | t }}</button>
+            </div>
+          </div>
         }
-        @if (c().log.file && !candidates().some(x => x.file === c().log.file)) {
-          <label class="radio">
-            <input type="radio" name="logmode" checked />
-            <code>{{ c().log.file }}</code>
-          </label>
-        }
-        <div class="row">
-          <button class="btn small" (click)="pickLog()"><app-icon name="folder" [size]="16" /> {{ 'settings.logPick' | t }}</button>
-          <button class="btn small" (click)="restartLog()"><app-icon name="reset" [size]="16" /> {{ 'settings.logRestart' | t }}</button>
+
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.character' | t }}</span>
+            <span class="d">{{ 'set.character.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <input class="text" [ngModel]="c().log.character" (change)="setCharacter($any($event.target).value)" [placeholder]="'set.character.ph' | t" />
+          </div>
         </div>
-        <p class="hint">
-          {{ 'settings.logCurrent' | t }}:
-          @if (log.file()) { <code>{{ log.file() }}</code> } @else { <span class="bad">{{ 'log.notFound' | t }}</span> }
-        </p>
-      </div>
-      <div class="field">
-        <span class="lbl">{{ 'settings.character' | t }}</span>
-        <input [ngModel]="c().log.character" (change)="setCharacter($any($event.target).value)" placeholder="—" />
-        <p class="hint">{{ 'settings.characterHint' | t }}</p>
-      </div>
-    </section>
+      }
 
-    <!-- Transmissão (OBS) -->
-    <section class="card sec">
-      <h3>{{ 'settings.obs' | t }}</h3>
-      <p class="hint">{{ 'settings.obsHint' | t }}</p>
-      <label class="switch"><input type="checkbox" [checked]="obs().enabled" (change)="obsToggle($event)" /> {{ 'settings.obsEnabled' | t }}</label>
-      @if (obs().enabled) {
-        @if (obsStatus(); as st) {
-          <p class="hint" [class.warn]="!st.running">
-            {{ st.running ? ('settings.obsRunning' | t) : ('settings.obsStopped' | t) }}{{ st.error ? ' — ' + st.error : '' }}
-          </p>
+      <!-- ===================== Atalhos ===================== -->
+      @case ('hotkeys') {
+        <header class="set-head">
+          <h2>{{ 'set.nav.hotkeys' | t }}</h2>
+          <p>{{ 'set.hotkeys.sub' | t }}</p>
+        </header>
+
+        @for (g of hotkeyGroups; track g.id) {
+          <h3 class="set-group">{{ 'set.hk.group.' + g.id | t }}</h3>
+          @for (h of g.keys; track h) {
+            <div class="set-row">
+              <div class="set-label"><span class="t">{{ 'settings.hk.' + h | t }}</span></div>
+              <div class="set-ctrl"><app-hotkey-field [name]="h" /></div>
+            </div>
+          }
         }
-        <div class="inline">
-          <input class="hk-input" readonly style="width: 100%" [value]="obsUrl(true)" />
-          <button class="btn small" (click)="obsCopy()">{{ obsCopied() ? ('settings.obsCopied' | t) : ('settings.obsCopy' | t) }}</button>
+      }
+
+      <!-- ===================== Overlays ===================== -->
+      @case ('overlays') {
+        <header class="set-head">
+          <h2>{{ 'set.nav.overlays' | t }}</h2>
+          <p>{{ 'set.overlays.sub' | t }}</p>
+        </header>
+
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.ovScale' | t }}</span>
+            <span class="d">{{ 'set.ovScale.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <input type="range" min="0.6" max="1.6" step="0.05" [value]="c().hud.scale" (change)="setHudScale($any($event.target).value)" />
+            <span class="val">{{ (c().hud.scale * 100).toFixed(0) }}%</span>
+            <button class="icon-btn" [title]="'set.reset' | t" (click)="setHudScale(1)"><app-icon name="reset" [size]="17" /></button>
+          </div>
         </div>
-        <p class="hint">{{ 'settings.obsHowTo' | t }}</p>
-        <p class="hint warn">{{ 'settings.obsWarn' | t }}</p>
-        <button class="btn small" (click)="obsRegenerate()">{{ 'settings.obsRegen' | t }}</button>
+
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.ov.hud' | t }}</span>
+            <span class="d">{{ 'set.ov.hud.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <button class="link-btn" (click)="$event.preventDefault(); open('/campanha', 'settings')">{{ 'set.more' | t }}</button>
+            <input type="checkbox" class="toggle" [checked]="c().hud.enabled" (change)="patchBool('hud', 'enabled', $event)" />
+          </div>
+        </label>
+
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.ov.item' | t }}</span>
+            <span class="d">{{ 'set.ov.item.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <button class="link-btn" (click)="$event.preventDefault(); open('/mapas')">{{ 'set.more' | t }}</button>
+            <input type="checkbox" class="toggle" [checked]="c().itemInfo.enabled" (change)="patchBool('itemInfo', 'enabled', $event)" />
+          </div>
+        </label>
+
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.ov.map' | t }}</span>
+            <span class="d">{{ 'set.ov.map.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <button class="link-btn" (click)="$event.preventDefault(); open('/mapas')">{{ 'set.more' | t }}</button>
+            <input type="checkbox" class="toggle" [checked]="c().mapInfo.enabled" (change)="patchBool('mapInfo', 'enabled', $event)" />
+          </div>
+        </label>
+
+        <p class="set-note foot">{{ 'set.overlays.menus' | t }}</p>
       }
-    </section>
 
-    <!-- Janela e canal -->
-    <section class="card sec">
-      <h3>{{ 'settings.window' | t }}</h3>
-      <label class="switch"><input type="checkbox" [checked]="c().window.escMenu" (change)="bool('window', 'escMenu', $event)" /> {{ 'settings.escMenu' | t }}</label>
-      <label class="switch"><input type="checkbox" [checked]="c().window.startMinimized" (change)="bool('window', 'startMinimized', $event)" /> {{ 'settings.startMinimized' | t }}</label>
+      <!-- ===================== Preço ===================== -->
+      @case ('price') {
+        <header class="set-head">
+          <h2>{{ 'set.nav.price' | t }}</h2>
+          <p>{{ 'set.price.sub' | t }}</p>
+        </header>
 
-      <label class="switch"><input type="checkbox" [checked]="c().ui.channelLink !== false" (change)="channelLink($event)" /> {{ 'settings.channelLink' | t }}</label>
-      <p class="hint">{{ 'settings.channelLinkHint' | t }}</p>
-    </section>
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.price.enable' | t }}</span>
+            <span class="d">{{ 'set.price.enable.d' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().price.enabled" (change)="patchBool('price', 'enabled', $event)" /></div>
+        </label>
 
-    <!-- Atualizações -->
-    <section class="card sec">
-      <h3><app-icon name="download" [size]="18" /> {{ 'update.title' | t }}</h3>
-      @if (updates.status(); as up) {
-        <p>{{ 'update.current' | t }}: <strong>{{ up.current }}</strong> ({{ 'update.kind.' + up.kind | t }})</p>
-        @switch (up.state) {
-          @case ('checking') { <p class="hint">{{ 'update.checking' | t }}</p> }
-          @case ('none') { <p class="hint">{{ 'update.upToDate' | t }}</p> }
-          @case ('available') { <p class="hint ok">{{ 'update.available' | t: { v: up.latest ?? '' } }}</p> }
-          @case ('error') { <p class="hint warn">{{ 'update.error' | t: { e: up.error ?? '' } }}</p> }
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.price.league' | t }}</span>
+            <span class="d">{{ leaguesError() || ('set.price.league.d' | t) }}</span>
+          </div>
+          <div class="set-ctrl">
+            <select [value]="c().price.league" (change)="patchPrice({ league: $any($event.target).value })">
+              <option value="">{{ 'set.price.league.auto' | t }}</option>
+              @for (l of leagues(); track l.id) {
+                <option [value]="l.id">{{ l.text }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.price.listing' | t }}</span>
+            <span class="d">{{ 'set.price.listing.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <select [value]="c().price.listing" (change)="patchPrice({ listing: $any($event.target).value })">
+              @for (m of listingModes; track m) {
+                <option [value]="m">{{ 'price.listing.' + m | t }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.price.range' | t }}</span>
+            <span class="d">{{ 'set.price.range.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <input type="range" min="0" max="30" step="1" [value]="c().price.statRange" (change)="patchPrice({ statRange: +$any($event.target).value })" />
+            <span class="val">{{ c().price.statRange }}%</span>
+            <button class="icon-btn" [title]="'set.reset' | t" (click)="patchPrice({ statRange: 10 })"><app-icon name="reset" [size]="17" /></button>
+          </div>
+        </div>
+
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.price.core' | t }}</span>
+            <span class="d">{{ 'set.price.core.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <select [value]="c().price.coreCurrency" (change)="patchPrice({ coreCurrency: $any($event.target).value })">
+              <option value="exalted">Exalted Orb</option>
+              <option value="chaos">Chaos Orb</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.price.seller' | t }}</span>
+            <span class="d">{{ 'set.price.seller.d' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().price.showSeller" (change)="patchBool('price', 'showSeller', $event)" /></div>
+        </label>
+
+        <h3 class="set-group gap">{{ 'set.price.keys' | t }}</h3>
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.price.key1' | t }}</span>
+            <span class="d">{{ 'set.price.key1.d' | t }}</span>
+          </div>
+          <div class="set-ctrl"><app-hotkey-field name="priceCheck" /></div>
+        </div>
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.price.key2' | t }}</span>
+            <span class="d">{{ 'set.price.key2.d' | t }}</span>
+          </div>
+          <div class="set-ctrl"><app-hotkey-field name="priceLocked" /></div>
+        </div>
+      }
+
+      <!-- ===================== Transmissão (OBS) ===================== -->
+      @case ('obs') {
+        <header class="set-head">
+          <h2>{{ 'set.nav.obs' | t }}</h2>
+          <p>{{ 'set.obs.sub' | t }}</p>
+        </header>
+
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.obs.enable' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="obs().enabled" (change)="obsToggle($event)" /></div>
+        </label>
+
+        @if (obs().enabled) {
+          <div class="set-row stack">
+            <div class="obs-status">
+              <span class="status-dot" [class.ok]="obsStatus()?.running" [class.bad]="obsStatus() && !obsStatus()?.running">
+                {{ (obsStatus()?.running ? 'set.obs.on' : 'set.obs.off') | t }}
+              </span>
+              @if (obsStatus()?.error) {
+                <span class="set-note warn">{{ obsStatus()?.error }}</span>
+              }
+            </div>
+            <div class="obs-link">
+              <code>{{ obsUrl(true) }}</code>
+              <button class="btn small" (click)="obsCopy()">
+                <app-icon [name]="obsCopied() ? 'check' : 'copy'" [size]="16" />
+                {{ (obsCopied() ? 'set.obs.copied' : 'set.obs.copy') | t }}
+              </button>
+            </div>
+          </div>
+
+          <div class="set-row stack">
+            <h3 class="set-group">{{ 'set.obs.how' | t }}</h3>
+            <ol class="steps">
+              <li>{{ 'set.obs.step1' | t }}</li>
+              <li>{{ 'set.obs.step2' | t }}</li>
+              <li>{{ 'set.obs.step3' | t }}</li>
+            </ol>
+            <p class="set-note">{{ 'set.obs.transparent' | t }}</p>
+          </div>
+
+          <div class="set-row stack">
+            <div class="callout">
+              <app-icon name="shield" [size]="20" />
+              <div>
+                <b>{{ 'set.obs.private' | t }}</b>
+                <p>{{ 'set.obs.private.d' | t }}</p>
+              </div>
+            </div>
+            <button class="link-btn end" (click)="obsRegenerate()"><app-icon name="reset" [size]="15" /> {{ 'set.obs.regen' | t }}</button>
+          </div>
         }
       }
-      <label class="switch"><input type="checkbox" [checked]="c().updates.autoCheck" (change)="bool('updates', 'autoCheck', $event)" /> {{ 'update.auto' | t }}</label>
-      <div class="row">
-        <button class="btn small" (click)="updates.check()"><app-icon name="reset" [size]="16" /> {{ 'update.checkNow' | t }}</button>
-        @if (updates.status()?.state === 'available' && updates.status()?.kind !== 'dev') {
-          <button class="btn small primary" (click)="updates.install()">{{ 'update.install' | t }}</button>
+
+      <!-- ===================== Comportamento ===================== -->
+      @case ('behavior') {
+        <header class="set-head">
+          <h2>{{ 'set.nav.behavior' | t }}</h2>
+          <p>{{ 'set.behavior.sub' | t }}</p>
+        </header>
+
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.esc' | t }}</span>
+            <span class="d">{{ 'set.esc.d' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().window.escMenu" (change)="patchBool('window', 'escMenu', $event)" /></div>
+        </label>
+
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.tray' | t }}</span>
+            <span class="d">{{ 'set.tray.d' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().window.startMinimized" (change)="patchBool('window', 'startMinimized', $event)" /></div>
+        </label>
+
+        <h3 class="set-group gap">{{ 'set.updates' | t }}</h3>
+
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.upd.auto' | t }}</span>
+            <span class="d">{{ 'set.upd.auto.d' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().updates.autoCheck" (change)="patchBool('updates', 'autoCheck', $event)" /></div>
+        </label>
+
+        @if (updates.status(); as up) {
+          <div class="set-row">
+            <div class="set-label">
+              <span class="t">{{ 'set.upd.version' | t: { v: up.current } }} <span class="kind">· {{ 'update.kind.' + up.kind | t }}</span></span>
+              @switch (up.state) {
+                @case ('checking') { <span class="d">{{ 'update.checking' | t }}</span> }
+                @case ('none') { <span class="d">{{ 'update.upToDate' | t }}</span> }
+                @case ('available') { <span class="d ok">{{ 'update.available' | t: { v: up.latest ?? '' } }}</span> }
+                @case ('error') { <span class="d warn">{{ 'set.upd.error' | t }}</span> }
+              }
+            </div>
+            <div class="set-ctrl">
+              @if (up.state === 'available' && up.kind !== 'dev') {
+                <button class="btn small primary" (click)="updates.install()">{{ 'update.install' | t }}</button>
+              } @else {
+                <button class="btn small" (click)="updates.check()"><app-icon name="reset" [size]="16" /> {{ 'update.checkNow' | t }}</button>
+              }
+            </div>
+          </div>
         }
-      </div>
-      <p class="hint">{{ 'update.hint' | t }}</p>
-    </section>
-
-    <!-- Segurança e privacidade / Sobre -->
-    <section class="card sec about">
-      <h2 class="ab-h"><app-icon name="shield" [size]="26" [stroke]="1.7" /> {{ 'about.safetyTitle' | t }}</h2>
-      <p>{{ 'about.safety1' | t }}</p>
-      <p>{{ 'about.safety2' | t }}</p>
-
-      <hr />
-
-      <h2 class="ab-h"><app-icon name="info" [size]="26" [stroke]="1.7" /> {{ 'about.title' | t }}</h2>
-      <div class="ab-name">Guia do Exilado</div>
-      <div class="ab-by">{{ 'about.by' | t }} ZAHDUK</div>
-      <div class="ab-badges">
-        <a class="badge" (click)="openUrl('https://github.com/zahduk/guia-do-exilado')"><app-icon name="branch" [size]="18" /> Open Source · MIT</a>
-        <span class="badge free"><app-icon name="heart" [size]="18" /> {{ 'about.free' | t }}</span>
-      </div>
-      <p>{{ 'about.inspired' | t }}</p>
-
-      <hr />
-
-      <div class="ab-src">{{ 'about.sources' | t }}</div>
-      @for (s of sources; track s.name) {
-        <a class="src" (click)="openUrl(s.url)">
-          <app-icon name="book" [size]="18" [stroke]="1.6" />
-          <span class="n">{{ s.name }}</span>
-          <span class="d">{{ 'about.src.' + s.id | t }}</span>
-        </a>
       }
 
-      <hr />
-      <p class="ab-foot">{{ 'about.ggg' | t }}</p>
-      <p class="ab-foot copyright">Exile-UI — Copyright (c) 2022 Lailloken — MIT License.</p>
-    </section>
+      <!-- ===================== Sobre e créditos ===================== -->
+      @case ('about') {
+        <header class="set-head">
+          <h2>{{ 'set.nav.about' | t }}</h2>
+        </header>
+
+        <div class="about-top">
+          <div>
+            <div class="ab-name">Guia do Exilado</div>
+            <div class="ab-by">{{ 'about.by' | t }} Zahduk</div>
+          </div>
+          <div class="ab-badges">
+            <button class="link-btn" (click)="openUrl('https://github.com/zahduk/guia-do-exilado')"><app-icon name="branch" [size]="16" /> Open source · MIT</button>
+            <span class="free"><app-icon name="heart" [size]="16" /> {{ 'about.free' | t }}</span>
+          </div>
+        </div>
+        <p class="set-note">{{ 'about.inspired' | t }}</p>
+
+        <h3 class="set-group gap">{{ 'about.safetyTitle' | t }}</h3>
+        <p class="para">{{ 'about.safety1' | t }}</p>
+        <p class="para">{{ 'about.safety2' | t }}</p>
+
+        <h3 class="set-group gap">{{ 'about.sources' | t }}</h3>
+        @for (s of sources; track s.name) {
+          <button class="set-row src" (click)="openUrl(s.url)">
+            <span class="set-label"><span class="t">{{ s.name }}</span></span>
+            <span class="d">{{ 'about.src.' + s.id | t }}</span>
+          </button>
+        }
+
+        <p class="set-note foot">{{ 'about.ggg' | t }}</p>
+        <p class="set-note small">Exile-UI — Copyright (c) 2022 Lailloken — MIT License.</p>
+      }
+    }
   </div>
 </div>

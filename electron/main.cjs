@@ -17,21 +17,24 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { LogWatcher } = require('./log-watcher.cjs');
 const { findClientLogs } = require('./poe-paths.cjs');
-const { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap } = require('./win32.cjs');
+const { foregroundHandle, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap } = require('./win32.cjs');
 const { JsonStore } = require('./store.cjs');
 const { Updater } = require('./updater.cjs');
 const { ChannelWatcher } = require('./channel.cjs');
 const { ObsServer } = require('./obs-server.cjs');
+const { TradeClient } = require('./trade.cjs');
 
 const DEV_URL = process.env.ELECTRON_DEV_URL || '';
 /**
  * Overlays (HUD, item info, macros) escalam com a altura da tela, como o Exile-UI:
  * 1080p = 100%, 1440p ≈ 133%, 4K ≈ 200%; o jogador ainda ajusta em Configurações → HUD.
  */
+const BASE_SCALE = 0.8;
 function overlayZoom() {
   const { bounds } = screen.getPrimaryDisplay();
   const user = Number(config?.hud?.scale) || 1;
-  return Math.max(0.75, Math.min(3, (bounds.height / 1080) * user));
+  // O tamanho 100% é o que antes era 80%: BASE_SCALE faz o padrão ficar menor (pedido do autor).
+  return Math.max(0.4, Math.min(3, (bounds.height / 1080) * BASE_SCALE * user));
 }
 const BASE_HUD = { width: 440, height: 300 };
 function hudSize() {
@@ -57,12 +60,19 @@ function regexWidth() {
 function macroWidth() {
   return regexWidth();
 }
+/** Janela de preço: um pouco menor que os outros overlays (tem bastante conteúdo). */
+function priceZoom() {
+  return overlayZoom();
+}
+function priceWidth() {
+  return Math.round(460 * priceZoom());
+}
 /** Tamanho do texto da janela principal (Configurações → Idioma e texto). */
 function appZoom() {
   return Math.max(0.8, Math.min(1.6, Number(config?.ui?.appScale) || 1.1));
 }
 function applyZoom(win) {
-  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(win === itemWin ? itemZoom() : win === regexWin || win === macroWin ? regexZoom() : overlayZoom());
+  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(win === itemWin ? itemZoom() : win === priceWin ? priceZoom() : win === regexWin || win === macroWin ? regexZoom() : overlayZoom());
 }
 
 // Desenvolvimento/testes: pasta de dados separada (não mexe nas configurações reais).
@@ -78,6 +88,8 @@ let hudWin = null;
 let itemWin = null;
 let macroWin = null;
 let regexWin = null;
+let priceWin = null;
+let trade = null;
 let updater = null;
 // Janela principal por cima do jogo (segurando ESC ou "Ver rota"); volta a minimizar ao clicar no jogo.
 let overGame = false;
@@ -96,6 +108,7 @@ let config = {};
 let watcher;
 let autoDetectTimer = null;
 let envTimer = null;
+let focusTimer = null;
 let lastEnvKey = '';
 // Estado do jogo visto pelo log: na tela de login/seleção de personagem ou dentro de uma área.
 const game = { atLogin: false, hasArea: false, campaign: false };
@@ -119,6 +132,9 @@ function dlog(...args) {
     /* ignora */
   }
 }
+const priceState = { visible: false, locked: false, engaged: false, holdMods: [], anchor: { x: 0, y: 0 }, shownAt: 0, height: 400, pending: null, lastKey: 0, prevFg: null, gameHwnd: null, guardUntil: 0 };
+let priceWatch = null;
+let pricePoll = null;
 const itemState = { visible: false, anchor: { x: 0, y: 0 }, shownAt: 0, height: 300 };
 let lastFg = { available: false, poeFocused: false };
 
@@ -191,16 +207,22 @@ function startWatcher() {
 /* Ambiente: foco do jogo e inatividade (AFK)                          */
 /* ------------------------------------------------------------------ */
 
+/** Liga/desliga os atalhos globais conforme o jogo (ou a janela de preço) está em primeiro plano. */
+function syncHotkeys(fg = foregroundInfo()) {
+  const priceFocused = !!priceWin && !priceWin.isDestroyed() && priceWin.isFocused();
+  const want = !fg.available || fg.poeFocused || priceFocused;
+  if (want !== hotkeysActive) {
+    hotkeysActive = want;
+    registerHotkeys();
+  }
+}
+
 function pollEnv() {
   const fg = foregroundInfo();
   lastFg = fg;
   if (macroState.visible && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || Date.now() - macroState.shownAt > 15000)) closeMacroMenu();
   if (regexState.visible && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || Date.now() - regexState.shownAt > 30000)) closeRegexMenu();
-  const wantHotkeys = !fg.available || fg.poeFocused;
-  if (wantHotkeys !== hotkeysActive) {
-    hotkeysActive = wantHotkeys;
-    registerHotkeys();
-  }
+  syncHotkeys(fg);
   const ours = BrowserWindow.getFocusedWindow() !== null;
   const idleSec = powerMonitor.getSystemIdleTime();
   const env = { focusDetection: fg.available, poeFocused: fg.poeFocused, appFocused: ours, idleSec };
@@ -277,6 +299,7 @@ function onEscHotkey() {
     if (down && !opened && Date.now() - started >= holdMs) {
       opened = true;
       hideItem();
+      hidePrice();
       if (macroState.visible) closeMacroMenu();
       if (regexState.visible) closeRegexMenu();
       showMainOverGame();
@@ -289,6 +312,7 @@ function onEscHotkey() {
       if (macroState.visible) closeMacroMenu();
       else if (regexState.visible) closeRegexMenu();
       else if (itemState.visible) hideItem();
+      else if (priceState.visible) hidePrice();
       else passEscToGame();
     }
   }, 20);
@@ -559,6 +583,159 @@ function hideItem() {
   itemWin.hide();
 }
 
+/* ------------------------------------------------------------------ */
+/* Checagem de preço (modelo do Exiled Exchange 2)                     */
+/* ------------------------------------------------------------------ */
+
+function createPriceWindow() {
+  priceWin = new BrowserWindow({
+    width: priceWidth(),
+    height: priceState.height,
+    show: false,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    focusable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    alwaysOnTop: true,
+    fullscreenable: false,
+    backgroundColor: '#00000000',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  priceWin.setAlwaysOnTop(true, 'screen-saver');
+  // Ao terminar de digitar, devolve o foco ao jogo (a janela volta a não ser focável).
+  priceWin.on('blur', () => {
+    if (priceWin && !priceWin.isDestroyed()) priceWin.setFocusable(false);
+  });
+  priceWin.loadURL(overlayUrl('price', 'price'));
+  priceWin.webContents.on('did-finish-load', () => applyZoom(priceWin));
+  priceWin.on('closed', () => (priceWin = null));
+}
+
+/**
+ * Posição igual à do Exiled Exchange 2: fica ao lado do painel lateral do jogo, do lado oposto ao cursor
+ * (cursor na metade direita → janela à esquerda do painel direito; senão, à direita do painel esquerdo).
+ * O painel do jogo tem 986/1600 da altura da tela.
+ */
+function placePriceWindow() {
+  if (!priceWin) return;
+  const c = priceState.anchor;
+  const { bounds } = screen.getDisplayNearestPoint(c);
+  const w = priceWidth();
+  const h = Math.min(priceState.height, bounds.height - 12);
+  const panel = Math.round(bounds.height * (986 / 1600));
+  const x = c.x - bounds.x > bounds.width / 2 ? bounds.x + bounds.width - panel - w : bounds.x + panel;
+  const y = bounds.y + 6;
+  priceWin.setBounds({ x: Math.round(Math.max(bounds.x, x)), y, width: w, height: h });
+}
+
+function showPrice(text, locked) {
+  if (!priceWin) return;
+  hideItem();
+  priceState.anchor = screen.getCursorScreenPoint();
+  priceState.shownAt = Date.now();
+  priceState.visible = true;
+  priceState.locked = !!locked;
+  priceState.engaged = false;
+  priceState.guardUntil = Date.now() + 1500;
+  priceState.holdMods = modifiersOf(locked ? config?.hotkeys?.priceLocked : config?.hotkeys?.priceCheck);
+  startPriceWatch();
+  send(priceWin, 'price:show', { text, locked: !!locked });
+  placePriceWindow();
+  priceWin.showInactive();
+}
+
+function hidePrice() {
+  if (!priceWin || !priceState.visible) return;
+  priceState.visible = false;
+  stopPriceWatch();
+  priceWin.setFocusable(false);
+  priceWin.hide();
+}
+
+/**
+ * Dois modos, como o Exiled Exchange 2:
+ *  - "fechar sozinho" (padrão Ctrl+D): fecha ao afastar o mouse; segurar Ctrl mantém aberta;
+ *  - "sem fechar sozinho" (padrão Ctrl+Alt+D): fica aberta até Esc, × ou clique fora.
+ * Um aperto = uma cópia do item e uma busca.
+ */
+function startPriceCheck(locked) {
+  const now = Date.now();
+  // Repetição automática da tecla (começa ~500 ms depois): ignora enquanto espera o item ou logo depois de abrir.
+  if (now - priceState.lastKey < 350 || priceState.pending || (priceState.visible && now - priceState.shownAt < 1200)) return;
+  priceState.lastKey = now;
+  const fg = foregroundInfo();
+  const ours = !!priceWin && !priceWin.isDestroyed() && priceWin.isFocused();
+  if (!fg.poeFocused && !ours) return;
+  if (priceState.visible && priceState.locked && locked) {
+    hidePrice();
+    return;
+  }
+  // Guarda a janela do jogo: se algo tirar o foco dela logo depois de abrir a janela de preço, o foco volta.
+  if (fg.poeFocused) priceState.gameHwnd = foregroundHandle();
+  const accel = locked ? config?.hotkeys?.priceLocked : config?.hotkeys?.priceCheck;
+  priceState.pending = { locked, until: now + 1500 };
+  copyItemForPrice(accel || '', !locked);
+  // Verifica a área de transferência a cada 40 ms enquanto espera o item (como o Exiled Exchange 2: 48 ms).
+  if (pricePoll) clearInterval(pricePoll);
+  pricePoll = setInterval(() => {
+    if (!priceState.pending || Date.now() > priceState.pending.until) {
+      clearInterval(pricePoll);
+      pricePoll = null;
+      priceState.pending = null;
+      return;
+    }
+    void clipboardTick();
+  }, 40);
+}
+
+function startPriceWatch() {
+  if (priceWatch) return;
+  priceWatch = setInterval(priceTick, 60);
+}
+function stopPriceWatch() {
+  if (priceWatch) clearInterval(priceWatch);
+  priceWatch = null;
+}
+
+let priceKeyWasDown = false;
+/** Fecha: Esc, clique fora ou (no modo "fechar sozinho") afastar o mouse sem segurar Ctrl. */
+function priceTick() {
+  if (!priceState.visible || !priceWin || priceWin.isDestroyed()) return stopPriceWatch();
+  const p = screen.getCursorScreenPoint();
+  const b = priceWin.getBounds();
+  const inside = p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
+  const age = Date.now() - priceState.shownAt;
+  // Rede de segurança: se o jogo perdeu o foco sem o jogador pedir (a janela de preço nunca deve tirá-lo), devolve.
+  if (Date.now() < priceState.guardUntil && priceState.gameHwnd && !priceWin.isFocused() && !foregroundInfo().poeFocused) restoreForeground(priceState.gameHwnd);
+  // Clique do botão esquerdo fora da janela = "hide-on-blur" do Exiled Exchange 2.
+  const click = isKeyDown(0x01);
+  if (click && !priceKeyWasDown && !inside && age > 500 && !priceWin.isFocused()) {
+    priceKeyWasDown = true;
+    return hidePrice();
+  }
+  priceKeyWasDown = click;
+  if (priceState.locked) return;
+  if (inside) {
+    priceState.engaged = true;
+    return;
+  }
+  const holding = priceState.holdMods.some((m) => isKeyDown(m === 'ctrl' ? 0x11 : m === 'alt' ? 0x12 : 0x10));
+  if (holding || age < 600) return;
+  // Antes de entrar na janela, conta a distância até o ponto do item; depois, até a própria janela.
+  const margin = Math.round(40 * priceZoom());
+  let dist;
+  if (priceState.engaged) {
+    const dx = Math.max(b.x - p.x, 0, p.x - (b.x + b.width));
+    const dy = Math.max(b.y - p.y, 0, p.y - (b.y + b.height));
+    dist = Math.hypot(dx, dy);
+  } else {
+    dist = Math.hypot(p.x - priceState.anchor.x, p.y - priceState.anchor.y);
+  }
+  if (dist > margin) hidePrice();
+}
+
 let clipBusy = false;
 async function clipboardTick() {
   if (clipBusy) return;
@@ -600,15 +777,26 @@ async function clipboardTickInner() {
   if (changed) {
     lastClip = text;
     const isItem = looksLikeItem(text);
+    // O jogo não copiou um item (cursor em lugar vazio): não deixa o pedido de preço pegar uma cópia qualquer depois.
+    if (!isItem) priceState.pending = null;
     if (isItem) {
       // Foco medido agora (não o do último segundo): o jogador acabou de copiar no jogo.
       const fg = foregroundInfo();
       lastFg = fg;
-      const ok = !fg.available || fg.poeFocused || Date.now() < forceShowUntil || !!process.env.GDE_SNAPSHOT_DIR;
+      const priceWanted = !!priceState.pending && Date.now() < priceState.pending.until;
+      const ok = !fg.available || fg.poeFocused || priceWanted || Date.now() < forceShowUntil || !!process.env.GDE_SNAPSHOT_DIR;
       dlog('item copiado', { ok, poeFocused: fg.poeFocused, cls: fg.className, firstLine: text.split(/\r?\n/)[0] });
       if (ok) {
-        showItem(text);
-        return;
+        const pend = priceState.pending;
+        priceState.pending = null;
+        if (pend && Date.now() < pend.until) {
+          showPrice(text, pend.locked);
+          return;
+        }
+        if (config?.itemInfo?.enabled !== false) {
+          showItem(text);
+          return;
+        }
       }
     }
   }
@@ -626,12 +814,14 @@ async function clipboardTickInner() {
 }
 
 function startClipboardWatch() {
-  const enabled = config?.itemInfo?.enabled !== false;
+  const enabled = config?.itemInfo?.enabled !== false || config?.price?.enabled !== false;
   if (enabled && !clipTimer) {
     void readClipboardText().then((t) => (lastClip = t)); // ignora o que já estava copiado antes
     lastSeq = clipboardSequence();
     dlog('item info ligado', { seq: lastSeq });
-    clipTimer = setInterval(clipboardTick, 200);
+    clipTimer = setInterval(() => {
+      void clipboardTick();
+    }, 200);
   } else if (!enabled && clipTimer) {
     clearInterval(clipTimer);
     clipTimer = null;
@@ -867,6 +1057,11 @@ function registerHotkeys() {
   if (config?.window?.escMenu !== false) bindFn('Escape', onEscHotkey);
   bindFn(hk.macroMenu, () => (macroState.visible ? closeMacroMenu() : openMacroMenu()));
   bindFn(hk.regexMenu, () => (regexState.visible ? closeRegexMenu() : openRegexMenu()));
+  if (config?.price?.enabled !== false) {
+    if (hk.priceLocked && hk.priceLocked === hk.priceCheck) dlog('atalhos de preço iguais: só o primeiro vale', { key: hk.priceLocked });
+    bindFn(hk.priceLocked, () => startPriceCheck(true));
+    bindFn(hk.priceCheck, () => startPriceCheck(false));
+  }
   const bind = (accel, cmd) => {
     if (!accel) return;
     try {
@@ -1014,10 +1209,10 @@ function registerIpc() {
     config = next || {};
     configStore.write(config);
     if (prev?.log?.file !== config?.log?.file || prev?.log?.character !== config?.log?.character) startWatcher();
-    if (JSON.stringify(prev?.hotkeys) !== JSON.stringify(config?.hotkeys) || prev?.itemInfo?.omnikey !== config?.itemInfo?.omnikey) registerHotkeys();
+    if (JSON.stringify(prev?.hotkeys) !== JSON.stringify(config?.hotkeys) || prev?.itemInfo?.omnikey !== config?.itemInfo?.omnikey || prev?.price?.enabled !== config?.price?.enabled) registerHotkeys();
     startClipboardWatch();
     if (prev?.hud?.scale !== config?.hud?.scale) {
-      for (const w of [hudWin, itemWin, macroWin, regexWin]) applyZoom(w);
+      for (const w of [hudWin, itemWin, macroWin, regexWin, priceWin]) applyZoom(w);
       if (hudWin) {
         const b = hudWin.getBounds();
         const size = hudSize();
@@ -1030,7 +1225,7 @@ function registerIpc() {
     applyHudLock();
     lastEnvKey = '';
     pollEnv();
-    for (const w of [mainWin, hudWin, itemWin, macroWin]) if (w && !w.isDestroyed() && w.webContents !== e.sender) send(w, 'config:changed', config);
+    for (const w of [mainWin, hudWin, itemWin, macroWin, priceWin]) if (w && !w.isDestroyed() && w.webContents !== e.sender) send(w, 'config:changed', config);
     return true;
   });
 
@@ -1083,6 +1278,42 @@ function registerIpc() {
     if (itemState.visible) placeItemWindow();
   });
   ipcMain.on('item:hide', () => hideItem());
+  ipcMain.on('price:size', (_e, height) => {
+    priceState.height = Math.max(120, Math.min(1600, Math.round((Number(height) || 400) * priceZoom())));
+    if (priceState.visible) placePriceWindow();
+  });
+  ipcMain.on('price:close', () => hidePrice());
+  ipcMain.on('price:focus', () => {
+    // Só quando o jogador clica num campo de número: a janela fica focável para receber o teclado.
+    if (!priceWin || priceWin.isDestroyed() || !priceState.visible) return;
+    priceState.engaged = true;
+    if (!priceWin.isFocused()) priceState.prevFg = foregroundHandle();
+    priceWin.setFocusable(true);
+    priceWin.focus();
+  });
+  ipcMain.on('price:blur', () => {
+    if (!priceWin || priceWin.isDestroyed()) return;
+    priceWin.blur();
+    priceWin.setFocusable(false);
+    // Devolve o foco ao jogo, senão os atalhos só voltam depois de um clique nele.
+    if (priceState.prevFg) restoreForeground(priceState.prevFg);
+    priceState.prevFg = null;
+    priceState.guardUntil = Date.now() + 1500;
+  });
+  const priceCall = (fn) => async (_e, ...args) => {
+    try {
+      return { ok: true, data: await fn(...args) };
+    } catch (err) {
+      dlog('preço: erro', { msg: err.message, status: err.status, network: err.network, detail: err.detail });
+      return { ok: false, error: String(err.message || err), retry: err.retry || 0 };
+    }
+  };
+  ipcMain.handle('price:leagues', priceCall(() => trade.leagues()));
+  ipcMain.handle('price:data', priceCall(() => trade.data()));
+  ipcMain.handle('price:search', priceCall((league, query) => trade.search(String(league), query)));
+  ipcMain.handle('price:fetch', priceCall((ids, queryId) => trade.fetchListings(ids, String(queryId))));
+  ipcMain.handle('price:exchange', priceCall((league, query) => trade.exchange(String(league), query)));
+  ipcMain.handle('price:ninja', priceCall((league, type) => trade.ninja(String(league), String(type))));
   ipcMain.handle('channel:get', () => channel?.status ?? null);
   ipcMain.handle('channel:refresh', () => channel?.check());
   ipcMain.handle('update:get', () => updater?.status ?? null);
@@ -1193,6 +1424,10 @@ app.whenReady().then(() => {
   createItemWindow();
   createMacroWindow();
   createRegexWindow();
+  createPriceWindow();
+  trade = new TradeClient(dlog);
+  // Aquece o cache (dados do site e liga) para a primeira checagem ser rápida.
+  if (config?.price?.enabled !== false) setTimeout(() => void trade.warmUp(config?.price?.league || ''), 4000);
   registerHotkeys();
 
   // Atualizador: confere a última Release do GitHub ao abrir e a cada 6 horas.
@@ -1202,8 +1437,8 @@ app.whenReady().then(() => {
   };
   setTimeout(autoCheck, 8000);
   updateTimer = setInterval(autoCheck, 6 * 60 * 60 * 1000);
-  // Selo da live no rodapé: só lê um JSON público do GitHub (desligável em Configurações).
-  channel = new ChannelWatcher((st) => send(mainWin, 'channel:status', st), dlog, () => config?.ui?.channelLink !== false);
+  // Selo da live no rodapé (sempre visível): só lê um JSON público do GitHub.
+  channel = new ChannelWatcher((st) => send(mainWin, 'channel:status', st), dlog, () => true);
   channel.start();
   // Fonte de Navegador do OBS: servidor local só em 127.0.0.1, desligado por padrão.
   obs = new ObsServer(() => config, dlog);
@@ -1212,6 +1447,8 @@ app.whenReady().then(() => {
 
   // A leitura do log começa quando a interface chama `log:restart` (pronta para receber eventos).
   envTimer = setInterval(pollEnv, 1000);
+  // O foco do jogo é conferido a cada 150 ms para os atalhos valerem logo que o jogo ganha o foco.
+  focusTimer = setInterval(() => syncHotkeys(), 150);
 
 
   // Apenas para desenvolvimento: captura as duas janelas em PNG e fecha (GDE_SNAPSHOT_DIR=pasta).
@@ -1223,6 +1460,10 @@ app.whenReady().then(() => {
       if (process.env.GDE_SNAPSHOT_ITEM) {
         showItem(fs.readFileSync(process.env.GDE_SNAPSHOT_ITEM, 'utf8'));
         await new Promise((r) => setTimeout(r, 2500));
+      }
+      if (process.env.GDE_SNAPSHOT_PRICE) {
+        showPrice(fs.readFileSync(process.env.GDE_SNAPSHOT_PRICE, 'utf8'), true);
+        await new Promise((r) => setTimeout(r, Number(process.env.GDE_SNAPSHOT_PRICE_WAIT || 9000)));
       }
       if (process.env.GDE_SNAPSHOT_MACROS) {
         macroState.visible = true;
@@ -1245,7 +1486,7 @@ app.whenReady().then(() => {
         regexWin.showInactive();
         await new Promise((r) => setTimeout(r, 1500));
       }
-      for (const [name, win] of [['main', mainWin], ['hud', hudWin], ['item', itemWin], ['macros', macroWin], ['regex', regexWin]]) {
+      for (const [name, win] of [['main', mainWin], ['hud', hudWin], ['item', itemWin], ['macros', macroWin], ['regex', regexWin], ['price', priceWin]]) {
         if (!win) continue;
         try {
           const img = await win.webContents.capturePage();
@@ -1268,6 +1509,7 @@ app.whenReady().then(() => {
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   if (envTimer) clearInterval(envTimer);
+  if (focusTimer) clearInterval(focusTimer);
   if (autoDetectTimer) clearInterval(autoDetectTimer);
   if (clipTimer) clearInterval(clipTimer);
   if (updateTimer) clearInterval(updateTimer);

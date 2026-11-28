@@ -35,6 +35,24 @@ export interface HudCommand {
   type: 'prev' | 'next' | 'openRoute' | 'pause';
 }
 
+/** Resposta dos pedidos de preço (o processo principal nunca lança: devolve ok/erro). */
+export type PriceReply<T> = { ok: true; data: T } | { ok: false; error: string; retry?: number };
+
+export interface ExiladoPriceApi {
+  onShow(cb: (p: { text: string; locked: boolean }) => void): Unsub;
+  size(height: number): void;
+  close(): void;
+  /** Pede o teclado para digitar num campo (a janela normalmente não rouba o foco do jogo). */
+  focus(): void;
+  blur(): void;
+  leagues(): Promise<PriceReply<{ list: { id: string; text: string }[]; suggested: string }>>;
+  data(): Promise<PriceReply<{ stats: unknown[]; items: unknown[]; static: unknown[] }>>;
+  search(league: string, query: unknown): Promise<PriceReply<{ id: string; result: string[]; total: number; inexact: boolean }>>;
+  fetch(ids: string[], queryId: string): Promise<PriceReply<unknown[]>>;
+  exchange(league: string, query: unknown): Promise<PriceReply<{ id: string; total: number; result: unknown[] }>>;
+  ninja(league: string, type: string): Promise<PriceReply<{ rates: Record<string, number>; primary: string; lines: Record<string, { name: string; value: number; change: number | null; volume: number | null; detailsId: string }> } | null>>;
+}
+
 export interface ExiladoBridge {
   isElectron: boolean;
   config: {
@@ -88,6 +106,7 @@ export interface ExiladoBridge {
     hide(): void;
     interactive(on: boolean): void;
   };
+  price: ExiladoPriceApi;
   hud: {
     sendState(s: HudSnapshot): void;
     onState(cb: (s: HudSnapshot) => void): Unsub;
@@ -144,6 +163,19 @@ function browserFallback(): ExiladoBridge {
     macros: { onShow: noop, run: () => {}, close: () => {}, size: () => {} },
     regex: { onShow: noop, onKey: noop, pick: () => {}, close: () => {}, size: () => {} },
     item: { onShow: noop, size: () => {}, hide: () => {}, interactive: () => {} },
+    price: {
+      onShow: noop,
+      size: () => {},
+      close: () => {},
+      focus: () => {},
+      blur: () => {},
+      leagues: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+      data: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+      search: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+      fetch: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+      exchange: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+      ninja: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+    },
     hud: {
       sendState: () => {},
       onState: noop,

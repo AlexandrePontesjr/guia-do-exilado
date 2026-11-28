@@ -23,6 +23,7 @@ function load() {
       GetForegroundWindow: user32.func('void* __stdcall GetForegroundWindow()'),
       GetClassNameW: user32.func('int __stdcall GetClassNameW(void* hWnd, _Out_ uint16_t* buf, int max)'),
       GetWindowTextW: user32.func('int __stdcall GetWindowTextW(void* hWnd, _Out_ uint16_t* buf, int max)'),
+      SetForegroundWindow: user32.func('bool __stdcall SetForegroundWindow(void* hWnd)'),
       GetClipboardSequenceNumber: user32.func('uint32_t __stdcall GetClipboardSequenceNumber()'),
       GetAsyncKeyState: user32.func('int16_t __stdcall GetAsyncKeyState(int vKey)'),
       keybd_event: user32.func('void __stdcall keybd_event(uint8_t vk, uint8_t scan, uint32_t flags, uintptr_t extra)'),
@@ -78,6 +79,86 @@ function sendAdvancedCopy() {
   a.keybd_event(VK_MENU, 0, KEYUP, 0);
   a.keybd_event(VK_CONTROL, 0, KEYUP, 0);
   return true;
+}
+
+const MOD_VK = { ctrl: 0x11, control: 0x11, alt: 0x12, shift: 0x10 };
+
+/** Código de tecla virtual de um pedaço de atalho do Electron ("Ctrl", "D", "F7", "Space"...). */
+function vkOf(token) {
+  const t = String(token).trim();
+  const low = t.toLowerCase();
+  if (MOD_VK[low]) return MOD_VK[low];
+  if (/^[a-z]$/i.test(t)) return t.toUpperCase().charCodeAt(0);
+  if (/^[0-9]$/.test(t)) return t.charCodeAt(0);
+  const f = /^f(\d{1,2})$/i.exec(t);
+  if (f && Number(f[1]) >= 1 && Number(f[1]) <= 24) return 0x70 + Number(f[1]) - 1;
+  const map = { space: 0x20, tab: 0x09, enter: 0x0d, return: 0x0d, backspace: 0x08, delete: 0x2e, insert: 0x2d, home: 0x24, end: 0x23, pageup: 0x21, pagedown: 0x22, up: 0x26, down: 0x28, left: 0x25, right: 0x27, capslock: 0x14 };
+  return map[low] || 0;
+}
+
+/** Quais modificadores (ctrl/alt/shift) o atalho tem. */
+function modifiersOf(accelerator) {
+  return String(accelerator || '')
+    .split('+')
+    .map((x) => x.trim().toLowerCase())
+    .filter((x) => x === 'ctrl' || x === 'control' || x === 'alt' || x === 'shift')
+    .map((x) => (x === 'control' ? 'ctrl' : x));
+}
+
+/**
+ * COPIAR O ITEM para a checagem de preço (uma vez por tecla do jogador), como o Exiled Exchange 2:
+ *  1. solta as teclas do atalho (o jogo não vê "Ctrl+D" nem fica com tecla presa);
+ *  2. aperta Ctrl+Alt (só as que o jogador ainda não está segurando, se `keep`) e toca C;
+ *  3. 10 ms depois solta o que apertou (o jogo às vezes ignora soltura imediata).
+ * @param accelerator atalho usado pelo jogador (ex.: "Ctrl+Alt+D")
+ * @param keep se true, mantém os modificadores que o jogador segura (modo "fechar sozinho": segurar Ctrl mantém a janela)
+ */
+function copyItemForPrice(accelerator, keep) {
+  const a = load();
+  if (!a) return false;
+  const KEYUP = 0x0002;
+  const held = new Set(modifiersOf(accelerator));
+  const tokens = String(accelerator || '').split('+').map((x) => x.trim()).filter(Boolean);
+  // 1) solta as teclas do atalho (a de letra sempre; os modificadores só se não for para mantê-los)
+  for (const t of [...tokens].reverse()) {
+    const vk = vkOf(t);
+    if (!vk) continue;
+    const isMod = !!MOD_VK[t.toLowerCase()];
+    if (isMod && keep) continue;
+    a.keybd_event(vk, 0, KEYUP, 0);
+  }
+  // 2) modificadores necessários para o texto avançado (Ctrl+Alt)
+  const need = [0x11, 0x12].filter((vk) => !(keep && ((vk === 0x11 && held.has('ctrl')) || (vk === 0x12 && held.has('alt')))));
+  for (const vk of need) a.keybd_event(vk, 0, 0, 0);
+  a.keybd_event(0x43, 0, 0, 0);
+  a.keybd_event(0x43, 0, KEYUP, 0);
+  // 3) soltura com pequeno atraso
+  setTimeout(() => {
+    for (const vk of [...need].reverse()) a.keybd_event(vk, 0, KEYUP, 0);
+  }, 10);
+  return true;
+}
+
+/** Guarda a janela em primeiro plano (para devolver o foco a ela depois). */
+function foregroundHandle() {
+  const a = load();
+  if (!a) return null;
+  try {
+    return a.GetForegroundWindow() || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Devolve o foco a uma janela guardada (como um Alt+Tab de volta ao jogo, depois de digitar na janela de preço). */
+function restoreForeground(hwnd) {
+  const a = load();
+  if (!a || !hwnd) return false;
+  try {
+    return !!a.SetForegroundWindow(hwnd);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -156,4 +237,4 @@ function sendCtrlTap(vk) {
   return true;
 }
 
-module.exports = { foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap };
+module.exports = { foregroundHandle, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap };

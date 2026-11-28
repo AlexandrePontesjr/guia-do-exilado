@@ -109,10 +109,12 @@ export interface AppConfig {
     scale: number;
     position?: { x: number; y: number };
   };
-  hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string; regexMenu: string };
+  hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string; regexMenu: string; priceCheck: string; priceLocked: string };
+  /** Checagem de preço (modelo do Exiled Exchange 2). */
+  price: { enabled: boolean; league: string; statRange: number; listing: 'securable' | 'available' | 'online' | 'any'; coreCurrency: 'exalted' | 'chaos'; showSeller: boolean };
   macros: { items: ChatMacro[] };
   updates: { autoCheck: boolean };
-  ui: { lang: UiLang; gameNames: GameNamesMode; /** Tamanho do texto do app principal (1 = original; padrão 1,1). */ appScale?: number; /** Selo do canal (Twitch/YouTube) no rodapé. */ channelLink?: boolean };
+  ui: { lang: UiLang; gameNames: GameNamesMode; /** Tamanho do texto do app principal (1 = original; padrão 1,1). */ appScale?: number; };
   window: { escMenu: boolean; startMinimized: boolean };
   /** Fonte de Navegador do OBS: espelho das janelas do app (HUD, popups e app aberto com ESC), servidor local com chave. */
   obs?: { enabled: boolean; port: number; key: string };

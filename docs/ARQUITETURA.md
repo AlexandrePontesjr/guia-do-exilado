@@ -30,6 +30,7 @@ Angular é a dona do **estado do jogo** (guia, cronômetro, nível) e publica um
 | `updater.cjs` | Atualização pelo GitHub Releases (confere tamanho e SHA-256) |
 | `channel.cjs` | Selo da live: lê um JSON público do GitHub (ver [TWITCH_STATUS.md](TWITCH_STATUS.md)) |
 | `obs-server.cjs` | Servidor local que espelha as janelas do app para o OBS |
+| `trade.cjs` | Checagem de preço: site de trade da GGG e poe.ninja (hosts fechados, limites `X-Rate-Limit-*`, cache) |
 
 ### Overlays e zoom
 
@@ -57,7 +58,7 @@ frequência por janela. Só janelas do próprio app, nunca o jogo. Protegido por
 | --- | --- |
 | `core/` | Serviços: `LogWatcherService`, `GuideEngine`, `TimerService`, `LevelService`, `HudSyncService`, `ConfigService`, `DataService`, `MapInfoService`, i18n |
 | `pages/` | `campaign` (Progressão, Recompensas, Desempenho), `regex`, `maps`, `macros`, `settings`, `coming-soon` (Profit e Craft) |
-| `hud/`, `item/`, `macros/`, `quick-regex/` | Overlays do jogo |
+| `hud/`, `item/`, `macros/`, `quick-regex/`, `price/` | Overlays do jogo (`price/` = checagem de preço; lógica em `core/price/`) |
 | `shared/` | Ícones, texto do guia, recompensas, selo do canal, `overlay-menu.scss` (visual comum dos menus rápidos de regex e macros), `hotkey-field` (campo de atalho) e `feature-settings` (painéis de ajustes de cada aba) |
 | `shell/` | Menu superior e barra de status |
 

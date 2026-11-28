@@ -10,7 +10,7 @@ import { TimerService } from './core/timer.service';
 import { UpdateService } from './core/update.service';
 
 /** Janelas de overlay (HUD e item info) só exibem dados; o estado mora na janela principal. */
-export const isHudWindow = () => /^#\/(hud|item|macros)/.test(location.hash);
+export const isHudWindow = () => /^#\/(hud|item|macros|price)/.test(location.hash);
 
 export const appConfig: ApplicationConfig = {
   providers: [

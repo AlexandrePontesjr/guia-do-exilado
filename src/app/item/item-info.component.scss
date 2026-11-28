@@ -167,7 +167,7 @@ header {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   text-align: center;
-  color: #9a8b78;
+  color: var(--muted);
   border: 1px solid #3a3027;
   border-radius: 4px;
   padding: 1px 0;
@@ -185,13 +185,13 @@ header {
     font-weight: 700;
   }
   .range {
-    color: #8a7d6d;
+    color: var(--muted);
     font-size: 17px;
     margin-left: 1px;
   }
   .sub {
     font-size: 16px;
-    color: #8a7d6d;
+    color: var(--muted);
     font-style: italic;
   }
   .origin {
@@ -211,7 +211,7 @@ header {
   font-weight: 700;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: #8a7d6d;
+  color: var(--muted);
   &.r-top {
     color: var(--r1);
   }
@@ -247,7 +247,7 @@ header {
   }
   &.t-low {
     background: #1b1612;
-    color: #9a8b78;
+    color: var(--muted);
   }
 }
 
@@ -433,7 +433,7 @@ header {
     }
     small {
       font-size: 16px;
-      color: #9a8b78;
+      color: var(--muted);
       &::first-letter {
         text-transform: uppercase;
       }

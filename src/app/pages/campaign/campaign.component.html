@@ -1,9 +1,12 @@
 <div class="page">
   <!-- Abas em texto + personagem -->
   <header class="top">
-    <nav class="views">
+    <nav class="subtabs">
       @for (v of views; track v) {
-        <button [class.on]="view() === v" (click)="view.set(v)">{{ 'camp.view.' + v | t }}</button>
+        <button [class.on]="view() === v" (click)="view.set(v)">
+          <app-icon [name]="viewIcon[v]" [size]="18" [stroke]="1.8" />
+          {{ 'camp.view.' + v | t }}
+        </button>
       }
     </nav>
     <span class="who" [class]="'lvl-' + level.state()" [title]="level.stateKey() | t">

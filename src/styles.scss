@@ -10,9 +10,11 @@
   --copper-2: #e39a5b;
   --copper-dim: #7d4e2c;
   --ember: #ff9b4a;
-  --text: #ece1d0;
-  --text-2: #cbbba5;
-  --muted: #8f8170;
+  --text: #efe5d5;
+  --text-2: #d6c8b2;
+  /* Texto secundário: claro o bastante para ler em cima do fundo escuro (antes #8f8170). */
+  --muted: #a99b87;
+  --title: #f1e6d6;
   --blue: #9cc0f0;
   --blue-2: #6f9ad6;
   --ok: #7fd18b;
@@ -20,6 +22,14 @@
   --warn: #f0a04b;
   --danger: #ec6a5a;
   --radius: 10px;
+  /* Escala de texto única do app (base 17px, já multiplicada pelo tamanho do texto do app). */
+  --page-x: clamp(24px, 3vw, 56px);
+  --fs-xs: 0.88rem;
+  --fs-sm: 0.95rem;
+  --fs-md: 1.05rem;
+  --fs-lg: 1.2rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: 1.9rem;
   --font-title: 'Cinzel', 'Trajan Pro', Georgia, serif;
   --font-body: 'EB Garamond', Garamond, Georgia, serif;
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
@@ -155,7 +165,7 @@ textarea {
   font-family: var(--font-title);
   text-transform: uppercase;
   letter-spacing: 0.22em;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--muted);
 }
 
@@ -215,7 +225,7 @@ textarea {
   }
 }
 
-/* Switch */
+/* Switch (com texto ao lado: .switch; sozinho dentro de uma linha de ajuste: input.toggle) */
 .switch {
   display: flex;
   align-items: center;
@@ -223,7 +233,9 @@ textarea {
   cursor: pointer;
   user-select: none;
   color: var(--text-2);
-  input {
+}
+.switch input,
+input.toggle {
     appearance: none;
     width: 38px;
     height: 22px;
@@ -252,6 +264,240 @@ textarea {
         transform: translateX(16px);
         background: var(--copper-2);
       }
+    }
+}
+
+/* Seletor com a seta própria */
+select {
+  appearance: none;
+  cursor: pointer;
+  min-width: 210px;
+  padding: 8px 38px 8px 14px;
+  background-color: #14110e;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23c9a06a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  option {
+    background: #14110e;
+    color: var(--text);
+  }
+}
+
+input[type='range'] {
+  accent-color: var(--copper);
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none !important;
+  cursor: pointer;
+}
+
+/* ===== Padrão das telas de ajustes (Configurações e "Ajustes" de cada aba) =====
+   Linha = título + descrição curta à esquerda, controle à direita. */
+.set-head {
+  padding-bottom: 14px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--line-2);
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: var(--fs-xl);
+    color: var(--title);
+    app-icon {
+      color: var(--copper-2);
+    }
+  }
+  p {
+    margin: 4px 0 0;
+    font-size: var(--fs-sm);
+    color: var(--muted);
+  }
+}
+
+.set-group {
+  margin: 26px 0 0;
+  font-family: var(--font-title);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--copper-2);
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  &:last-child {
+    border-bottom: none;
+  }
+  &.stack {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  &.off {
+    opacity: 0.5;
+  }
+}
+label.set-row {
+  cursor: pointer;
+}
+
+.set-label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  .t {
+    font-size: var(--fs-md);
+    font-weight: 500;
+    color: var(--text);
+  }
+  .d {
+    font-size: var(--fs-sm);
+    line-height: 1.4;
+    color: var(--muted);
+  }
+}
+
+.set-ctrl {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  input[type='range'] {
+    width: 220px;
+  }
+  .val {
+    min-width: 48px;
+    text-align: right;
+    color: var(--copper-2);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.set-note {
+  margin: 0;
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  color: var(--muted);
+  &.warn {
+    color: var(--warn);
+  }
+  &.ok {
+    color: var(--ok);
+  }
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  &:hover {
+    color: var(--text);
+    border-color: var(--line-2);
+  }
+}
+
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--copper-2);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  &:hover {
+    color: var(--ember);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  color: var(--muted);
+  &::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  &.ok {
+    color: var(--ok);
+    &::before {
+      background: var(--ok);
+      box-shadow: 0 0 8px rgba(127, 209, 139, 0.6);
+    }
+  }
+  &.bad {
+    color: var(--danger);
+    &::before {
+      background: var(--danger);
+    }
+  }
+}
+
+code {
+  font-family: Consolas, 'Cascadia Mono', monospace;
+  font-size: 0.85em;
+  color: #ead6bb;
+}
+
+/* Abas internas de cada página (Campanha, Regex, Mapas): um único estilo. */
+.subtabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-2);
+    font-size: var(--fs-md);
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+    &:hover {
+      color: var(--text);
+      border-color: var(--line-2);
+    }
+    &.on {
+      background: #2d2116;
+      border-color: #7a5a35;
+      color: #f4d9b0;
+      app-icon {
+        color: var(--copper-2);
+      }
+    }
+    app-icon {
+      color: var(--muted);
     }
   }
 }

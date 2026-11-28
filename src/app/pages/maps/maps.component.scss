@@ -10,7 +10,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 18px clamp(24px, 3.5vw, 60px) 14px;
+  padding: 16px var(--page-x) 14px;
   min-height: 0;
   > * {
     flex: none;
@@ -49,33 +49,6 @@ h1 {
   flex-wrap: wrap;
   margin-bottom: 10px;
 }
-.views {
-  display: flex;
-  gap: 8px;
-  button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 9px 16px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--panel, #15120f);
-    color: var(--text-2);
-    font-size: 1.08rem;
-    cursor: pointer;
-    &:hover {
-      border-color: var(--line-2);
-      color: var(--text);
-    }
-    &.on {
-      background: #2d2116;
-      border-color: #7a5a35;
-      color: #f4d9b0;
-    }
-  }
-}
-
 /* Perfis no topo */
 .profiles-top {
   display: flex;

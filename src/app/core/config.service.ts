@@ -10,7 +10,7 @@ export const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Versão do formato da config; sobe quando um padrão muda e precisa de migração. */
-export const CONFIG_VERSION = 7;
+export const CONFIG_VERSION = 8;
 
 export const DEFAULT_CONFIG: AppConfig = {
   version: CONFIG_VERSION,
@@ -18,7 +18,8 @@ export const DEFAULT_CONFIG: AppConfig = {
   guide: { leagueStart: true, showOptionals: true, autoAdvance: true },
   timer: { enabled: true, autoStart: true, pauseOnFocusLoss: true, pauseAfk: true, afkSeconds: 10, pauseInHideout: true },
   hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1 },
-  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6' },
+  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D' },
+  price: { enabled: true, league: '', statRange: 10, listing: 'securable', coreCurrency: 'exalted', showSeller: false },
   macros: {
     items: [
       { id: 'm-hideout', label: 'Hideout', command: '/hideout' },
@@ -31,7 +32,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   },
   itemInfo: { enabled: true, omnikey: true },
   updates: { autoCheck: true },
-  ui: { lang: 'pt-BR', gameNames: 'en', channelLink: true, appScale: 1.1 },
+  ui: { lang: 'pt-BR', gameNames: 'en', appScale: 1.1 },
   window: { escMenu: true, startMinimized: true },
   obs: { enabled: false, port: 47631, key: '' },
   mapInfo: { enabled: true, ranks: {}, hidden: {}, compact: true, hideNeutral: false, profile: 'Padrão', profiles: {}, interest: {}, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
@@ -98,6 +99,13 @@ export class ConfigService {
       const mi = cfg.mapInfo;
       const farmProfiles = Object.fromEntries(Object.entries(mi.farmProfiles ?? {}).map(([n, p]) => [n, { ...p, interest: up(p.interest) }]));
       cfg = { ...cfg, version: 7, mapInfo: { ...mi, interest: up(mi.interest), farmProfiles } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 8) {
+      // v8: o tamanho dos overlays 100% passa a ser o que era 80% (o visual atual continua igual: escala antiga ÷ 0,8).
+      const old = cfg.hud?.scale ?? 1;
+      const scale = Math.max(0.6, Math.min(1.6, Math.round((old / 0.8) * 20) / 20));
+      cfg = { ...cfg, version: 8, hud: { ...cfg.hud, scale } };
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {

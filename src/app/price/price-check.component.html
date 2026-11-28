@@ -1,0 +1,240 @@
+<div class="card">
+  <!-- Barra superior: liga e fechar -->
+  <div class="topbar">
+    <span class="lg">{{ svc.league() || ('price.title' | t) }}</span>
+    <button class="x" (click)="close()" [title]="'price.close' | t" aria-label="close">×</button>
+  </div>
+
+  <div class="body">
+    @if (preparing()) {
+      <p class="note">{{ 'price.loading' | t }}</p>
+    }
+    @if (problem(); as pr) {
+      <p class="note bad">{{ pr }}</p>
+    }
+
+    @if (plan(); as p) {
+      <div class="ihead">
+        <div class="iname" [class]="rarityClass()">{{ p.title }}</div>
+        @if (p.subtitle) {
+          <div class="ibase">{{ p.subtitle }}</div>
+        }
+      </div>
+
+      <!-- ============== Câmbio (moedas, fragmentos...) ============== -->
+      @if (p.mode === 'bulk' && p.bulk) {
+        <div class="bulk-head">
+          @if (p.bulk.image) {
+            <img [src]="p.bulk.image" alt="" class="ico" />
+          }
+          <span class="bh-s">{{ 'price.bulkHint' | t }}</span>
+        </div>
+        @if (svc.reference(); as ref) {
+          <button class="ref" (click)="openNinja(ref.url)" [disabled]="!ref.url" [title]="'price.ninja' | t">
+            <span class="ref-k">poe.ninja</span>
+            <span class="ref-v">{{ svc.format(ref.div) }}</span>
+            @if (ref.change !== null) {
+              <span class="ref-c" [class.up]="ref.change > 0" [class.down]="ref.change < 0">{{ ref.change > 0 ? '+' : '' }}{{ rate(ref.change) }}%</span>
+            }
+          </button>
+        }
+      }
+
+      <!-- ============== Filtros da busca de itens ============== -->
+      @if (p.mode === 'search') {
+        @if (p.reason) {
+          <p class="note">{{ p.reason }}</p>
+        }
+        <div class="catbar">
+          @if (p.canToggleBase) {
+            <button class="cat on" (click)="setFilter('byBase', !p.filters.byBase)" [title]="'price.catHint' | t">
+              {{ p.filters.byBase ? p.baseType : (('price.category' | t) + ': ' + p.categoryLabel) }}
+            </button>
+          } @else {
+            <span class="cat">{{ p.isWaystone || p.gem ? (('price.category' | t) + ': ' + p.fixedLabel) : p.fixedLabel }}</span>
+          }
+          <button class="corr" [class.yes]="p.filters.corrupted === 'yes'" [class.no]="p.filters.corrupted === 'no'" (click)="cycleCorrupted()">
+            {{ p.filters.corrupted === 'yes' ? ('price.corrupted' | t) : p.filters.corrupted === 'no' ? ('price.notCorrupted' | t) : ('price.corruptedAny' | t) }}
+          </button>
+        </div>
+        <div class="chips">
+          @if (p.filters.ilvl.min !== null && !p.unique && !p.gem && p.category !== 'map.waystone') {
+            <span class="chip" [class.on]="p.filters.ilvl.enabled" (click)="setFilter('ilvl', { enabled: !p.filters.ilvl.enabled })">
+              {{ 'price.ilvl' | t }}:
+              <input class="num inline" type="text" inputmode="numeric" readonly [value]="p.filters.ilvl.min ?? ''" [title]="'price.numHint' | t" (click)="$event.stopPropagation()" (wheel)="wheel($event, p.filters.ilvl.min, v => setFilter('ilvl', { min: v, enabled: true }))" (dblclick)="edit($event)" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setFilter('ilvl', { min: num($any($event.target).value), enabled: true })" />
+            </span>
+          }
+          @if (p.category === 'map.waystone' && p.filters.tier.min) {
+            <span class="chip" [class.on]="p.filters.tier.enabled" (click)="setFilter('tier', { enabled: !p.filters.tier.enabled })">{{ 'price.tier' | t }}: {{ p.filters.tier.min }}</span>
+          }
+          @if (p.gem) {
+            <span class="chip" [class.on]="p.filters.gemLevel.enabled" (click)="setFilter('gemLevel', { enabled: !p.filters.gemLevel.enabled })">
+              {{ 'price.gemLevel' | t }}:
+              <input class="num inline" type="text" inputmode="numeric" readonly [value]="p.filters.gemLevel.min ?? ''" [title]="'price.numHint' | t" (click)="$event.stopPropagation()" (wheel)="wheel($event, p.filters.gemLevel.min, v => setFilter('gemLevel', { min: v, enabled: true }))" (dblclick)="edit($event)" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setFilter('gemLevel', { min: num($any($event.target).value), enabled: true })" />
+            </span>
+          }
+          @if (p.filters.quality.min) {
+            <span class="chip" [class.on]="p.filters.quality.enabled" (click)="setFilter('quality', { enabled: !p.filters.quality.enabled })">
+              {{ 'price.quality' | t }}:
+              <input class="num inline" type="text" inputmode="numeric" readonly [value]="p.filters.quality.min ?? ''" [title]="'price.numHint' | t" (click)="$event.stopPropagation()" (wheel)="wheel($event, p.filters.quality.min, v => setFilter('quality', { min: v, enabled: true }))" (dblclick)="edit($event)" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setFilter('quality', { min: num($any($event.target).value), enabled: true })" />
+            </span>
+          }
+          <span class="grow"></span>
+          @if (totalCount()) {
+            <span class="chip static">{{ 'price.countOf' | t: { n: enabledCount(), m: totalCount() } }}</span>
+          }
+        </div>
+
+        @if (stats().length && !collapsed()) {
+          <div class="stats">
+            @for (s of stats(); track s.key + s.text) {
+              <div class="stat" [class.off]="!s.enabled" [class.hid]="s.hidden">
+                <input type="checkbox" class="toggle sm" [checked]="s.enabled" (change)="toggleStat(s)" />
+                <div class="st-main" (click)="toggleStat(s)">
+                  <div class="st-text" [class.pseudo]="s.tag === 'pseudo'">{{ s.text }}</div>
+                  @if (s.tag !== 'property') {
+                    <div class="st-sub">
+                      {{ 'price.tag.' + s.tag | t }}
+                      @if (s.tier != null) {
+                        <span class="tier" [class]="'t-' + (s.tier > 3 ? 'low' : s.tier)">{{ 'price.tierShort' | t }} {{ s.tier }}</span>
+                      }
+                    </div>
+                  }
+                </div>
+                @if (s.value !== null) {
+                  <input class="num" type="text" inputmode="numeric" readonly [value]="s.min ?? ''" [title]="'price.numHint' | t" (wheel)="wheel($event, s.min, v => setMin(s, '' + v))" (dblclick)="edit($event)" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setMin(s, $any($event.target).value)" [placeholder]="'price.min' | t" />
+                  <input class="num" type="text" inputmode="numeric" readonly [value]="s.max ?? ''" [title]="'price.numHint' | t" (wheel)="wheel($event, s.max, v => setMax(s, '' + v))" (dblclick)="edit($event)" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setMax(s, $any($event.target).value)" [placeholder]="'price.max' | t" />
+                }
+              </div>
+            }
+          </div>
+        }
+
+        @if (totalCount()) {
+          <div class="toggles">
+            <button class="tg" [class.on]="collapsed()" (click)="collapsed.set(!collapsed())">{{ (collapsed() ? 'price.expand' : 'price.collapse') | t }}</button>
+            @if (hiddenCount()) {
+              <button class="tg" [class.on]="showHidden()" (click)="showHidden.set(!showHidden())">{{ 'price.hidden' | t }} ({{ hiddenCount() }})</button>
+            }
+          </div>
+        }
+        @if (p.unmatched.length) {
+          <p class="note small" [title]="p.unmatched.join('\n')">{{ 'price.unmatched' | t: { n: p.unmatched.length } }}</p>
+        }
+      }
+
+      <!-- ============== Barra de resultados ============== -->
+      <div class="matched">
+        <span class="m-l">
+          @if (p.mode === 'search') {
+            {{ 'price.matched' | t }}: <b>{{ svc.total() }}</b>
+          } @else {
+            {{ 'price.cheapest' | t }}
+          }
+        </span>
+        <div class="dd">
+          <button class="dd-b" (click)="listingOpen.set(!listingOpen())" [title]="'price.listing' | t">{{ 'price.listing.' + listing() | t }} ▾</button>
+          @if (listingOpen()) {
+            <div class="dd-l">
+              @for (l of listings; track l) {
+                <button class="dd-i" [class.on]="l === listing()" (click)="setListing(l); listingOpen.set(false)">{{ 'price.listing.' + l | t }}</button>
+              }
+            </div>
+          }
+        </div>
+        <span class="grow"></span>
+        @if (svc.tradeUrl()) {
+          <button class="trade" (click)="openTrade()" [title]="'price.openSiteHint' | t">{{ 'price.openSite' | t }} ↗</button>
+        }
+        <button class="go" [class.hot]="dirty()" (click)="search()" [disabled]="svc.busy()">
+          {{ (svc.busy() ? 'price.searching' : 'price.search') | t }}
+        </button>
+      </div>
+
+      @if (svc.error(); as e) {
+        <p class="note bad">{{ e }}</p>
+      }
+
+      <!-- Câmbio -->
+      @if (p.mode === 'bulk') {
+        @if (svc.bulk().length) {
+          <div class="tbl bulk">
+            <div class="th"><span>{{ 'price.th.price' | t }}</span><span>{{ 'price.stock' | t }}</span><span>{{ 'price.th.listed' | t }}</span></div>
+            @for (r of svc.bulk(); track $index) {
+              <div class="tr">
+                <span class="c-price">
+                  <span class="dot" [class]="r.status" [title]="statusTitle(r.status)"></span>
+                  {{ rate(r.rate) }}
+                  @if (r.image) {
+                    <img [src]="r.image" alt="" class="ico s" />
+                  }
+                  <small>{{ r.haveText }}</small>
+                  @if (r.div !== null) {
+                    <small class="norm">({{ svc.format(r.div) }})</small>
+                  }
+                </span>
+                <span class="c-m">{{ rate(r.stock) }}</span>
+                <span class="c-m">{{ r.ago }}</span>
+              </div>
+            }
+          </div>
+        } @else if (svc.searched() && !svc.busy() && !svc.error()) {
+          <p class="note">{{ 'price.noResults' | t }}</p>
+        }
+      }
+
+      <!-- Busca de itens -->
+      @if (p.mode === 'search' && (svc.listings().length || svc.searched())) {
+        @if (rows().length) {
+          <div class="tbl" [class.gem]="hasGemCols()" [class.who]="cfgSeller()" [class.noilvl]="p.isWaystone">
+            <div class="th">
+              <span>{{ 'price.th.price' | t }}</span>
+              @if (hasGemCols()) {
+                <span>{{ 'price.lvl' | t }}</span>
+                <span>Q</span>
+              }
+              @if (!p.isWaystone) {
+                <span>iLvl</span>
+              }
+              @if (cfgSeller()) {
+                <span>{{ 'price.th.seller' | t }}</span>
+              }
+              <span>{{ 'price.th.listed' | t }}</span>
+            </div>
+            @for (r of rows(); track r.id) {
+              <div class="tr">
+                <span class="c-price">
+                  <span class="dot" [class]="r.status" [title]="statusTitle(r.status)"></span>
+                  {{ rate(r.amount) }}
+                  @if (r.image) {
+                    <img [src]="r.image" alt="" class="ico s" />
+                  }
+                  <small>{{ r.currencyText }}</small>
+                  @if (r.instant) {
+                    <span class="inst" [title]="'price.instant' | t">⚡</span>
+                  }
+                  @if (r.count > 1) {
+                    <small class="x2">×{{ r.count }}</small>
+                  }
+                </span>
+                @if (hasGemCols()) {
+                  <span class="c-m">{{ r.level ?? '' }}</span>
+                  <span class="c-m">{{ r.quality ?? '' }}</span>
+                }
+                @if (!p.isWaystone) {
+                  <span class="c-m" [class.bad]="r.corrupted">{{ r.ilvl ?? '' }}{{ r.corrupted ? '*' : '' }}</span>
+                }
+                @if (cfgSeller()) {
+                  <span class="c-m who">{{ r.ign || r.account }}</span>
+                }
+                <span class="c-m">{{ r.ago }}</span>
+              </div>
+            }
+          </div>
+        } @else if (!svc.busy() && !svc.error()) {
+          <p class="note">{{ 'price.noResults' | t }}</p>
+        }
+      }
+    }
+  </div>
+</div>

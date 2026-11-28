@@ -7,20 +7,13 @@ import { LogWatcherService } from '../core/log-watcher.service';
 import type { AppConfig } from '../core/models';
 import { HotkeyFieldComponent } from './hotkey-field.component';
 
-/** Estilo comum dos painéis de ajustes de cada aba (os ajustes gerais ficam em Configurações). */
+/** Painéis de "Ajustes" de cada aba: mesmo padrão de linhas das Configurações (.set-* em styles.scss). */
 const PANEL_STYLES = `
   :host { display: block; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; }
-  .sec { padding: 18px 22px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--line); border-radius: 14px; background: #110e0b; }
-  h3 { margin: 0; font-family: var(--font-title); font-size: 0.95rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--copper-2); }
-  h3.mt { margin-top: 10px; }
-  .inline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .inline > span:first-child { flex: 1; min-width: 160px; color: var(--text-2); }
-  .hint { margin: 0; font-size: 0.98rem; color: var(--muted); }
-  .hint.warn { color: var(--edge); }
-  .num { width: 90px; text-align: right; }
-  input[type='range'] { flex: 1; min-width: 140px; }
-  .muted { color: var(--muted); }
+  .panel { max-width: 900px; }
+  .set-group.gap { margin-top: 30px; }
+  .set-ctrl input.num { width: 90px; text-align: right; }
+  .set-note.warn { margin-top: 6px; }
 `;
 
 /** Ajustes da Campanha: guia, cronômetro, HUD e atalhos de navegação. */
@@ -30,59 +23,124 @@ const PANEL_STYLES = `
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: PANEL_STYLES,
   template: `
-    <div class="grid">
-      <section class="sec">
-        <h3>{{ 'settings.guide' | t }}</h3>
-        <label class="switch"><input type="checkbox" [checked]="c().guide.leagueStart" (change)="bool('guide', 'leagueStart', $event)" /> {{ 'settings.leagueStart' | t }}</label>
-        <label class="switch"><input type="checkbox" [checked]="c().guide.showOptionals" (change)="bool('guide', 'showOptionals', $event)" /> {{ 'settings.showOptionals' | t }}</label>
-        <label class="switch"><input type="checkbox" [checked]="c().guide.autoAdvance" (change)="bool('guide', 'autoAdvance', $event)" /> {{ 'settings.autoAdvance' | t }}</label>
-
-        <h3 class="mt">{{ 'settings.timer' | t }}</h3>
-        <label class="switch"><input type="checkbox" [checked]="c().timer.enabled" (change)="bool('timer', 'enabled', $event)" /> {{ 'settings.timerEnabled' | t }}</label>
-        <label class="switch"><input type="checkbox" [checked]="c().timer.autoStart" (change)="bool('timer', 'autoStart', $event)" /> {{ 'settings.autoStart' | t }}</label>
-        <label class="switch"><input type="checkbox" [checked]="c().timer.pauseOnFocusLoss" (change)="bool('timer', 'pauseOnFocusLoss', $event)" /> {{ 'settings.pauseFocus' | t }}</label>
-        @if (isElectron && !log.env().focusDetection) {
-          <p class="hint warn">{{ 'settings.focusUnavailable' | t }}</p>
-        }
-        <label class="switch"><input type="checkbox" [checked]="c().timer.pauseAfk" (change)="bool('timer', 'pauseAfk', $event)" /> {{ 'settings.pauseAfk' | t }}</label>
-        <div class="inline">
-          <span>{{ 'settings.afkSeconds' | t }}</span>
-          <input type="number" min="5" max="600" class="num" [ngModel]="c().timer.afkSeconds" (change)="setAfk($any($event.target).value)" />
+    <div class="panel">
+      <h3 class="set-group">{{ 'settings.guide' | t }}</h3>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.leagueStart' | t }}</span>
+          <span class="d">{{ 'fs.leagueStart.d' | t }}</span>
         </div>
-        <label class="switch"><input type="checkbox" [checked]="c().timer.pauseInHideout" (change)="bool('timer', 'pauseInHideout', $event)" /> {{ 'settings.pauseHideout' | t }}</label>
-      </section>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().guide.leagueStart" (change)="bool('guide', 'leagueStart', $event)" /></div>
+      </label>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.showOptionals' | t }}</span>
+          <span class="d">{{ 'fs.showOptionals.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().guide.showOptionals" (change)="bool('guide', 'showOptionals', $event)" /></div>
+      </label>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.autoAdvance' | t }}</span>
+          <span class="d">{{ 'fs.autoAdvance.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().guide.autoAdvance" (change)="bool('guide', 'autoAdvance', $event)" /></div>
+      </label>
 
-      <section class="sec">
-        <h3>{{ 'settings.hud' | t }}</h3>
-        <label class="switch"><input type="checkbox" [checked]="c().hud.enabled" (change)="bool('hud', 'enabled', $event)" /> {{ 'settings.hudEnabled' | t }}</label>
-        <p class="hint">{{ 'settings.hudHint' | t }}</p>
-        <label class="switch"><input type="checkbox" [checked]="c().hud.onlyWithGame" (change)="bool('hud', 'onlyWithGame', $event)" /> {{ 'settings.hudOnlyGame' | t }}</label>
-        <label class="switch"><input type="checkbox" [checked]="c().hud.hideOutsideCampaign" (change)="bool('hud', 'hideOutsideCampaign', $event)" /> {{ 'settings.hudCampaignOnly' | t }}</label>
-        <label class="switch"><input type="checkbox" [checked]="c().hud.showTimers" (change)="bool('hud', 'showTimers', $event)" /> {{ 'settings.hudTimers' | t }}</label>
-        <div class="inline">
-          <span>{{ 'settings.hudOpacity' | t }}</span>
+      <h3 class="set-group gap">{{ 'settings.timer' | t }}</h3>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.timerEnabled' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().timer.enabled" (change)="bool('timer', 'enabled', $event)" /></div>
+      </label>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.autoStart' | t }}</span>
+          <span class="d">{{ 'fs.autoStart.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().timer.autoStart" (change)="bool('timer', 'autoStart', $event)" /></div>
+      </label>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.pauseFocus' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().timer.pauseOnFocusLoss" (change)="bool('timer', 'pauseOnFocusLoss', $event)" /></div>
+      </label>
+      @if (isElectron && !log.env().focusDetection) {
+        <p class="set-note warn">{{ 'settings.focusUnavailable' | t }}</p>
+      }
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.pauseAfk' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().timer.pauseAfk" (change)="bool('timer', 'pauseAfk', $event)" /></div>
+      </label>
+      <div class="set-row" [class.off]="!c().timer.pauseAfk">
+        <div class="set-label">
+          <span class="t">{{ 'settings.afkSeconds' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="number" min="5" max="600" class="num" [ngModel]="c().timer.afkSeconds" (change)="setAfk($any($event.target).value)" /></div>
+      </div>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.pauseHideout' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().timer.pauseInHideout" (change)="bool('timer', 'pauseInHideout', $event)" /></div>
+      </label>
+
+      <h3 class="set-group gap">{{ 'settings.hud' | t }}</h3>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.hudEnabled' | t }}</span>
+          <span class="d">{{ 'fs.hud.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().hud.enabled" (change)="bool('hud', 'enabled', $event)" /></div>
+      </label>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.hudOnlyGame' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().hud.onlyWithGame" (change)="bool('hud', 'onlyWithGame', $event)" /></div>
+      </label>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.hudCampaignOnly' | t }}</span>
+          <span class="d">{{ 'fs.hudCampaignOnly.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().hud.hideOutsideCampaign" (change)="bool('hud', 'hideOutsideCampaign', $event)" /></div>
+      </label>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.hudTimers' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().hud.showTimers" (change)="bool('hud', 'showTimers', $event)" /></div>
+      </label>
+      <div class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.hudOpacity' | t }}</span>
+        </div>
+        <div class="set-ctrl">
           <input type="range" min="0.4" max="1" step="0.02" [value]="c().hud.opacity" (input)="setOpacity($any($event.target).value)" />
-          <span class="muted">{{ (c().hud.opacity * 100).toFixed(0) }}%</span>
+          <span class="val">{{ (c().hud.opacity * 100).toFixed(0) }}%</span>
         </div>
-        <div class="inline">
-          <span>{{ 'settings.hudScale' | t }}</span>
-          <input type="range" min="0.6" max="1.6" step="0.05" [value]="c().hud.scale" (change)="setScale($any($event.target).value)" />
-          <span class="muted">{{ (c().hud.scale * 100).toFixed(0) }}%</span>
+      </div>
+      <div class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'fs.hudPos' | t }}</span>
+          <span class="d">{{ 'fs.hudPos.d' | t }}</span>
         </div>
-        <p class="hint">{{ 'settings.hudScaleHint' | t }}</p>
-        <button class="btn small" (click)="resetHud()">{{ 'settings.hudReset' | t }}</button>
-      </section>
+        <div class="set-ctrl"><button class="btn small" (click)="resetHud()">{{ 'fs.hudPos.btn' | t }}</button></div>
+      </div>
 
-      <section class="sec">
-        <h3>{{ 'settings.hotkeys' | t }}</h3>
-        <p class="hint">{{ 'settings.hotkeysCampaignHint' | t }}</p>
-        @for (h of keys; track h) {
-          <div class="inline">
-            <span>{{ 'settings.hk.' + h | t }}</span>
-            <app-hotkey-field [name]="h" />
-          </div>
-        }
-      </section>
+      <h3 class="set-group gap">{{ 'settings.hotkeys' | t }}</h3>
+      <p class="set-note">{{ 'set.hotkeys.sub' | t }}</p>
+      @for (h of keys; track h) {
+        <div class="set-row">
+          <div class="set-label"><span class="t">{{ 'settings.hk.' + h | t }}</span></div>
+          <div class="set-ctrl"><app-hotkey-field [name]="h" /></div>
+        </div>
+      }
     </div>
   `,
 })
@@ -104,9 +162,6 @@ export class CampaignSettingsComponent {
     this.cfg.patch('timer', { afkSeconds: Math.max(5, Math.min(600, Math.round(Number(v) || 10))) });
   }
 
-  protected setScale(v: number): void {
-    this.cfg.patch('hud', { scale: Math.max(0.6, Math.min(1.6, Number(v) || 1)) });
-  }
 
   protected setOpacity(v: number): void {
     this.cfg.patch('hud', { opacity: Math.max(0.4, Math.min(1, Number(v))) });
@@ -124,20 +179,41 @@ export class CampaignSettingsComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: PANEL_STYLES,
   template: `
-    <div class="grid">
-      <section class="sec">
-        <h3>{{ 'settings.quick' | t }}</h3>
-        <p class="hint">{{ 'settings.quickHint' | t }}</p>
-        <div class="inline">
-          <span>{{ 'settings.hk.regexMenu' | t }}</span>
-          <app-hotkey-field name="regexMenu" />
+    <div class="panel">
+      <h3 class="set-group">{{ 'settings.quick' | t }}</h3>
+      <p class="set-note">{{ 'fs.quick.d' | t }}</p>
+      <div class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'fs.quickKey' | t }}</span>
         </div>
-        <label class="switch"><input type="checkbox" [checked]="q().onlyFavorites" (change)="bool('onlyFavorites', $event)" /> {{ 'settings.quickFavs' | t }}</label>
-        <label class="switch"><input type="checkbox" [checked]="q().closeAfter" (change)="bool('closeAfter', $event)" /> {{ 'settings.quickClose' | t }}</label>
-        <label class="switch"><input type="checkbox" [checked]="q().remember" (change)="bool('remember', $event)" /> {{ 'settings.quickRemember' | t }}</label>
-        <label class="switch"><input type="checkbox" [checked]="q().autoPaste" (change)="bool('autoPaste', $event)" /> {{ 'settings.quickPaste' | t }}</label>
-        <p class="hint">{{ 'settings.quickPasteHint' | t }}</p>
-      </section>
+        <div class="set-ctrl"><app-hotkey-field name="regexMenu" /></div>
+      </div>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.quickFavs' | t }}</span>
+          <span class="d">{{ 'fs.quickFavs.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="q().onlyFavorites" (change)="bool('onlyFavorites', $event)" /></div>
+      </label>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.quickClose' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="q().closeAfter" (change)="bool('closeAfter', $event)" /></div>
+      </label>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.quickRemember' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="q().remember" (change)="bool('remember', $event)" /></div>
+      </label>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'fs.quickPaste' | t }}</span>
+          <span class="d">{{ 'fs.quickPaste.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="q().autoPaste" (change)="bool('autoPaste', $event)" /></div>
+      </label>
     </div>
   `,
 })
@@ -161,17 +237,30 @@ export class RegexSettingsComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: PANEL_STYLES,
   template: `
-    <section class="sec">
-      <h3>{{ 'settings.itemInfo' | t }}</h3>
-      <label class="switch"><input type="checkbox" [checked]="c().itemInfo.enabled" (change)="bool('enabled', $event)" /> {{ 'settings.itemInfoEnabled' | t }}</label>
-      <p class="hint">{{ 'settings.itemInfoHint' | t }}</p>
-      <label class="switch"><input type="checkbox" [checked]="c().itemInfo.omnikey" (change)="bool('omnikey', $event)" /> {{ 'settings.omnikeyEnabled' | t }}</label>
-      <div class="inline" [style.opacity]="c().itemInfo.omnikey ? 1 : 0.5">
-        <span>{{ 'settings.hk.omnikey' | t }}</span>
-        <app-hotkey-field name="omnikey" />
+    <div class="panel">
+      <h3 class="set-group">{{ 'settings.itemInfo' | t }}</h3>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.itemInfoEnabled' | t }}</span>
+          <span class="d">{{ 'fs.itemInfo.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().itemInfo.enabled" (change)="bool('enabled', $event)" /></div>
+      </label>
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.omnikeyEnabled' | t }}</span>
+          <span class="d">{{ 'fs.omnikey.d' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().itemInfo.omnikey" (change)="bool('omnikey', $event)" /></div>
+      </label>
+      <div class="set-row" [class.off]="!c().itemInfo.omnikey">
+        <div class="set-label">
+          <span class="t">{{ 'settings.hk.omnikey' | t }}</span>
+        </div>
+        <div class="set-ctrl"><app-hotkey-field name="omnikey" /></div>
       </div>
-      <p class="hint warn">{{ 'settings.omnikeyWarn' | t }}</p>
-    </section>
+      <p class="set-note">{{ 'fs.omnikey.note' | t }}</p>
+    </div>
   `,
 })
 export class ItemSettingsComponent {

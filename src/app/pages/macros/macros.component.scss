@@ -3,7 +3,7 @@
 }
 
 .page {
-  padding: 18px clamp(24px, 3vw, 56px) 28px;
+  padding: 16px var(--page-x) 28px;
 }
 
 .muted {

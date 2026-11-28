@@ -61,11 +61,28 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
 - **Mapas**: *Classificação* (3 caveiras de perigo, 3 estrelas de interesse, mínimos), *Busca de waystones*, *Perfis e overlay*
   (perfis de build e de farm, opções do overlay e **Item info/omnikey**).
 - **Macros**: atalhos F3/F5, lista com ícone/descrição/comando e edição por linha, prévia do menu do jogo.
-- **Configurações** (só o geral): idioma, tamanho do texto do app (padrão 110%), log do jogo, janela (ESC, iniciar escondido), selo do
-  canal, link do OBS, atualizações, segurança e sobre.
+- **Configurações** (menu lateral, linhas compactas): Aparência e idioma · Integração com o jogo (log, personagem) · Atalhos (todos,
+  os mesmos das abas) · Overlays (tamanho dos overlays e liga/desliga de HUD, item e waystone) · Transmissão (OBS) · Comportamento
+  (ESC, bandeja, atualizações) · Sobre e créditos. O selo do canal no rodapé é fixo (sem opção).
 - **Overlays**: HUD (com dica do vendedor, opcional por área, recompensas de chefes), popup de item/waystone, menu de macros e menu
   rápido de regex (mesmo visual, sempre junto ao mouse), espelho do OBS.
 - **Janela por cima do jogo**: segurar ESC abre o Guia sem pausar; app na bandeja; atualizador pelo GitHub; selo da live (Twitch/YouTube).
+
+## Checagem de preço (novo, não publicado)
+
+Modelo do Exiled Exchange 2 (estudo em [ESTUDO_PRICE_CHECK.md](ESTUDO_PRICE_CHECK.md)).
+- **Atalhos (editáveis em Configurações → Preço e Atalhos):** *fecha sozinho* (padrão Ctrl+D: fecha ao afastar o mouse; segurar o modificador mantém aberta) e *sem fechar sozinho* (padrão Ctrl+Alt+D: fecha com Esc, × ou clique fora).
+- **Janela:** abre ao lado do painel do jogo, do lado oposto ao cursor (fórmula do EE2: painel = 986/1600 da altura), 460 px a 1080p, sem roubar o foco do jogo (só pega o teclado ao clicar num campo de número e devolve o foco ao jogo no Enter).
+- **Entrada da tecla (igual ao EE2):** solta as teclas do atalho, aperta só os modificadores que faltam (Ctrl+Alt) e toca C, soltando 10 ms depois; atalhos registrados a cada 150 ms conforme o foco do jogo; a leitura da área de transferência roda a cada 40 ms enquanto espera o item.
+- **Faixa de cima (EE2):** vem por categoria ("Categoria: Amulet"); clicar troca para a base ("Gold Amulet") e de volta. Corrompido à direita (clique alterna). Até 20 anúncios, sem "mostrar mais" (o EE2 também não tem). Waystone: só "Waystone (Tier N)", sem nome nem iLvl. Tiers: T1 amarelo cheio, T2 verde, T3 dourado simples.
+- **Mods padrão (EE2):** nenhum mod vem marcado; só os pseudo-mods (resistência elemental, resistência a caos, vida), defesa pura/DPS elemental alto e, em waystones, raridade do item e dos monstros. Mods somados ficam em "Ocultos". Únicos com até 3 mods: todos marcados.
+- **Velocidade:** dados do site, liga e câmbio são aquecidos 4 s depois de abrir o app; busca + 2 páginas de anúncios em paralelo (~0,6 s com tudo quente); limites iniciais de taxa iguais aos que o site informa.
+- **Limites de taxa:** cada regra do servidor tem a própria lista de pedidos (como o RateLimiter do EE2). Antes, uma lista única fazia os pedidos que o servidor já contava na janela de 6 h parecerem "de agora" e bloqueava por minutos ("Aguarde 171 s").
+- **Foco:** a janela nunca rouba o foco do jogo: sem `<select>` nativo (lista própria), números ajustados com a roda do mouse (Shift = 10) e duplo clique para digitar (aí o foco volta ao jogo no Enter); rede de segurança devolve o foco ao jogo se ele for perdido logo depois de abrir a janela.
+- **Tamanho dos overlays:** o 100% agora é o que antes era 80% (`BASE_SCALE` em `main.cjs`; config versão 8 converte a escala antiga ÷ 0,8).
+- **Processo principal:** `electron/trade.cjs` (hosts `www.pathofexile.com` e `poe.ninja`; limites `X-Rate-Limit-*`; cache de 5 min; dados em disco por 12 h). **Angular:** `core/price/` e `price/price-check.component`.
+- **Testado** (EXE de teste, sem o jogo): buscas reais de anel, amuleto, waystone, único, gema e moeda, com capturas. **Falta testar no jogo:** os dois atalhos, abertura da janela, fechar sozinho/segurar Ctrl, digitar nos campos e voltar ao jogo.
+- **Limitações:** texto do item só em inglês; sem login/ligas privadas; sem anoint (Allocates), editor de runas, histórico de preço nem previsão de raros.
 
 ## Guia (regras do `GuideEngine`)
 
@@ -91,6 +108,9 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
 
 ## Próximos passos (ordem sugerida)
 
+0. **Checagem de preço**: primeira versão pronta (ver seção acima); estudo do Exiled Exchange 2 em [ESTUDO_PRICE_CHECK.md](ESTUDO_PRICE_CHECK.md) (referência clonada em
+   `_referencia\Exiled-Exchange-2`, fora do projeto). Falta o autor decidir escopo da 1ª fase e fonte de preços (ver seção 7 do estudo).
+
 1. Corrigir o que aparecer nos testes da 0.4.3 no jogo.
 2. **Coleções de regex por build**: trocar a coleção muda as favoritas do F6 e da Campanha (ideia do wireframe; fora das versões atuais).
 3. **Profit Calculator** e **Craft**: hoje só abas "em breve" (o autor ainda não definiu o que cada uma faz).
@@ -99,6 +119,12 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
 6. Aplicar o visual novo (linhas compactas, ícones) a outras páginas, se o autor aprovar.
 
 ## Histórico de entregas
+
+- **Não publicado (próxima 0.4.4)**: Configurações refeitas com menu lateral e textos curtos; padrão visual único para telas de
+  ajustes (`.set-row`, `.set-label`, `.set-ctrl`, `.set-group` em `styles.scss`), usado também em Campanha/Regex/Mapas › Ajustes;
+  abas internas únicas (`.subtabs`, com ícones, em Campanha/Regex/Mapas) e margem lateral única (`--page-x`); textos do HUD e dos
+  menus mais claros; escala de texto (`--fs-*`) e texto secundário mais claro; opção do selo do canal removida; "Tamanho dos overlays" saiu da
+  Campanha e foi para Configurações › Overlays.
 
 - **0.4.3** (publicada; inclui 0.3.9 a 0.4.3)
   - Campanha e Atos unificadas; Progressão em duas colunas com a paisagem do ato e faixa de progresso; Recompensas com os 32 bônus; Desempenho com fontes maiores.

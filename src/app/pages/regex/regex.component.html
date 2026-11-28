@@ -1,5 +1,5 @@
 <div class="page">
-  <nav class="rtabs">
+  <nav class="subtabs">
     <button [class.on]="tab() === 'vendor'" (click)="tab.set('vendor')"><app-icon name="sliders" [size]="18" /> {{ 'regex.tab.create' | t }}</button>
     <button [class.on]="tab() === 'library'" (click)="tab.set('library')"><app-icon name="library" [size]="18" /> {{ 'regex.tab.library' | t }}</button>
     <button [class.on]="tab() === 'saved'" (click)="tab.set('saved')"><app-icon name="bookmark" [size]="18" /> {{ 'regex.tab.saved' | t }}</button>

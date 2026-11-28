@@ -82,5 +82,9 @@ Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:
 - **Validar sem o jogo**: capturas das janelas (`GDE_SNAPSHOT_*`, ver ARQUITETURA), simulação do `GuideEngine` e o navegador de
   teste. Dizer claramente o que não foi testado dentro do jogo.
 - **EXE de teste**: gerar com `npm run dist`; se o portátil da versão atual estiver aberto, subir o número da versão primeiro.
-- **Cada aba guarda os próprios ajustes**; Configurações é só para o que é geral do app.
+- **Cada aba guarda os próprios ajustes**; Configurações é só para o que é geral do app (exceções: Atalhos reúne todas as teclas e
+  Overlays liga/desliga cada overlay, com link para os ajustes da aba).
+- **Padrão visual**: telas de ajustes usam as classes `.set-*` de `styles.scss` (título + descrição curta à esquerda, controle à
+  direita). Tamanhos de texto pelos tokens `--fs-*`; texto secundário com `var(--muted)`, nunca cores mais escuras que ele.
+  Descrições de uma linha, escritas para o jogador (nada de documentação técnica).
 - **Após cada entrega**, atualizar [STATUS.md](STATUS.md), o README e, se mudar a estrutura, a ARQUITETURA.

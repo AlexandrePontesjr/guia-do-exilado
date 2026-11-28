@@ -1,6 +1,6 @@
 <div class="page">
   <div class="bar">
-  <nav class="views">
+  <nav class="subtabs">
     @for (v of views; track v) {
       <button [class.on]="view() === v" (click)="view.set(v)">
         <app-icon [name]="v === 'classify' ? 'library' : v === 'search' ? 'search' : 'sliders'" [size]="18" [stroke]="1.9" />
@@ -233,13 +233,37 @@
 
     <section class="card box wide">
       <h3>{{ 'map.overlay' | t }}</h3>
-      <label class="switch"><input type="checkbox" [checked]="cfg.config().mapInfo.enabled" (change)="opt('enabled', $event)" /> {{ 'map.enabled' | t }}</label>
-      <label class="switch"><input type="checkbox" [checked]="cfg.config().mapInfo.compact !== false" (change)="opt('compact', $event)" /> {{ 'map.compact' | t }}</label>
-      <label class="switch"><input type="checkbox" [checked]="cfg.config().mapInfo.hideNeutral" (change)="opt('hideNeutral', $event)" /> {{ 'map.hideNeutral' | t }}</label>
-      <button class="btn small danger reset" (click)="reset()">{{ 'map.reset' | t }}</button>
+      <div>
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'map.enabled' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="cfg.config().mapInfo.enabled" (change)="opt('enabled', $event)" /></div>
+        </label>
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'map.compact' | t }}</span>
+            <span class="d">{{ 'map.compact.d' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="cfg.config().mapInfo.compact !== false" (change)="opt('compact', $event)" /></div>
+        </label>
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'map.hideNeutral' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="cfg.config().mapInfo.hideNeutral" (change)="opt('hideNeutral', $event)" /></div>
+        </label>
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'map.reset' | t }}</span>
+            <span class="d">{{ 'map.reset.d' | t }}</span>
+          </div>
+          <div class="set-ctrl"><button class="btn small danger" (click)="reset()">{{ 'map.reset.btn' | t }}</button></div>
+        </div>
+      </div>
     </section>
 
-    <app-item-settings />
+    <section class="card box wide"><app-item-settings /></section>
   }
 
   @if (toast()) {

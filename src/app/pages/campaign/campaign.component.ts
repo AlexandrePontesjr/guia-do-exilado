@@ -43,6 +43,7 @@ export class CampaignComponent {
   private router = inject(Router);
 
   protected readonly views: View[] = ['progress', 'rewards', 'perf', 'settings'];
+  protected readonly viewIcon: Record<string, string> = { progress: 'route', rewards: 'gift', perf: 'timer', settings: 'gear' };
   protected readonly view = signal<View>((/[?&]tab=(rewards|perf|settings)/.exec(location.hash)?.[1] as View) ?? 'progress');
   protected readonly legend = signal(false);
   protected readonly toast = signal('');

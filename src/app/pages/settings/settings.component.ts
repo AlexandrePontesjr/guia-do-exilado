@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { bridge, type ObsStatus } from '../../core/bridge';
 import { ConfigService } from '../../core/config.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
@@ -7,10 +8,14 @@ import { LogWatcherService } from '../../core/log-watcher.service';
 import { UpdateService } from '../../core/update.service';
 import type { AppConfig } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
+import { HotkeyFieldComponent, type HotkeyName } from '../../shared/hotkey-field.component';
+
+type Section = 'appearance' | 'game' | 'hotkeys' | 'overlays' | 'price' | 'obs' | 'behavior' | 'about';
+const SECTION_KEY = 'gde.settings.section';
 
 @Component({
   selector: 'app-settings',
-  imports: [TPipe, IconComponent, FormsModule],
+  imports: [TPipe, IconComponent, FormsModule, HotkeyFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
@@ -21,15 +26,40 @@ export class SettingsComponent {
   protected i18n = inject(I18n);
   protected updates = inject(UpdateService);
 
+  private router = inject(Router);
+
+  protected readonly sections: { id: Section; icon: string }[] = [
+    { id: 'appearance', icon: 'globe' },
+    { id: 'game', icon: 'gamepad' },
+    { id: 'hotkeys', icon: 'keyboard' },
+    { id: 'overlays', icon: 'layers' },
+    { id: 'price', icon: 'diamond' },
+    { id: 'obs', icon: 'broadcast' },
+    { id: 'behavior', icon: 'window' },
+    { id: 'about', icon: 'info' },
+  ];
+  protected readonly section = signal<Section>(this.savedSection());
+
+  protected readonly hotkeyGroups: { id: string; keys: HotkeyName[] }[] = [
+    { id: 'campaign', keys: ['next', 'prev', 'pause', 'toggleHud'] },
+    { id: 'game', keys: ['omnikey', 'priceLocked', 'priceCheck', 'regexMenu', 'macroMenu', 'hideout'] },
+  ];
+
+  protected readonly appScale = computed(() => this.cfg.config().ui.appScale ?? 1.1);
+
+  protected readonly leagues = signal<{ id: string; text: string }[]>([]);
+  protected readonly leaguesError = signal('');
+  protected readonly listingModes = ['securable', 'available', 'online', 'any'] as const;
+
   protected readonly candidates = signal<{ file: string; mtime: number }[]>([]);
   protected readonly isElectron = bridge.isElectron;
   protected readonly sources = [
     { id: 'exileui', name: 'Exile-UI', url: 'https://github.com/Lailloken/Exile-UI' },
     { id: 'pob', name: 'Path of Building', url: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2' },
     { id: 'poe2db', name: 'PoE2DB', url: 'https://poe2db.tw/' },
+    { id: 'ee2', name: 'Exiled Exchange 2', url: 'https://github.com/kvan7/Exiled-Exchange-2' },
     { id: 'ninja', name: 'poe.ninja', url: 'https://poe.ninja/' },
   ];
-  protected readonly gameNameModes = ['en', 'pt'] as const;
 
   protected readonly obsStatus = signal<ObsStatus | null>(null);
   protected readonly obsCopied = signal(false);
@@ -37,6 +67,20 @@ export class SettingsComponent {
   constructor() {
     void bridge.log.candidates().then((c) => this.candidates.set(c));
     void this.refreshObs();
+    void this.loadLeagues();
+  }
+
+  /** Ligas do site de trade (para escolher em Preço). */
+  protected async loadLeagues(): Promise<void> {
+    const r = await bridge.price.leagues();
+    if (r.ok) {
+      this.leagues.set(r.data.list);
+      this.leaguesError.set('');
+    } else this.leaguesError.set(r.error);
+  }
+
+  protected patchPrice(values: Partial<AppConfig['price']>): void {
+    this.cfg.patch('price', values);
   }
 
   protected obs() {
@@ -100,17 +144,57 @@ export class SettingsComponent {
     this.cfg.patch('log', { character: name.trim() });
   }
 
-  protected bool(section: 'updates' | 'window', key: string, ev: Event): void {
-    const v = (ev.target as HTMLInputElement).checked;
-    this.cfg.patch(section, { [key]: v } as never);
+  protected patchBool(section: 'updates' | 'window' | 'hud' | 'itemInfo' | 'mapInfo' | 'price', key: string, ev: Event): void {
+    this.cfg.patch(section, { [key]: (ev.target as HTMLInputElement).checked } as never);
   }
 
-        protected channelLink(ev: Event): void {
-    this.cfg.patch('ui', { channelLink: (ev.target as HTMLInputElement).checked });
+  /** Detectar sozinho (file = null) ou fixar o arquivo em uso / escolher um. */
+  protected async autoLog(ev: Event): Promise<void> {
+    if ((ev.target as HTMLInputElement).checked) return this.setLogFile(null);
+    const file = this.log.file() ?? this.candidates()[0]?.file ?? null;
+    if (file) this.setLogFile(file);
+    else {
+      (ev.target as HTMLInputElement).checked = true;
+      await this.pickLog();
+    }
   }
 
-          /** Converte a tecla pressionada em um "accelerator" do Electron. */
-    protected openUrl(url: string): void {
+  /** Mostra só o fim do caminho (sem a pasta do usuário). */
+  protected shortPath(file: string | null | undefined): string {
+    if (!file) return '';
+    const parts = file.split(/[\\/]/);
+    return parts.length > 3 ? '…\\' + parts.slice(-3).join('\\') : file;
+  }
+
+  protected setHudScale(v: number | string): void {
+    this.cfg.patch('hud', { scale: Math.max(0.6, Math.min(1.6, Number(v) || 1)) });
+  }
+
+  protected go(id: Section): void {
+    this.section.set(id);
+    try {
+      localStorage.setItem(SECTION_KEY, id);
+    } catch {
+      /* sem armazenamento: só não lembra a seção */
+    }
+  }
+
+  private savedSection(): Section {
+    try {
+      const v = (/[?&]s=([a-z]+)/.exec(location.hash)?.[1] ?? localStorage.getItem(SECTION_KEY)) as Section | null;
+      if (v && ['appearance', 'game', 'hotkeys', 'overlays', 'price', 'obs', 'behavior', 'about'].includes(v)) return v;
+    } catch {
+      /* ignora */
+    }
+    return 'appearance';
+  }
+
+  /** Abre outra aba (ex.: Campanha › Ajustes). */
+  protected open(path: string, tab?: string): void {
+    void this.router.navigateByUrl(tab ? `${path}?tab=${tab}` : path);
+  }
+
+  protected openUrl(url: string): void {
     void bridge.files.openExternal(url);
   }
 }

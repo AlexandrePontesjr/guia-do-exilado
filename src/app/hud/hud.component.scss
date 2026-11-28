@@ -171,7 +171,7 @@
 }
 
 .muted {
-  color: #a3968a;
+  color: #c9bdad;
   flex: none;
 }
 
@@ -200,7 +200,7 @@
     font-variant-numeric: tabular-nums;
   }
   &.paused strong {
-    color: #8f8478;
+    color: #b4a899;
   }
   &.lvl-ok {
     color: var(--ok);
@@ -245,7 +245,7 @@ button.route {
 .waiting {
   padding: 8px 10px 12px;
   text-align: center;
-  color: #a3968a;
+  color: #c9bdad;
   font-size: 18px;
 }
 
@@ -306,8 +306,8 @@ button.route {
     font-weight: 600;
   }
   span {
-    color: #b9a791;
-    font-size: 0.82rem;
+    color: #cdbfab;
+    font-size: 0.9rem;
   }
 }
 .vendor-tip kbd {

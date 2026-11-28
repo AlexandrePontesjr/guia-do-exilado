@@ -41,7 +41,7 @@ button {
     color: #efe3d1;
   }
   small {
-    font-size: 0.82rem;
+    font-size: var(--fs-xs);
     color: var(--muted);
     max-width: 180px;
     white-space: nowrap;
@@ -72,7 +72,7 @@ button {
       color: #fff;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      font-size: 0.82rem;
+      font-size: var(--fs-xs);
     }
     small {
       color: #cdb8ff;
@@ -119,7 +119,7 @@ button {
   border-radius: 50%;
   border: 1px solid var(--line);
   background: transparent;
-  color: #8f8478;
+  color: var(--muted);
   svg {
     fill: currentColor;
   }
