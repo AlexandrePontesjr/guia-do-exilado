@@ -43,7 +43,7 @@ export class MapsComponent {
   protected cfg = inject(ConfigService);
   private i18n = inject(I18n);
 
-  protected readonly view = signal<View>('criteria');
+  protected readonly view = signal<View>((/[?&]tab=(search|atlas|settings)/.exec(location.hash)?.[1] as View) ?? 'criteria');
   protected readonly views: { id: View; icon: string }[] = [
     { id: 'criteria', icon: 'sliders' },
     { id: 'search', icon: 'search' },
