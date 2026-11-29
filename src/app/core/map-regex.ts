@@ -94,6 +94,7 @@ export const MAP_PROPS: { key: string; label: string; prefix: string }[] = [
   { key: 'pack', label: 'Monster Pack Size', prefix: 'ck size: \\+?' },
   { key: 'monsterRarity', label: 'Monster Rarity', prefix: 'er rarity: \\+?' },
   { key: 'waystones', label: 'Waystone Drop Chance', prefix: 'op chance: \\+?' },
+  { key: 'effectiveness', label: 'Monster Effectiveness', prefix: 'ness: \\+?' },
 ];
 
 /** Inteiros >= n (1..199), incluindo 3 dígitos: 45 → "(4[5-9]|[5-9]\d|\d{3})". */

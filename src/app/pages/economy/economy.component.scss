@@ -519,3 +519,104 @@ input[type='number'] {
     background: #7bd88f;
   }
 }
+
+.etabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 14px;
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #14100c;
+    color: var(--text-2);
+    font: inherit;
+    cursor: pointer;
+    &:hover {
+      border-color: var(--copper-dim);
+    }
+    &.on {
+      border-color: var(--copper);
+      background: rgba(194, 122, 67, 0.16);
+      color: var(--copper-2);
+    }
+  }
+}
+
+.etabs .sp {
+  flex: 1;
+}
+.quotes {
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+.quote {
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  img {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+  }
+  span {
+    font-size: var(--fs-sm);
+  }
+  b {
+    font-size: var(--fs-xl);
+  }
+}
+.srch .ctl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.etabs {
+  align-items: center;
+}
+
+/* Conversor alinhado: ícone + seleção na 1ª linha, valor e resultado na 2ª, com a mesma altura */
+.conv-row {
+  align-items: end;
+  .side {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-rows: 48px 56px;
+    gap: 10px;
+    align-items: center;
+    img {
+      grid-column: 1;
+      grid-row: 1;
+      width: 48px;
+      height: 48px;
+    }
+    app-select {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    input,
+    output {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      box-sizing: border-box;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      margin: 0;
+    }
+    input {
+      width: 100%;
+      font-size: var(--fs-xl);
+    }
+    output {
+      font-size: var(--fs-xl);
+    }
+  }
+  .swap {
+    height: 56px;
+    margin-bottom: 0;
+  }
+}

@@ -39,6 +39,7 @@ export class HudSyncService {
       else if (cmd.type === 'prev') this.guide.prev();
       else if (cmd.type === 'pause') this.timer.togglePause();
       else if (cmd.type === 'openRoute') this.routeHandler?.();
+      else if (cmd.type === 'close') this.cfg.patch('hud', { enabled: false });
     });
   }
 

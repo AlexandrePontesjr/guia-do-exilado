@@ -13,6 +13,7 @@
       }
     </svg>
   </button>
+  <button class="hclose" [title]="'widget.close' | t" (click)="cmd('close')">×</button>
 
   @if (s) {
     <div class="where">{{ s.actLabel }} · {{ s.areaName }}</div>

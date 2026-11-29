@@ -151,6 +151,16 @@ function exportsDir() {
  * Overlays (HUD, item info, macros) carregam por outra origem (gde://overlay) porque o zoom do
  * Chromium vale por origem: com tudo em file://, o zoom dos overlays aumentava a janela principal.
  */
+/*
+ * Aceleração por hardware desligável (Configurações → Comportamento): com o jogo usando a placa de vídeo no limite,
+ * uma janela grande do app disputando a mesma GPU travava (o app e o jogo). Precisa ser decidido antes do app abrir.
+ */
+try {
+  const cfgFile = path.join(app.getPath('userData'), 'config.json');
+  if (fs.existsSync(cfgFile) && JSON.parse(fs.readFileSync(cfgFile, 'utf8'))?.window?.disableGpu === true) app.disableHardwareAcceleration();
+} catch {
+  /* sem config ainda: segue com a placa de vídeo */
+}
 protocol.registerSchemesAsPrivileged([{ scheme: 'gde', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 const RENDERER_DIR = path.join(__dirname, '..', 'dist', 'guia-do-exilado', 'browser');
 
@@ -174,8 +184,11 @@ function rendererUrl(hash) {
   return `file://${file.replace(/\\/g, '/')}#/${hash}`;
 }
 
+/** O que as janelas de overlay recebem também vai para o OBS (cada overlay é redesenhado lá, ao vivo, com os mesmos dados). */
+const OBS_CHANNELS = new Set(['hud:state', 'widgets:state', 'macros:show', 'regex:show', 'regex:key', 'item:show']);
 function send(win, channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
+  if (OBS_CHANNELS.has(channel) && obs?.running && win && win !== mainWin && win !== priceWin) obs.publish(channel, payload);
 }
 
 /* ------------------------------------------------------------------ */
@@ -208,26 +221,85 @@ function startWatcher() {
 /* ------------------------------------------------------------------ */
 
 /** Liga/desliga os atalhos globais conforme o jogo (ou a janela de preço) está em primeiro plano. */
-function syncHotkeys(fg = foregroundInfo()) {
+function syncHotkeys(fg = stableForeground()) {
   const priceFocused = !!priceWin && !priceWin.isDestroyed() && priceWin.isFocused();
   const want = !fg.available || fg.poeFocused || priceFocused;
   if (want !== hotkeysActive) {
+    // Só a classe da janela (nunca o título, que pode ter dados pessoais): serve para achar quem tira o foco do jogo.
+    dlog('foco', { jogo: want, classe: fg.className || '(nenhuma)', nossa: BrowserWindow.getFocusedWindow() !== null });
     hotkeysActive = want;
     registerHotkeys();
   }
 }
 
-function pollEnv() {
+/* Última janela do PoE2 que estava em primeiro plano: o foco volta para ela quando o Guia some. */
+let lastEnvSent = '';
+let lastPoeHwnd = null;
+let lastPoeAt = 0;
+let returnHwnd = null;
+
+/** Chamado quando o Guia aparece: guarda o jogo (se estava em foco há pouco) para devolver o foco ao esconder. */
+function rememberGame() {
+  returnHwnd = lastPoeHwnd && Date.now() - lastPoeAt < 3000 ? lastPoeHwnd : returnHwnd;
+}
+
+/** Devolve o foco ao jogo ao esconder/minimizar o Guia (sem isso o jogo ficava "sem foco" até um clique). */
+function giveBackToGame() {
+  const h = returnHwnd;
+  returnHwnd = null;
+  if (!h) return;
+  setTimeout(() => {
+    const fg = foregroundInfo();
+    if (fg.available && !fg.poeFocused && (BrowserWindow.getFocusedWindow() === null)) restoreForeground(h);
+  }, 80);
+}
+
+/**
+ * Foco do jogo com tolerância: entre uma janela e outra o Windows devolve "nenhuma" (ou uma janela de passagem,
+ * como o overlay da Steam) por um instante. Isso derrubava os atalhos, escondia o HUD e pausava o cronômetro
+ * ("jogo perde o foco a todo momento"). Só conta como perda se durar mais de 700 ms.
+ */
+let fgLostSince = 0;
+function stableForeground() {
   const fg = foregroundInfo();
+  if (!fg.available || fg.poeFocused) {
+    fgLostSince = 0;
+    return fg;
+  }
+  if (!lastFg?.poeFocused) return fg;
+  if (!fgLostSince) fgLostSince = Date.now();
+  return Date.now() - fgLostSince < 700 ? { ...fg, poeFocused: true } : fg;
+}
+
+function pollEnv() {
+  const fg = stableForeground();
   lastFg = fg;
+  if (fg.poeFocused && fg.available) {
+    lastPoeHwnd = foregroundHandle();
+    lastPoeAt = Date.now();
+  }
   if (macroState.visible && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || Date.now() - macroState.shownAt > 15000)) closeMacroMenu();
   if (regexState.visible && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || Date.now() - regexState.shownAt > 30000)) closeRegexMenu();
   syncHotkeys(fg);
   evalWidgets(fg);
+  // O jogo pode se repor por cima (também "topmost") ao receber o foco: sobe os overlays de novo, sem roubar o foco.
+  if (fg.poeFocused) {
+    try {
+      if (hudWin && !hudWin.isDestroyed() && hudWin.isVisible()) hudWin.moveTop();
+      for (const k of WIDGET_KINDS) if (widgetShown[k] && widgetWins[k] && !widgetWins[k].isDestroyed()) widgetWins[k].moveTop();
+    } catch {
+      /* ignora */
+    }
+  }
   const ours = BrowserWindow.getFocusedWindow() !== null;
   const idleSec = powerMonitor.getSystemIdleTime();
   const env = { focusDetection: fg.available, poeFocused: fg.poeFocused, appFocused: ours, idleSec };
-  send(mainWin, 'env:update', env);
+  // Só avisa a janela principal quando algo mudou (o AFK só importa por segundo inteiro).
+  const envKey = `${env.focusDetection}|${env.poeFocused}|${env.appFocused}|${Math.floor(idleSec)}`;
+  if (envKey !== lastEnvSent) {
+    lastEnvSent = envKey;
+    send(mainWin, 'env:update', env);
+  }
 
   // HUD só aparece dentro do jogo: PoE2 em primeiro plano e personagem numa área
   // (some na tela de login/seleção de personagem e quando outra janela, inclusive o app, está na frente).
@@ -237,7 +309,7 @@ function pollEnv() {
     // Personagem no atlas/endgame (campanha concluída): o act tracker não aparece.
     const hideOutside = config?.hud?.hideOutsideCampaign !== false;
     const inGame = game.hasArea && !game.atLogin && (!hideOutside || game.campaign);
-    const focusOk = !onlyWithGame || !fg.available || fg.poeFocused || dragTimer !== null;
+    const focusOk = !onlyWithGame || !fg.available || fg.poeFocused || dragTimer !== null || (overGame && !!mainWin && mainWin.isVisible());
     const visible = wanted && inGame && focusOk;
     const key = String(visible);
     if (key !== lastEnvKey) {
@@ -255,6 +327,7 @@ function pollEnv() {
 /** Mostra a janela principal por cima do jogo (tela cheia sem bordas), como o menu do Exile-UI. */
 function showMainOverGame() {
   if (!mainWin) return;
+  rememberGame();
   overGame = true;
   overGameAt = Date.now();
   mainWin.setAlwaysOnTop(true, 'screen-saver');
@@ -267,6 +340,7 @@ function showMainOverGame() {
 /** Mostra a janela principal normalmente (bandeja, segunda instância, "Ver rota"). */
 function showMain() {
   if (!mainWin) return;
+  rememberGame();
   if (mainWin.isMinimized()) mainWin.restore();
   mainWin.show();
   mainWin.focus();
@@ -278,6 +352,7 @@ function hideMain() {
   overGame = false;
   mainWin.setAlwaysOnTop(false);
   mainWin.hide();
+  giveBackToGame();
 }
 
 /**
@@ -407,6 +482,9 @@ function createMainWindow() {
     ev.preventDefault();
     hideMain();
   });
+  mainWin.on('minimize', () => giveBackToGame());
+  mainWin.on('move', obsPushMain);
+  mainWin.on('resize', obsPushMain);
   mainWin.on('blur', () => {
     if (!overGame) return;
     // Logo depois de abrir (ESC ainda segurado), o jogo pode puxar o foco de volta: não esconde, reafirma.
@@ -510,17 +588,43 @@ let hudHitTimer = null;
 /** Libera o mouse do HUD só enquanto o cursor está sobre um botão (retângulos enviados pelo HUD). */
 function startHudHitTest() {
   if (hudHitTimer) return;
-  hudHitTimer = setInterval(() => {
+  hudHitTimer = true;
+  const loop = () => {
+    // Longe do HUD basta olhar de vez em quando; perto dele, 25 ms para o primeiro clique não se perder.
+    const next = hudHitNear ? 25 : 100;
+    setTimeout(loop, next);
+    hudHitNear = false;
+    hudHitTick();
+  };
+  loop();
+}
+let hudHitNear = false;
+function hudHitTick() {
+  {
     if (!hudWin || hudWin.isDestroyed() || dragTimer || !hudWin.isVisible()) return;
     const p = screen.getCursorScreenPoint();
     const b = hudWin.getBounds();
+    // Fora da janela do HUD não há o que testar (e o clique nunca é nosso).
+    if (p.x < b.x - 20 || p.x > b.x + b.width + 20 || p.y < b.y - 20 || p.y > b.y + b.height + 20) {
+      if (hudHit && !isKeyDown(0x01)) {
+        hudHit = false;
+        hudWin.setIgnoreMouseEvents(true);
+      }
+      return;
+    }
+    hudHitNear = true;
     const z = overlayZoom();
-    const inside = hudRects.some((r) => p.x >= b.x + r.x * z && p.x <= b.x + (r.x + r.w) * z && p.y >= b.y + r.y * z && p.y <= b.y + (r.y + r.h) * z);
+    // Margem de 8 px: o mouse é liberado um pouco ANTES de chegar no botão, para o primeiro clique não se perder.
+    const m = 8;
+    const inside = hudRects.some((r) => p.x >= b.x + r.x * z - m && p.x <= b.x + (r.x + r.w) * z + m && p.y >= b.y + r.y * z - m && p.y <= b.y + (r.y + r.h) * z + m);
+    // Com o botão do mouse apertado não solta (clicar e arrastar um pouco para fora ainda conclui o clique).
+    if (!inside && hudHit && isKeyDown(0x01)) return;
     if (inside !== hudHit) {
       hudHit = inside;
       hudWin.setIgnoreMouseEvents(!inside);
+      if (inside) dlog('hud-mouse', { liberado: true });
     }
-  }, 40);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -614,7 +718,10 @@ function registerWidgetIpc() {
     if (widgetState) e.sender.send('widgets:state', widgetState);
     send(mainWin, 'widgets:request-state', null);
   });
-  ipcMain.on('widgets:command', (_e, cmd) => send(mainWin, 'widgets:command', cmd));
+  ipcMain.on('widgets:command', (_e, cmd) => {
+    dlog('widget-clique', { tipo: String(cmd?.type || '') });
+    send(mainWin, 'widgets:command', cmd);
+  });
   ipcMain.on('widget:size', (_e, kind, height) => {
     const win = widgetWins[kind];
     if (!win || win.isDestroyed()) return;
@@ -626,14 +733,25 @@ function registerWidgetIpc() {
   // Arrastar pela alça: o widget segue o cursor até soltar o botão.
   ipcMain.on('widget:drag-start', (_e, kind) => {
     const win = widgetWins[kind];
-    if (!win || win.isDestroyed() || widgetDrag[kind]) return;
+    if (!win || win.isDestroyed()) return;
+    if (widgetDrag[kind]) {
+      clearInterval(widgetDrag[kind]);
+      widgetDrag[kind] = null;
+    }
     const cur = screen.getCursorScreenPoint();
     const [wx, wy] = win.getPosition();
     const off = { x: cur.x - wx, y: cur.y - wy };
     let lx = null;
     let ly = null;
+    const t0 = Date.now();
+    const stop = () => {
+      clearInterval(widgetDrag[kind]);
+      widgetDrag[kind] = null;
+      saveWidgetPosition(kind);
+    };
     widgetDrag[kind] = setInterval(() => {
-      if (win.isDestroyed()) return;
+      if (win.isDestroyed()) return stop();
+      if (Date.now() - t0 > 250 && !isKeyDown(0x01)) return stop();
       const p = screen.getCursorScreenPoint();
       const x = p.x - off.x;
       const y = p.y - off.y;
@@ -643,6 +761,7 @@ function registerWidgetIpc() {
       // setBounds com tamanho fixo: setPosition em monitores com escala faz a janela crescer.
       const z = overlayZoom();
       win.setBounds({ x, y, width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) });
+      obsPushOverlay(kind);
     }, 16);
   });
   ipcMain.on('widget:drag-end', (_e, kind) => {
@@ -1284,40 +1403,99 @@ function syncObsServer(prev) {
 }
 
 /*
- * Espelho para o OBS: a cada 250 ms confere quais janelas do app estão visíveis (HUD, popups,
- * macros e o app aberto com ESC) e, se o OBS estiver conectado, manda a imagem de cada uma que mudou.
+ * Espelho para o OBS: a cada 200 ms confere quais overlays estão visíveis e onde (HUD, timer, notas, popups,
+ * macros). O conteúdo é desenhado pelo próprio OBS a partir dos mesmos dados: nenhuma imagem é gerada.
  */
 let obsTimer = null;
-let obsBusy = false;
 const obsPrev = new Map();
-/** Intervalo mínimo entre capturas de cada janela (a captura custa; o HUD só muda ~1x por segundo). */
-const OBS_MIN_MS = { hud: 900, main: 450, macros: 250, regex: 250, item: 250 };
+
+let obsAppView = false;
+const obsPushAt = {};
+/** Janela de overlay sendo arrastada/redimensionada: o OBS acompanha a posição na hora (~60 vezes por segundo), não a cada 200 ms. */
+function obsPushOverlay(name) {
+  if (!obs?.running || !obs.hasClients) return;
+  const ent = OBS_OVERLAYS.find((o) => o[0] === name);
+  const win = ent && ent[1]();
+  if (!win || win.isDestroyed() || (name === 'main' && !obsAppView)) return;
+  const now = Date.now();
+  if (now - (obsPushAt[name] || 0) < 16) return;
+  obsPushAt[name] = now;
+  const d = screen.getPrimaryDisplay().bounds;
+  const b = win.getBounds();
+  const rect = { x: b.x - d.x, y: b.y - d.y, w: b.width, h: b.height };
+  const zoom = win.webContents.getZoomFactor();
+  obs.setLayer(name, null, rect, ent[2], { live: true, zoom, route: ent[3] });
+  obsPrev.set(name, JSON.stringify(rect) + '|' + zoom);
+}
+const obsPushMain = () => obsPushOverlay('main');
+
+/** Cursor do Windows sobre o app espelhado: posição real do mouse (não a gravada), enviada só enquanto o app está aberto. */
+let obsCursorTimer = null;
+let obsCursorLast = '';
+function obsCursorTick() {
+  if (!obs?.running || !obs.hasClients || !obsAppView || !mainWin || mainWin.isDestroyed()) return;
+  const p = screen.getCursorScreenPoint();
+  const b = mainWin.getBounds();
+  const inside = p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height;
+  const down = inside && isKeyDown(0x01);
+  const fx = Math.round(((p.x - b.x) / b.width) * 10000) / 10000;
+  const fy = Math.round(((p.y - b.y) / b.height) * 10000) / 10000;
+  const key = inside + '|' + fx + '|' + fy + '|' + down;
+  if (key === obsCursorLast) return;
+  obsCursorLast = key;
+  obs.publishCursor({ i: inside, x: fx, y: fy, d: down });
+}
+function obsCursor(on) {
+  if (on && !obsCursorTimer) obsCursorTimer = setInterval(obsCursorTick, 16);
+  else if (!on && obsCursorTimer) {
+    clearInterval(obsCursorTimer);
+    obsCursorTimer = null;
+    obsCursorLast = '';
+  }
+}
+/** Overlays espelhados no OBS: [nome, janela, camada, rota da página que o OBS desenha]. O app principal NÃO é espelhado. */
+const OBS_OVERLAYS = [
+  ['hud', () => hudWin, 1, 'hud'],
+  ['alarm', () => widgetWins.alarm, 3, 'widget/alarm'],
+  ['note', () => widgetWins.note, 3, 'widget/note'],
+  ['item', () => itemWin, 4, 'item'],
+  ['macros', () => macroWin, 5, 'macros'],
+  ['regex', () => regexWin, 6, 'regex-quick'],
+  ['main', () => mainWin, 2, 'app'],
+];
 
 function startObsMirror() {
-  if (!obsTimer) obsTimer = setInterval(() => void obsMirrorTick(), 200);
+  if (!obsTimer) obsTimer = setInterval(obsMirrorTick, 200);
 }
 
 function stopObsMirror() {
+  obsCursor(false);
+  if (obsAppView) {
+    obsAppView = false;
+    send(mainWin, 'obs:app-view', false);
+  }
   if (obsTimer) clearInterval(obsTimer);
   obsTimer = null;
   obsPrev.clear();
 }
 
-async function obsMirrorTick() {
-  if (!obs?.running || obsBusy) return;
-  obsBusy = true;
+/** Só posição, tamanho e visibilidade: o conteúdo de cada overlay o próprio OBS desenha (sem captura de imagem). */
+function obsMirrorTick() {
+  if (!obs?.running) return;
   try {
     const d = screen.getPrimaryDisplay().bounds;
     if (obs.hasClients) obs.setScreen(d.width, d.height);
-    const wins = [
-      ['hud', hudWin, 1, true],
-      ['main', mainWin, 2, overGame],
-      ['macros', macroWin, 3, true],
-      ['regex', regexWin, 5, true],
-      ['item', itemWin, 4, true],
-    ];
-    for (const [name, win, z, allowed] of wins) {
-      if (!win || win.isDestroyed() || !allowed || !win.isVisible() || win.isMinimized()) {
+    // O app grande só aparece no OBS quando está aberto por cima do jogo (ESC); aí a janela grava o próprio DOM.
+    const appWanted = !!obs.hasClients && overGame && !!mainWin && !mainWin.isDestroyed() && mainWin.isVisible() && !mainWin.isMinimized();
+    if (appWanted !== obsAppView) {
+      obsAppView = appWanted;
+      obsCursor(appWanted);
+      dlog('obs-app', { ligado: appWanted });
+      send(mainWin, 'obs:app-view', appWanted);
+    }
+    for (const [name, get, z, route] of OBS_OVERLAYS) {
+      const win = get();
+      if (!win || win.isDestroyed() || !win.isVisible() || win.isMinimized() || (name === 'main' && !overGame)) {
         obs.hideLayer(name);
         obsPrev.delete(name);
         continue;
@@ -1325,40 +1503,14 @@ async function obsMirrorTick() {
       if (!obs.hasClients) continue;
       const b = win.getBounds();
       const rect = { x: b.x - d.x, y: b.y - d.y, w: b.width, h: b.height };
-      const prev0 = obsPrev.get(name);
-      const rectKey0 = JSON.stringify(rect);
-      // Arrastando o HUD no jogo: só acompanha a posição (sem recapturar a cada passo, que travava o jogo).
-      if (prev0 && name === 'hud' && dragTimer !== null) {
-        if (prev0.rectKey !== rectKey0) {
-          obs.setLayer(name, null, rect, z);
-          obsPrev.set(name, { ...prev0, rectKey: rectKey0 });
-        }
-        continue;
-      }
-      const now = Date.now();
-      if (prev0 && now - (prev0.at || 0) < (OBS_MIN_MS[name] || 300)) {
-        if (prev0.rectKey !== rectKey0) {
-          obs.setLayer(name, null, rect, z);
-          obsPrev.set(name, { ...prev0, rectKey: rectKey0 });
-        }
-        continue;
-      }
-      const img = await win.webContents.capturePage();
-      if (img.isEmpty()) continue;
-      const hash = require('crypto').createHash('md5').update(img.toBitmap()).digest('hex');
-      const rectKey = JSON.stringify(rect);
-      const prev = obsPrev.get(name);
-      if (prev && prev.hash === hash && prev.rectKey === rectKey) {
-        obsPrev.set(name, { ...prev, at: now });
-        continue;
-      }
-      obs.setLayer(name, prev && prev.hash === hash ? null : img.toPNG(), rect, z);
-      obsPrev.set(name, { hash, rectKey, at: now });
+      const zoom = win.webContents.getZoomFactor();
+      const key = JSON.stringify(rect) + '|' + zoom;
+      if (obsPrev.get(name) === key) continue;
+      obs.setLayer(name, null, rect, z, { live: true, zoom, route });
+      obsPrev.set(name, key);
     }
   } catch (err) {
     dlog('obs-mirror', { error: String(err?.message || err).slice(0, 120) });
-  } finally {
-    obsBusy = false;
   }
 }
 
@@ -1502,12 +1654,18 @@ function registerIpc() {
 
   // Relay entre a janela principal (dona do estado) e o HUD.
   registerWidgetIpc();
-  ipcMain.on('hud:state', (_e, snapshot) => send(hudWin, 'hud:state', snapshot));
+  ipcMain.on('hud:state', (_e, snapshot) => {
+    send(hudWin, 'hud:state', snapshot);
+  });
+  ipcMain.on('obs:app-event', (_e, payload) => {
+    if (obs?.running && payload && typeof payload === 'object') obs.publishApp(String(payload.base || ''), payload.event);
+  });
   ipcMain.handle('obs:status', () => ({ running: !!obs?.running, port: obs?.port || 0, error: obs?.error || '' }));
   ipcMain.on('hud:ready', () => {
     send(mainWin, 'hud:request-state', null);
   });
   ipcMain.on('hud:command', (_e, cmd) => {
+    dlog('hud-clique', { tipo: String(cmd?.type || '') });
     if (cmd?.type === 'openRoute' && mainWin) showMainOverGame();
     send(mainWin, 'hud:command', cmd);
   });
@@ -1523,8 +1681,15 @@ function registerIpc() {
     saveHudPosition();
   });
   // Arrastar pela alça: o HUD segue o cursor até o botão ser solto.
+  function endHudDrag() {
+    if (!dragTimer) return;
+    clearInterval(dragTimer);
+    dragTimer = null;
+    saveHudPosition();
+  }
   ipcMain.on('hud:drag-start', () => {
-    if (!hudWin || dragTimer) return;
+    if (!hudWin) return;
+    endHudDrag(); // um arrasto que ficou preso (soltar o botão fora da janela) nunca trava o HUD
     const cur = screen.getCursorScreenPoint();
     const [wx, wy] = hudWin.getPosition();
     const off = { x: cur.x - wx, y: cur.y - wy };
@@ -1532,8 +1697,11 @@ function registerIpc() {
     hudHit = true;
     let lx = null;
     let ly = null;
+    const t0 = Date.now();
     dragTimer = setInterval(() => {
-      if (!hudWin) return;
+      if (!hudWin) return endHudDrag();
+      // Botão esquerdo solto (o evento pointerup pode se perder): termina o arrasto.
+      if (Date.now() - t0 > 250 && !isKeyDown(0x01)) return endHudDrag();
       const p = screen.getCursorScreenPoint();
       const x = p.x - off.x;
       const y = p.y - off.y;
@@ -1542,14 +1710,10 @@ function registerIpc() {
       ly = y;
       // setBounds com tamanho fixo: setPosition em monitores com escala (125%, 150%) faz a janela crescer.
       hudWin.setBounds({ x, y, ...hudSize() });
+      obsPushOverlay('hud');
     }, 16);
   });
-  ipcMain.on('hud:drag-end', () => {
-    if (!dragTimer) return;
-    clearInterval(dragTimer);
-    dragTimer = null;
-    saveHudPosition();
-  });
+  ipcMain.on('hud:drag-end', () => endHudDrag());
 }
 
 /* ------------------------------------------------------------------ */
@@ -1611,13 +1775,18 @@ app.whenReady().then(() => {
   channel.start();
   // Fonte de Navegador do OBS: servidor local só em 127.0.0.1, desligado por padrão.
   obs = new ObsServer(() => config, dlog);
+  obs.rendererDir = RENDERER_DIR;
+  // Cliente novo no OBS com o app aberto: pede um quadro completo da página (os eventos seguintes são só mudanças).
+  obs.onConnect = () => {
+    if (obsAppView) send(mainWin, 'obs:app-snapshot', null);
+  };
   syncObsServer(null);
   startClipboardWatch();
 
   // A leitura do log começa quando a interface chama `log:restart` (pronta para receber eventos).
   envTimer = setInterval(pollEnv, 1000);
   // O foco do jogo é conferido a cada 150 ms para os atalhos valerem logo que o jogo ganha o foco.
-  focusTimer = setInterval(() => syncHotkeys(), 150);
+  focusTimer = setInterval(() => syncHotkeys(), 250);
 
 
   // Apenas para desenvolvimento: captura as duas janelas em PNG e fecha (GDE_SNAPSHOT_DIR=pasta).

@@ -58,6 +58,9 @@ export class WidgetSyncService {
         case 'alarm-close':
           this.tools.overlayClosed.set(true);
           break;
+        case 'note-close':
+          this.tools.unpinAll();
+          break;
         case 'note-unpin':
           this.tools.togglePin(cmd.id);
           break;

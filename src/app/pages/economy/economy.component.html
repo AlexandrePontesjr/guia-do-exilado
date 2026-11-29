@@ -1,25 +1,23 @@
 <div class="eco">
-  <!-- Cabeçalho -->
-  <header class="top">
-    <div class="ttl">
-      <app-icon name="coins" [size]="34" [stroke]="1.6" />
-      <div>
-        <h1>{{ 'eco.title' | t }}</h1>
-        <span class="sub">{{ league() }} · poe.ninja</span>
-      </div>
-    </div>
-    <div class="ctl">
+  @if (error()) {
+    <p class="err">{{ error() }}</p>
+  }
+
+  <nav class="etabs">
+    <button [class.on]="mode() === 'currency'" (click)="mode.set('currency')"><app-icon name="coins" [size]="18" [stroke]="1.8" /> {{ 'eco.tab.currency' | t }}</button>
+    <button [class.on]="mode() === 'converter'" (click)="mode.set('converter')"><app-icon name="swap" [size]="18" [stroke]="1.8" /> {{ 'eco.tab.converter' | t }}</button>
+    @if (mode() === 'converter') {
+      <span class="sp"></span>
+      <div class="ctl">
       @if (leagues().length) {
         <app-select [options]="leagueOptions()" [value]="league()" (valueChange)="setLeague($any($event))" [title]="'eco.league' | t" />
       }
       <button class="ic" (click)="refresh()" [disabled]="busy()" [title]="'eco.refresh' | t" [class.spin]="busy()"><app-icon name="reset" [size]="20" /></button>
     </div>
-  </header>
+    }
+  </nav>
 
-  @if (error()) {
-    <p class="err">{{ error() }}</p>
-  }
-
+  @if (mode() === 'currency') {
   <!-- Cotações rápidas -->
   @if (quotes().length) {
     <div class="quotes">
@@ -43,6 +41,12 @@
     <button class="fav-btn" [class.on]="view() === 'fav'" (click)="setView(view() === 'fav' ? 'Currency' : 'fav')">
       <span class="star">{{ view() === 'fav' ? '★' : '☆' }}</span> {{ 'eco.favorites' | t }}
     </button>
+    <div class="ctl">
+      @if (leagues().length) {
+        <app-select [options]="leagueOptions()" [value]="league()" (valueChange)="setLeague($any($event))" [title]="'eco.league' | t" />
+      }
+      <button class="ic" (click)="refresh()" [disabled]="busy()" [title]="'eco.refresh' | t" [class.spin]="busy()"><app-icon name="reset" [size]="20" /></button>
+    </div>
   </div>
 
   <div class="main" [class.with-detail]="!!detail()">
@@ -143,10 +147,11 @@
     }
   </div>
 
+  }
+
   <!-- Conversor -->
-  @if (convOptions().length) {
+  @if (mode() === 'converter' && convOptions().length) {
     <section class="conv">
-      <h2><app-icon name="swap" [size]="22" [stroke]="1.7" /> {{ 'eco.converter' | t }}</h2>
       <div class="conv-row">
         <div class="side">
           @if (convIcons().from) {

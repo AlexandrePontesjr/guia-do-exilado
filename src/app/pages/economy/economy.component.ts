@@ -63,6 +63,7 @@ export class EconomyComponent implements OnInit {
 
   protected readonly kinds = KINDS;
   protected readonly league = signal('');
+  protected readonly mode = signal<'currency' | 'converter'>('currency');
   protected readonly leagues = signal<{ id: string; text: string }[]>([]);
   /** 'fav' ou o id de uma categoria. */
   protected readonly view = signal<string>(this.loadFavs().length ? 'fav' : 'Currency');

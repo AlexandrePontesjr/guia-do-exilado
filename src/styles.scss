@@ -512,3 +512,10 @@ code {
     }
   }
 }
+
+/* Overlays desenhados dentro do OBS: sem botões de fechar/arrastar (ninguém clica lá). */
+body.obs-live .x,
+body.obs-live .grip,
+body.obs-live .hclose {
+  display: none !important;
+}

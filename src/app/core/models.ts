@@ -115,7 +115,7 @@ export interface AppConfig {
   macros: { items: ChatMacro[] };
   updates: { autoCheck: boolean };
   ui: { lang: UiLang; gameNames: GameNamesMode; /** Tamanho do texto do app principal (1 = original; padrão 1,1). */ appScale?: number; };
-  window: { escMenu: boolean; startMinimized: boolean };
+  window: { escMenu: boolean; startMinimized: boolean; disableGpu?: boolean };
   /** Fonte de Navegador do OBS: espelho das janelas do app (HUD, popups e app aberto com ESC), servidor local com chave. */
   obs?: { enabled: boolean; port: number; key: string };
   itemInfo: { enabled: boolean; omnikey: boolean };
@@ -236,6 +236,7 @@ export type WidgetCommand =
   | { type: 'alarm-pause' | 'alarm-resume' | 'alarm-restart' | 'alarm-remove'; id: string }
   | { type: 'alarm-silence' | 'alarm-close' }
   | { type: 'note-unpin'; id: string }
+  | { type: 'note-close' }
   | { type: 'note-task'; id: string; taskId: string };
 
 export interface TimerRun {

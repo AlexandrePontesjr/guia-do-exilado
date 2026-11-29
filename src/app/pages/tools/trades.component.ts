@@ -31,9 +31,10 @@ function uid(): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="cols">
-      <section class="card">
+      <section class="card ratio">
         <h2>{{ 'trades.ratio' | t }}</h2>
         <p class="muted">{{ 'trades.ratioHint' | t }}</p>
+        <div class="rgrid">
         <div class="pair">
           <label>{{ 'trades.give' | t }}<input type="number" min="0" [ngModel]="give()" (ngModelChange)="give.set(+$event || 0)" /></label>
           <span class="arrow">→</span>
@@ -53,6 +54,7 @@ function uid(): string {
             {{ diff()! >= 0 ? ('trades.better' | t) : ('trades.worse' | t) }} {{ abs(diff()!) }}%
           </p>
         }
+        </div>
       </section>
 
       <section class="card">
@@ -99,12 +101,21 @@ function uid(): string {
     }
     .cols {
       display: grid;
-      grid-template-columns: minmax(17.5rem, 24.5rem) minmax(0, 1fr);
-      gap: 20px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
       align-items: start;
     }
+    .rgrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px 20px;
+      align-items: end;
+      .diff {
+        grid-column: 1 / -1;
+      }
+    }
     .card {
-      padding: 18px 20px;
+      padding: 12px 16px;
       border: 1px solid var(--line);
       border-radius: 14px;
       background: #15110d;
@@ -114,7 +125,7 @@ function uid(): string {
       h2 {
         margin: 0;
         font-family: var(--font-body);
-        font-size: var(--fs-xl);
+        font-size: var(--fs-lg);
         font-weight: 600;
         color: #f4ebde;
       }
@@ -176,13 +187,13 @@ function uid(): string {
       div {
         display: flex;
         flex-direction: column;
-        padding: 10px 12px;
+        padding: 6px 12px;
         border: 1px solid var(--line);
         border-radius: 10px;
         background: #1a1510;
       }
       b {
-        font-size: var(--fs-xl);
+        font-size: var(--fs-lg);
         color: #f4ebde;
         font-variant-numeric: tabular-nums;
       }
@@ -192,7 +203,7 @@ function uid(): string {
       }
     }
     .diff {
-      font-size: var(--fs-lg);
+      font-size: var(--fs-md);
       &.good,
       .good {
         color: #9fd8a8;
@@ -203,8 +214,9 @@ function uid(): string {
     }
     .form {
       display: grid;
-      grid-template-columns: 130px 1fr 90px 150px auto;
+      grid-template-columns: 170px minmax(0, 1fr) 90px 180px auto;
       gap: 8px;
+      align-items: center;
     }
     .balance {
       display: flex;

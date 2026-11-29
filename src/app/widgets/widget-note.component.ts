@@ -16,6 +16,7 @@ import { WidgetBase } from './widget-base';
           <div class="head" (pointerdown)="dragStart($event)" (pointerup)="dragEnd($event)" (pointercancel)="dragEnd($event)">
             <app-icon name="pin" [size]="17" [stroke]="2" />
             <span class="title">{{ 'widget.notes' | t }}</span>
+            <button class="x" [title]="'widget.close' | t" (pointerdown)="$event.stopPropagation()" (click)="cmd({ type: 'note-close' })">×</button>
           </div>
           @for (n of s.notes; track n.id) {
             <div class="note">

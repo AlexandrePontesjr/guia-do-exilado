@@ -39,7 +39,12 @@ contextBridge.exposeInMainWorld('exilado', {
     refresh: () => ipcRenderer.invoke('channel:refresh'),
     onStatus: on('channel:status'),
   },
-  obs: { status: () => ipcRenderer.invoke('obs:status') },
+  obs: {
+    status: () => ipcRenderer.invoke('obs:status'),
+    onAppView: on('obs:app-view'),
+    onAppSnapshot: on('obs:app-snapshot'),
+    appEvent: (payload) => ipcRenderer.send('obs:app-event', payload),
+  },
   update: {
     get: () => ipcRenderer.invoke('update:get'),
     check: () => ipcRenderer.invoke('update:check'),

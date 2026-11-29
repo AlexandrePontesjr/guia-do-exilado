@@ -8,13 +8,18 @@
       }
     </nav>
     <div class="right">
-      <label class="prof"><app-icon name="shield" [size]="17" /> <span>{{ 'mp.build' | t }}:</span> <app-select [options]="buildOptions()" [value]="cfg.config().mapInfo.profile || 'Padrão'" (valueChange)="maps.switchProfile($any($event))" /></label>
-      <label class="prof"><app-icon name="coins" [size]="17" /> <span>{{ 'mp.farm' | t }}:</span> <app-select [options]="farmOptions()" [value]="cfg.config().mapInfo.farmProfile || 'Currency'" (valueChange)="maps.switchFarm($any($event))" /></label>
       <nav class="subtabs">
         <button [class.on]="view() === 'settings'" (click)="view.set('settings')"><app-icon name="gear" [size]="18" [stroke]="1.8" /> {{ 'mp.tab.settings' | t }}</button>
       </nav>
     </div>
   </header>
+
+  @if (view() === 'criteria' || view() === 'search') {
+    <div class="profbar">
+      <label class="prof"><app-icon name="shield" [size]="17" /> <span>{{ 'mp.build' | t }}:</span> <app-select [options]="buildOptions()" [value]="cfg.config().mapInfo.profile || 'Padrão'" (valueChange)="maps.switchProfile($any($event))" /></label>
+      <label class="prof"><app-icon name="coins" [size]="17" /> <span>{{ 'mp.farm' | t }}:</span> <app-select [options]="farmOptions()" [value]="cfg.config().mapInfo.farmProfile || 'Currency'" (valueChange)="maps.switchFarm($any($event))" /></label>
+    </div>
+  }
 
   @if (toast()) {
     <div class="toast">{{ toast() }}</div>
@@ -23,7 +28,6 @@
   <!-- ===================== Meus critérios ===================== -->
   @if (view() === 'criteria') {
     <section class="panel">
-      <h2>{{ 'mp.tab.criteria' | t }}</h2>
       <p class="muted">{{ 'mp.crit.sub' | t }}</p>
 
       <div class="crit-cols">
@@ -159,8 +163,6 @@
   <!-- ===================== Busca rápida ===================== -->
   @if (view() === 'search') {
     <section class="panel">
-      <h2><app-icon name="search" [size]="26" /> {{ 'mp.q.title' | t }}</h2>
-      <p class="muted">{{ 'mp.q.sub' | t: { build: cfg.config().mapInfo.profile || 'Padrão', farm: cfg.config().mapInfo.farmProfile || 'Currency' } }}</p>
 
       @let o = sOpt();
 
@@ -261,53 +263,70 @@
     <app-atlas />
   }
 
-  <!-- ===================== Configurações ===================== -->
-  @if (view() === 'settings') {
-    <section class="panel">
-      <h2>{{ 'mp.set.strategies' | t }}</h2>
-      <p class="muted">{{ 'mp.set.strategies.d' | t }}</p>
-      <div class="strategies">
+  <!-- ===================== Perfis & builds ===================== -->
+  @if (view() === 'profiles') {
+    <section class="panel compact">
+      <div class="sec-head">
+        <h3>{{ 'mp.set.strategies' | t }}</h3>
+        <span class="muted">{{ 'mp.set.strategies.d' | t }}</span>
+      </div>
+      <div class="strat">
         @for (p of presets; track p.id) {
-          <button [class.on]="maps.farmPresetId() === p.id" (click)="maps.applyFarmPreset(p.id)">
-            <app-icon [name]="presetIcon[p.id] || 'sliders'" [size]="24" [stroke]="1.6" />
-            <span class="s-txt"><b>{{ 'mp.preset.' + p.id | t }}</b><small>{{ 'mp.preset.' + p.id + '.d' | t }}</small></span>
-            <i class="radio-dot" [class.on]="maps.farmPresetId() === p.id"></i>
+          <button [class.on]="maps.farmPresetId() === p.id" (click)="maps.applyFarmPreset(p.id)" [title]="'mp.preset.' + p.id + '.d' | t">
+            <app-icon [name]="presetIcon[p.id] || 'sliders'" [size]="20" [stroke]="1.6" />
+            <span>{{ 'mp.preset.' + p.id | t }}</span>
           </button>
         }
       </div>
-      <p class="muted">{{ 'mp.set.note' | t }}</p>
+      <p class="muted small">{{ 'mp.set.note' | t }}</p>
     </section>
 
-    <div class="two">
-      @for (kind of ['build', 'farm']; track kind) {
-        <section class="panel">
-          <h2>{{ 'map.profile.' + kind | t }}</h2>
-          <p class="muted">{{ 'map.profile.' + kind + 'Hint' | t }}</p>
-          @let f = form();
-          @if (f && f.kind === kind) {
-            @if (f.action === 'new') {
-              <input class="txt" type="text" maxlength="40" [placeholder]="'map.profile.namePh' | t" [value]="f.text" (input)="patchForm({ text: $any($event.target).value })" (keydown.enter)="submitForm()" />
-              @if (kind === 'farm') {
-                <app-select [options]="presetOptions()" [value]="f.preset" (valueChange)="patchForm({ preset: $any($event) })" />
+    <section class="panel compact">
+      <div class="profs">
+        @for (kind of ['build', 'farm']; track kind) {
+          <div class="prof-card">
+            <div class="sec-head">
+              <h3><app-icon [name]="kind === 'build' ? 'shield' : 'coins'" [size]="18" /> {{ 'map.profile.' + kind | t }}</h3>
+            </div>
+            <p class="muted small">{{ 'map.profile.' + kind + 'Hint' | t }}</p>
+            <div class="prof-row">
+              @if (kind === 'build') {
+                <app-select [options]="buildOptions()" [value]="cfg.config().mapInfo.profile || 'Padrão'" (valueChange)="maps.switchProfile($any($event))" />
+              } @else {
+                <app-select [options]="farmOptions()" [value]="cfg.config().mapInfo.farmProfile || 'Currency'" (valueChange)="maps.switchFarm($any($event))" />
               }
-            } @else {
-              <textarea class="txt" rows="3" [placeholder]="'map.profile.importPh' | t" [value]="f.text" (input)="patchForm({ text: $any($event.target).value })"></textarea>
+              <button class="btn small primary" (click)="openForm($any(kind), 'new')">+ {{ 'map.profile.new' | t }}</button>
+            </div>
+            @let f = form();
+            @if (f && f.kind === kind) {
+              <div class="prof-form">
+                @if (f.action === 'new') {
+                  <input class="txt" type="text" maxlength="40" [placeholder]="'map.profile.namePh' | t" [value]="f.text" (input)="patchForm({ text: $any($event.target).value })" (keydown.enter)="submitForm()" />
+                  @if (kind === 'farm') {
+                    <app-select [options]="presetOptions()" [value]="f.preset" (valueChange)="patchForm({ preset: $any($event) })" />
+                  }
+                } @else {
+                  <textarea class="txt" rows="2" [placeholder]="'map.profile.importPh' | t" [value]="f.text" (input)="patchForm({ text: $any($event.target).value })"></textarea>
+                }
+                <div class="btns">
+                  <button class="btn small primary" (click)="submitForm()">{{ (f.action === 'new' ? 'common.ok' : 'map.profile.import') | t }}</button>
+                  <button class="btn small ghost" (click)="form.set(null)">✕</button>
+                </div>
+              </div>
             }
             <div class="btns">
-              <button class="btn small primary" (click)="submitForm()">{{ (f.action === 'new' ? 'common.ok' : 'map.profile.import') | t }}</button>
-              <button class="btn small ghost" (click)="form.set(null)">✕</button>
+              <button class="btn small" (click)="exportProfile($any(kind))">{{ 'map.profile.export' | t }}</button>
+              <button class="btn small" (click)="openForm($any(kind), 'import')">{{ 'map.profile.import' | t }}</button>
+              <button class="btn small danger" [disabled]="(kind === 'build' ? maps.profileNames() : maps.farmNames()).length < 2" (click)="deleteProfile($any(kind))">{{ 'map.profile.delete' | t }}</button>
             </div>
-          }
-          <div class="btns">
-            <button class="btn small" (click)="openForm($any(kind), 'new')">{{ 'map.profile.new' | t }}</button>
-            <button class="btn small" (click)="exportProfile($any(kind))">{{ 'map.profile.export' | t }}</button>
-            <button class="btn small" (click)="openForm($any(kind), 'import')">{{ 'map.profile.import' | t }}</button>
-            <button class="btn small danger" [disabled]="(kind === 'build' ? maps.profileNames() : maps.farmNames()).length < 2" (click)="deleteProfile($any(kind))">{{ 'map.profile.delete' | t }}</button>
           </div>
-        </section>
-      }
-    </div>
+        }
+      </div>
+    </section>
+  }
 
+  <!-- ===================== Ajustes ===================== -->
+  @if (view() === 'settings') {
     <section class="panel">
       <h2>{{ 'map.overlay' | t }}</h2>
       <div>

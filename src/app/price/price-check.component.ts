@@ -181,7 +181,7 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
 
   /**
    * A janela nunca rouba o foco do jogo (foco roubado deixava o jogo "sem foco" e os atalhos paravam).
-   * Os números mudam com a roda do mouse (Shift = de 10 em 10); para digitar, dê duplo clique no campo.
+   * Os números mudam com a roda ou arrastando o campo; um clique simples abre para digitar.
    */
   protected wheel(ev: WheelEvent, cur: number | null, apply: (v: number) => void): void {
     ev.preventDefault();
@@ -189,10 +189,45 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     apply(Math.max(0, (cur ?? 0) + (ev.deltaY < 0 ? step : -step)));
   }
 
-  protected edit(ev: Event): void {
-    const el = ev.target as HTMLInputElement;
+  /**
+   * Como no Exiled Exchange 2: segurar o botão no campo e arrastar para cima/baixo muda o valor
+   * (a cada 6 px um passo; Shift = de 10 em 10). Um clique simples, sem arrastar, abre o campo para digitar.
+   */
+  protected drag(ev: PointerEvent, cur: number | null, apply: (v: number) => void): void {
+    const el = ev.currentTarget as HTMLInputElement;
+    if (!el.readOnly || ev.button !== 0) return;
+    ev.preventDefault();
+    el.setPointerCapture(ev.pointerId);
+    const startY = ev.clientY;
+    const base = cur ?? 0;
+    const unit = ev.shiftKey ? 10 : base >= 200 ? 5 : 1;
+    let moved = false;
+    let last = 0;
+    const move = (e: PointerEvent): void => {
+      const dy = startY - e.clientY;
+      if (!moved && Math.abs(dy) < 4) return;
+      moved = true;
+      const steps = Math.trunc(dy / 6);
+      if (steps !== last) {
+        last = steps;
+        apply(Math.max(0, base + steps * unit));
+      }
+    };
+    const up = (): void => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerup', up);
+      el.removeEventListener('pointercancel', up);
+      if (!moved) this.edit(el);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+  }
+
+  protected edit(el: HTMLInputElement): void {
     el.readOnly = false;
     bridge.price.focus();
+    el.focus();
     el.select();
   }
 

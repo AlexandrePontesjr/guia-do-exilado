@@ -13,6 +13,8 @@
  */
 const http = require('http');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 const PAGE = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><title>Guia do Exilado - OBS</title>
@@ -20,35 +22,136 @@ const PAGE = `<!doctype html>
   html, body { margin: 0; background: transparent; overflow: hidden; }
   #screen { position: fixed; left: 0; top: 0; }
   #screen img { position: absolute; display: block; image-rendering: auto; }
+  .replayer-mouse, .replayer-mouse-tail { display: none !important; }
+  #cur { position: absolute; width: 24px; height: 24px; pointer-events: none; z-index: 9; display: none; will-change: left, top; }
+  #cur svg { display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+  #cur i { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.28); display: none; }
+  #cur.down i { display: block; }
+  .replayer-wrapper, .replayer-wrapper iframe { background: #0c0b0a !important; border: 0 !important; outline: 0 !important; }
 </style></head>
 <body><div id="screen"></div>
 <script>
 (function () {
-  var key = new URLSearchParams(location.search).get('key') || '';
+  var qs = new URLSearchParams(location.search);
+  var key = qs.get('key') || '';
+  /* ?only=hud: uma fonte só para esse overlay, no tamanho dele (leve para o OBS e para o jogo). */
+  var only = qs.get('only') || '';
   var screenEl = document.getElementById('screen');
   var layers = {};
+  var live = {};
   var size = { w: 16, h: 9 };
+  /* Janelas "ao vivo" (HUD): o próprio OBS desenha a página do HUD, sem captura de imagem. */
+  function placeLive(l) {
+    var f = layers[l.name];
+    if (!f || !l.zoom) return;
+    var sw = screenEl.clientWidth;
+    var sc = sw * l.zoom / size.w;
+    if (l.route === 'app' && appDims) {
+      /* o app: a escala vem do tamanho gravado da página (não do zoom), para ocupar exatamente a janela */
+      sc = (only ? innerWidth : sw * l.w / size.w) / appDims.w;
+      f.style.width = appDims.w + 'px'; f.style.height = appDims.h + 'px';
+      if (only) { f.style.left = '0px'; f.style.top = '0px'; } else { f.style.left = pct(l.x, size.w); f.style.top = pct(l.y, size.h); }
+      f.style.transform = 'scale(' + sc + ')';
+      return;
+    }
+    if (only) {
+      sc = innerWidth * l.zoom / l.w;
+      f.style.left = '0px'; f.style.top = '0px';
+    } else {
+      f.style.left = pct(l.x, size.w); f.style.top = pct(l.y, size.h);
+    }
+    f.style.width = (l.w / l.zoom) + 'px'; f.style.height = (l.h / l.zoom) + 'px';
+    f.style.transform = 'scale(' + sc + ')';
+  }
+  /* App aberto: reproduz ao vivo os eventos gravados pelo próprio app (rrweb), sem imagens. */
+  var replayer = null, appBuf = [], appReady = false;
+  function loadCss(href) { var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = href; document.head.appendChild(c); }
+  function ensureApp(l) {
+    if (layers[l.name]) return;
+    var box = document.createElement('div');
+    box.style.cssText = 'position:absolute;transform-origin:0 0;overflow:hidden;pointer-events:none;background:#0c0b0a;z-index:' + l.z;
+    layers[l.name] = box;
+    screenEl.appendChild(box);
+    cursorEl = document.createElement('div');
+    cursorEl.id = 'cur';
+    cursorEl.innerHTML = '<i></i><svg width="24" height="24" viewBox="0 0 12 19"><path d="M0.6 0.6 L0.6 15 L4.2 11.8 L6.7 17.8 L9 16.8 L6.5 10.9 L11.2 10.9 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>';
+    box.appendChild(cursorEl);
+    loadCss('obs-api/rrweb.css?key=' + encodeURIComponent(key));
+    var sc = document.createElement('script');
+    sc.src = 'obs-api/rrweb.js?key=' + encodeURIComponent(key);
+    sc.onload = function () {
+      replayer = new rrweb.Replayer([], { root: box, liveMode: true, mouseTail: false, showWarning: false, skipInactive: false });
+      replayer.startLive();
+      appBuf.forEach(feedApp); appBuf = [];
+    };
+    document.head.appendChild(sc);
+  }
+  var lastMeta = null;
+  var appDims = null;
+  var cursorEl = null;
+  function feedApp(m) {
+    if (m.type === 4 && m.data) { lastMeta = m; appDims = { w: m.data.width, h: m.data.height }; if (live.main) placeLive(live.main); }
+    if (m.type === 3 && m.data && m.data.source === 4) { appDims = { w: m.data.width, h: m.data.height }; if (live.main) placeLive(live.main); }
+    if (!replayer) { if (m.type === 2) appBuf = lastMeta ? [lastMeta] : []; appBuf.push(m); return; }
+    if (m.type === 2) appReady = true;
+    if (!appReady && m.type !== 4) return;
+    try { replayer.addEvent(m); } catch (err) {}
+  }
   function fit() {
     var w = Math.min(innerWidth, innerHeight * size.w / size.h);
-    screenEl.style.width = w + 'px';
-    screenEl.style.height = (w * size.h / size.w) + 'px';
+    screenEl.style.width = only ? '100%' : w + 'px';
+    screenEl.style.height = only ? '100%' : (w * size.h / size.w) + 'px';
+    for (var n in live) placeLive(live[n]);
   }
   addEventListener('resize', fit);
   function pct(v, t) { return (v / t * 100) + '%'; }
   var es = new EventSource('obs-api/events?key=' + encodeURIComponent(key));
+  es.addEventListener('ver', function (e) { if (e.data !== '5') location.reload(); });
   es.addEventListener('screen', function (e) { size = JSON.parse(e.data); fit(); });
   es.addEventListener('layer', function (e) {
     var l = JSON.parse(e.data);
+    if (only && l.name !== only) return;
+    if (l.live && l.route === 'app') {
+      ensureApp(l);
+      live[l.name] = l;
+      placeLive(l);
+      layers[l.name].style.display = 'block';
+      return;
+    }
+    if (l.live) {
+      var fr = layers[l.name];
+      if (!fr) {
+        fr = layers[l.name] = document.createElement('iframe');
+        fr.style.cssText = 'color-scheme:dark;position:absolute;border:0;background:transparent;transform-origin:0 0;pointer-events:none;z-index:' + l.z;
+        fr.setAttribute('scrolling', 'no');
+        fr.setAttribute('allowtransparency', 'true');
+        fr.src = 'app/index.html?key=' + encodeURIComponent(key) + '#/' + (l.route || l.name);
+        screenEl.appendChild(fr);
+      }
+      live[l.name] = l;
+      placeLive(l);
+      fr.style.display = 'block';
+      return;
+    }
     var img = layers[l.name];
     if (!img) { img = layers[l.name] = new Image(); img.style.zIndex = l.z; screenEl.appendChild(img); }
-    img.style.left = pct(l.x, size.w); img.style.top = pct(l.y, size.h);
-    img.style.width = pct(l.w, size.w); img.style.height = pct(l.h, size.h);
+    if (only) { img.style.left = '0'; img.style.top = '0'; img.style.width = '100%'; img.style.height = 'auto'; }
+    else { img.style.left = pct(l.x, size.w); img.style.top = pct(l.y, size.h); img.style.width = pct(l.w, size.w); img.style.height = pct(l.h, size.h); }
     if (l.v !== img.dataset.v) {
       img.dataset.v = l.v;
       var next = new Image();
       next.onload = function () { img.src = next.src; img.style.display = 'block'; };
       next.src = 'obs-api/layer/' + l.name + '.png?key=' + encodeURIComponent(key) + '&v=' + l.v;
     } else img.style.display = 'block';
+  });
+  es.addEventListener('app', function (e) { feedApp(JSON.parse(e.data)); });
+  es.addEventListener('cur', function (e) {
+    if (!cursorEl || !appDims) return;
+    var c = JSON.parse(e.data);
+    cursorEl.style.display = c.i ? 'block' : 'none';
+    cursorEl.style.left = (c.x * appDims.w) + 'px';
+    cursorEl.style.top = (c.y * appDims.h) + 'px';
+    cursorEl.className = c.d ? 'down' : '';
   });
   es.addEventListener('hide', function (e) {
     var img = layers[JSON.parse(e.data).name];
@@ -57,6 +160,43 @@ const PAGE = `<!doctype html>
   fit();
 })();
 </script></body></html>`;
+
+/** Faz o app (carregado no OBS) funcionar sem o Electron: configuração e estado do HUD vêm do servidor local. */
+const SHIM = `(function () {
+  var key = new URLSearchParams(location.search).get('key') || '';
+  window.GDE_OBS = true;
+  function deep() { return new Proxy(function () {}, { get: function (t, k) { return k === 'then' ? undefined : deep(); }, apply: function () { return deep(); } }); }
+  var noop = function () {};
+  var subs = {};
+  var last = {};
+  function on(channel) {
+    return function (cb) {
+      (subs[channel] = subs[channel] || []).push(cb);
+      if (last[channel] !== undefined) cb(last[channel]);
+      return function () { subs[channel] = (subs[channel] || []).filter(function (x) { return x !== cb; }); };
+    };
+  }
+  var es = new EventSource('/obs-api/events?key=' + encodeURIComponent(key));
+  es.addEventListener('ov', function (e) {
+    var m = JSON.parse(e.data);
+    if (m.c !== 'regex:key') last[m.c] = m.p;
+    (subs[m.c] || []).forEach(function (cb) { cb(m.p); });
+  });
+  var offs = function () { return noop; };
+  var api = {
+    hud: { onState: on('hud:state'), ready: noop, sendState: noop, onRequestState: offs, command: noop, onCommand: offs, setRects: noop, dragStart: noop, dragEnd: noop, resetPosition: noop },
+    widgets: { onState: on('widgets:state'), ready: noop, sendState: noop, onRequestState: offs, command: noop, onCommand: offs, size: noop, dragStart: noop, dragEnd: noop },
+    macros: { onShow: on('macros:show'), run: noop, close: noop, size: noop },
+    regex: { onShow: on('regex:show'), onKey: on('regex:key'), pick: noop, close: noop, size: noop },
+    item: { onShow: on('item:show'), size: noop, hide: noop, interactive: noop, craftOfExile: noop },
+    config: {
+      get: function () { return fetch('/obs-api/config?key=' + encodeURIComponent(key)).then(function (r) { return r.json(); }); },
+      set: function () { return Promise.resolve(true); },
+      onChanged: offs
+    }
+  };
+  window.exilado = new Proxy({}, { get: function (t, k) { return api[k] || deep(); } });
+})();`;
 
 class ObsServer {
   /**
@@ -76,6 +216,29 @@ class ObsServer {
     this.layers = new Map();
     this.hidden = new Set();
     this.keepAlive = null;
+    this.last = new Map();
+    this.onConnect = null;
+    this.rendererDir = '';
+  }
+
+  /** Evento gravado do app aberto (rrweb): as URLs de arquivos locais viram caminhos do próprio servidor (/app/). */
+  publishApp(base, event) {
+    if (!this.clients.size) return;
+    let txt = JSON.stringify(event);
+    if (base) txt = txt.split(base).join('/app/');
+    this.broadcast('event: app\ndata: ' + txt + '\n\n');
+  }
+
+  /** Posição do cursor sobre o app aberto (fração da janela); não é guardada. */
+  publishCursor(c) {
+    if (this.clients.size) this.broadcast('event: cur\ndata: ' + JSON.stringify(c) + '\n\n');
+  }
+
+  /** Dado que uma janela de overlay recebeu (estado do HUD, widgets, menus...): cada overlay no OBS recebe o mesmo. */
+  publish(channel, payload) {
+    // Estados e "mostrar" voltam para quem conectar depois; teclas avulsas não.
+    if (channel !== 'regex:key') this.last.set(channel, payload);
+    if (this.clients.size) this.broadcast('event: ov\ndata: ' + JSON.stringify({ c: channel, p: payload }) + '\n\n');
   }
 
   get running() {
@@ -128,10 +291,10 @@ class ObsServer {
   }
 
   /** Nova imagem (ou nova posição) de uma janela. */
-  setLayer(name, png, rect, z) {
+  setLayer(name, png, rect, z, extra) {
     const prev = this.layers.get(name);
     const v = png ? (prev?.v || 0) + 1 : prev?.v || 0;
-    const layer = { png: png || prev?.png, v, ...rect, z };
+    const layer = { png: png || prev?.png, v, ...rect, z, ...(extra || {}) };
     this.layers.set(name, layer);
     this.hidden.delete(name);
     this.broadcast(`event: layer\ndata: ${JSON.stringify(this.meta(name, layer))}\n\n`);
@@ -144,7 +307,25 @@ class ObsServer {
   }
 
   meta(name, l) {
-    return { name, v: l.v, x: l.x, y: l.y, w: l.w, h: l.h, z: l.z };
+    return { name, v: l.v, x: l.x, y: l.y, w: l.w, h: l.h, z: l.z, live: !!l.live, zoom: l.zoom || 0, route: l.route || '' };
+  }
+
+  /** Arquivos do app (para o HUD ao vivo): só dentro da pasta do renderer e só leitura. */
+  serveApp(res, pathname, key) {
+    const root = this.rendererDir;
+    if (!root) return void res.writeHead(404).end();
+    const rel = decodeURIComponent(pathname.replace(/^\/app\/?/, '')) || 'index.html';
+    const file = path.normalize(path.join(root, rel));
+    if (!file.startsWith(root) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return void res.writeHead(404).end();
+    const ext = path.extname(file).toLowerCase();
+    const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon' };
+    if (rel === 'index.html') {
+      // Injeta o "shim" antes de tudo: ele faz o app achar que está no Electron, lendo o HUD pelo servidor.
+      const html = fs.readFileSync(file, 'utf8').replace('<head>', '<head><script src="/obs-api/shim.js?key=' + encodeURIComponent(key) + '"></script>');
+      return void res.writeHead(200, { 'Content-Type': types['.html'] }).end(html);
+    }
+    res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
   }
 
   handle(req, res) {
@@ -162,23 +343,44 @@ class ObsServer {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(PAGE);
       return;
     }
+    // Arquivos do app (código aberto, só leitura) para o HUD ao vivo; os dados continuam exigindo a chave.
+    if (url.pathname.startsWith('/app/') && !url.pathname.includes('..')) return this.serveApp(res, url.pathname, url.searchParams.get('key') || '');
     if (!this.keyOk(url)) return void res.writeHead(401).end();
+    if (url.pathname === '/obs-api/shim.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(SHIM);
+      return;
+    }
+    if (url.pathname === '/obs-api/rrweb.js' || url.pathname === '/obs-api/rrweb.css') {
+      const js = url.pathname.endsWith('.js');
+      res.writeHead(200, { 'Content-Type': js ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8' });
+      fs.createReadStream(path.join(__dirname, 'vendor', js ? 'rrweb.min.js' : 'rrweb.css')).pipe(res);
+      return;
+    }
+    if (url.pathname === '/obs-api/config') {
+      const c = this.getConfig() || {};
+      // Só o que o HUD precisa (idioma e aparência); nada de caminhos, chaves ou dados pessoais.
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ui: c.ui, hud: { scale: 1, opacity: c.hud && c.hud.opacity }, guide: c.guide }));
+      return;
+    }
 
     if (url.pathname === '/obs-api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', Connection: 'keep-alive' });
+      res.write('event: ver\ndata: 5\n\n');
       if (this.screen) res.write(`event: screen\ndata: ${JSON.stringify(this.screen)}\n\n`);
       for (const [name, l] of this.layers) {
         res.write(`event: layer\ndata: ${JSON.stringify(this.meta(name, l))}\n\n`);
         if (this.hidden.has(name)) res.write(`event: hide\ndata: ${JSON.stringify({ name })}\n\n`);
       }
+      for (const [c, p] of this.last) res.write('event: ov\ndata: ' + JSON.stringify({ c, p }) + '\n\n');
       this.clients.add(res);
+      if (this.onConnect) setTimeout(() => this.onConnect(), 50);
       req.on('close', () => this.clients.delete(res));
       return;
     }
     const m = /^\/obs-api\/layer\/([a-z]+)\.png$/.exec(url.pathname);
     const layer = m && this.layers.get(m[1]);
     if (layer?.png) {
-      res.writeHead(200, { 'Content-Type': 'image/png' }).end(layer.png);
+      res.writeHead(200, { 'Content-Type': layer.mime || 'image/png' }).end(layer.png);
       return;
     }
     res.writeHead(404).end();

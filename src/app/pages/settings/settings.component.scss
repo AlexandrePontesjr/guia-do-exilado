@@ -231,3 +231,10 @@ button.set-row.src {
     text-underline-offset: 3px;
   }
 }
+
+.obs-name {
+  flex: none;
+  min-width: 9rem;
+  color: var(--text-2);
+  font-weight: 600;
+}

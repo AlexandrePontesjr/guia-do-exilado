@@ -57,6 +57,27 @@
   }
 }
 
+.hclose {
+  position: absolute;
+  top: 4px;
+  right: 32px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #3b3026;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #9a8a76;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  &:hover {
+    color: #fff;
+    border-color: var(--copper-dim);
+  }
+}
+
 .where {
   font-family: var(--font-title);
   font-size: 21px;
@@ -363,4 +384,9 @@ button.route {
   50% {
     opacity: 0.35;
   }
+}
+
+:host-context(.obs-live) .grip,
+:host-context(.obs-live) .hclose {
+  display: none;
 }

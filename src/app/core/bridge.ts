@@ -32,7 +32,7 @@ export interface QuickRegexPayload {
 }
 
 export interface HudCommand {
-  type: 'prev' | 'next' | 'openRoute' | 'pause';
+  type: 'prev' | 'next' | 'openRoute' | 'pause' | 'close';
 }
 
 /** Resposta dos pedidos de preço (o processo principal nunca lança: devolve ok/erro). */
@@ -80,7 +80,13 @@ export interface ExiladoBridge {
     refresh(): Promise<ChannelStatus | null>;
     onStatus(cb: (s: ChannelStatus) => void): Unsub;
   };
-  obs: { status(): Promise<ObsStatus> };
+  obs: {
+    status(): Promise<ObsStatus>;
+    /** O OBS quer ver o app aberto (ligado/desligado): a janela principal grava o próprio DOM só enquanto isso vale. */
+    onAppView(cb: (on: boolean) => void): Unsub;
+    onAppSnapshot(cb: () => void): Unsub;
+    appEvent(payload: { base: string; event: unknown }): void;
+  };
   update: {
     get(): Promise<UpdateStatus | null>;
     check(): Promise<UpdateStatus>;
@@ -171,7 +177,7 @@ function browserFallback(): ExiladoBridge {
       openExternal: async (url) => (window.open(url, '_blank'), true),
     },
     channel: { get: async () => null, refresh: async () => null, onStatus: noop },
-    obs: { status: async () => ({ running: false, port: 0, error: '' }) },
+    obs: { status: async () => ({ running: false, port: 0, error: '' }), onAppView: noop, onAppSnapshot: noop, appEvent: () => {} },
     update: { get: async () => null, check: async () => ({ state: 'none', current: '0.0.0', kind: 'dev' }), install: async () => {}, onStatus: noop },
     macros: { onShow: noop, run: () => {}, close: () => {}, size: () => {} },
     regex: { onShow: noop, onKey: noop, pick: () => {}, close: () => {}, size: () => {} },

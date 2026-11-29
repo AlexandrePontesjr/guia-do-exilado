@@ -19,17 +19,17 @@
 /* Atalhos */
 .keycards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-  gap: 16px;
-  margin-bottom: 22px;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
 }
 .kc {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
+  gap: 12px;
+  padding: 10px 14px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 12px;
   background: #15110d;
   .kc-ic {
     color: #c9a06a;
@@ -40,21 +40,21 @@
     display: flex;
     flex-direction: column;
     b {
-      font-size: var(--fs-lg);
+      font-size: var(--fs-md);
       font-weight: 600;
       color: #f1e6d6;
     }
     small {
       color: var(--muted);
-      font-size: var(--fs-md);
+      font-size: var(--fs-sm);
     }
   }
 }
 
 .cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
-  gap: 36px;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 24px;
   align-items: start;
   @media (max-width: 1100px) {
     grid-template-columns: minmax(0, 1fr);
@@ -72,33 +72,33 @@
     flex: 1;
     margin: 0;
     font-family: var(--font-body);
-    font-size: var(--fs-xl);
+    font-size: var(--fs-lg);
     font-weight: 600;
     color: #f1e6d6;
   }
   .count {
     color: var(--muted);
-    font-size: var(--fs-md);
+    font-size: var(--fs-sm);
   }
 }
 .mrow {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 15px 8px;
+  gap: 12px;
+  padding: 8px 8px;
   border-bottom: 1px solid var(--line);
 }
 .mnum {
   flex: none;
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
   border-radius: 8px;
   background: #241b13;
   color: #c9a06a;
   font-weight: 600;
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
 }
 .mic {
   flex: none;
@@ -110,23 +110,23 @@
   display: flex;
   flex-direction: column;
   b {
-    font-size: var(--fs-lg);
+    font-size: var(--fs-md);
     font-weight: 600;
     color: #f1e6d6;
   }
   small {
     color: var(--muted);
-    font-size: var(--fs-md);
+    font-size: var(--fs-sm);
   }
 }
 .mcmd {
   flex: none;
-  padding: 4px 12px;
+  padding: 3px 10px;
   border-radius: 7px;
   background: #0d0b09;
   border: 1px solid var(--line);
   font-family: Consolas, ui-monospace, monospace;
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   color: #f0d9b8;
 }
 .mv {

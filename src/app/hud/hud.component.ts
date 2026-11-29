@@ -28,6 +28,8 @@ export class HudComponent implements AfterViewInit, OnDestroy {
 
   constructor() {
     document.body.classList.add('hud-mode');
+    // Carregado pelo OBS (HUD ao vivo): sem alça de arrastar nem botão de fechar.
+    if ((window as unknown as { GDE_OBS?: boolean }).GDE_OBS) document.body.classList.add('obs-live');
     this.subs.push(bridge.hud.onState((s) => this.snap.set(s)));
     bridge.hud.ready();
     effect(() => {
@@ -45,7 +47,7 @@ export class HudComponent implements AfterViewInit, OnDestroy {
   private scheduleRects(): void {
     cancelAnimationFrame(this.rectsRaf);
     this.rectsRaf = requestAnimationFrame(() => {
-      const els = (this.host.nativeElement as HTMLElement).querySelectorAll('.grip, .chev, button.route');
+      const els = (this.host.nativeElement as HTMLElement).querySelectorAll('.grip, .hclose, .chev, button.route');
       const rects = Array.from(els).map((e) => {
         const r = e.getBoundingClientRect();
         return { x: r.left, y: r.top, w: r.width, h: r.height };
@@ -60,7 +62,7 @@ export class HudComponent implements AfterViewInit, OnDestroy {
     cancelAnimationFrame(this.rectsRaf);
   }
 
-  protected cmd(type: 'prev' | 'next' | 'openRoute'): void {
+  protected cmd(type: 'prev' | 'next' | 'openRoute' | 'close'): void {
     bridge.hud.command({ type });
   }
 

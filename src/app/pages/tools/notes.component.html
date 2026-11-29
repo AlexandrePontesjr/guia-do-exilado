@@ -85,7 +85,18 @@
 
       <footer class="foot"><app-icon name="check" [size]="15" [stroke]="2.2" /> {{ 'notes.local' | t }}</footer>
     } @else {
-      <p class="muted pad">{{ 'tools.pickNote' | t }}</p>
+      <div class="empty">
+        <h3>{{ 'notes.start' | t }}</h3>
+        <p class="muted">{{ 'tools.pickNote' | t }}</p>
+        <div class="tpl-grid">
+          @for (t of templates; track t.id) {
+            <button class="tpl" (click)="create(t)">
+              <app-icon [name]="t.icon" [size]="24" [stroke]="1.6" />
+              <span>{{ t.title || ('notes.blank' | t) }}</span>
+            </button>
+          }
+        </div>
+      </div>
     }
   </section>
 </div>

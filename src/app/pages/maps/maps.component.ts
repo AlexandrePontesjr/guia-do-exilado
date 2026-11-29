@@ -11,7 +11,7 @@ import { ItemSettingsComponent } from '../../shared/feature-settings.component';
 import { SelectComponent, SelectOption } from '../../shared/select.component';
 import { AtlasComponent } from './atlas.component';
 
-type View = 'criteria' | 'search' | 'atlas' | 'settings';
+type View = 'criteria' | 'search' | 'atlas' | 'profiles' | 'settings';
 
 interface SearchOpts {
   avoid: boolean;
@@ -34,6 +34,7 @@ const PRESET_ICON: Record<string, string> = { currency: 'coins', sustain: 'bag',
   selector: 'app-maps',
   imports: [TPipe, IconComponent, ItemSettingsComponent, AtlasComponent, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:pointerdown)': 'closePicker($event)', '(document:keydown.escape)': 'adding.set(null)' },
   templateUrl: './maps.component.html',
   styleUrl: './maps.component.scss',
 })
@@ -43,10 +44,11 @@ export class MapsComponent {
   protected cfg = inject(ConfigService);
   private i18n = inject(I18n);
 
-  protected readonly view = signal<View>((/[?&]tab=(search|atlas|settings)/.exec(location.hash)?.[1] as View) ?? 'criteria');
+  protected readonly view = signal<View>((/[?&]tab=(search|atlas|profiles|settings)/.exec(location.hash)?.[1] as View) ?? 'criteria');
   protected readonly views: { id: View; icon: string }[] = [
     { id: 'criteria', icon: 'sliders' },
     { id: 'search', icon: 'search' },
+    { id: 'profiles', icon: 'shield' },
     { id: 'atlas', icon: 'compass' },
     { id: 'settings', icon: 'gear' },
   ];
@@ -142,6 +144,14 @@ export class MapsComponent {
   protected openPicker(kind: 'danger' | 'want'): void {
     this.pickQuery.set('');
     this.adding.set(this.adding() === kind ? null : kind);
+  }
+
+  /** Clicar fora da lista de "Adicionar" (ou perder o foco) fecha o seletor. */
+  protected closePicker(ev: Event): void {
+    if (!this.adding()) return;
+    const t = ev.target as HTMLElement | null;
+    if (t?.closest('.picker, .add')) return;
+    this.adding.set(null);
   }
 
   protected addMod(id: string): void {

@@ -1,9 +1,8 @@
-<div class="grid">
-  <div class="col">
+<div class="al-grid">
     <!-- Novo alarme -->
-    <section class="card">
+    <section class="card new">
       <h2><app-icon name="bell" [size]="20" [stroke]="1.8" /> {{ 'tools.newAlarm' | t }}</h2>
-
+      <div class="new-body">
       <div class="dial" (wheel)="wheel($event)" [title]="'tools.wheelHint' | t">
         <svg viewBox="0 0 200 200" aria-hidden="true">
           <circle class="track" cx="100" cy="100" r="82" />
@@ -18,6 +17,7 @@
         </div>
       </div>
 
+        <div class="new-ctl">
       <div class="quick">
         @for (q of quick; track q) {
           <button class="chip" [class.on]="total() === q * 60" (click)="setQuick(q)">{{ q }}m</button>
@@ -44,51 +44,12 @@
         <button class="btn primary big" (click)="start()" [disabled]="total() < 1"><app-icon name="play" [size]="17" /> {{ 'tools.start' | t }}</button>
         <button class="btn" (click)="saveCurrent()" [disabled]="total() < 1" [title]="'tools.saveHint' | t">{{ 'tools.save' | t }}</button>
       </div>
+        </div>
+      </div>
     </section>
 
-    <!-- Alarmes salvos -->
-    <section class="card">
-      <header class="l-head">
-        <h2><app-icon name="bookmark" [size]="20" [stroke]="1.8" /> {{ 'tools.myAlarms' | t }}</h2>
-        <button class="link" (click)="newPreset()">+ {{ 'tools.newShort' | t }}</button>
-      </header>
-
-      @if (editing(); as e) {
-        <div class="editor">
-          <input class="txt" type="text" maxlength="40" [placeholder]="'tools.presetName' | t" [ngModel]="draft().label" (ngModelChange)="patchDraft({ label: $event })" />
-          <div class="ed-row">
-            <label class="mins"><input type="number" min="1" max="999" [ngModel]="draft().min" (ngModelChange)="patchDraft({ min: +$event || 1 })" /> <span>min</span></label>
-            <div class="icons">
-              @for (i of icons; track i) {
-                <button class="ic" [class.on]="draft().icon === i" (click)="patchDraft({ icon: i })"><app-icon [name]="i" [size]="18" /></button>
-              }
-            </div>
-          </div>
-          <div class="actions">
-            <button class="btn small primary" (click)="savePreset()">{{ 'tools.save' | t }}</button>
-            <button class="btn small" (click)="editing.set(null)">{{ 'tools.cancel' | t }}</button>
-          </div>
-        </div>
-      }
-
-      @for (p of tools.presets(); track p.id) {
-        <div class="preset">
-          <app-icon [name]="p.icon" [size]="22" [stroke]="1.6" class="p-ic" />
-          <span class="p-name">{{ p.label }}</span>
-          <span class="p-time">{{ short(p.secs) }}</span>
-          <button class="ic" (click)="editPreset(p)" [title]="'tools.edit' | t"><app-icon name="edit" [size]="16" /></button>
-          <button class="ic" (click)="tools.removePreset(p.id)" [title]="'tools.remove' | t"><app-icon name="trash" [size]="16" /></button>
-          <button class="play" (click)="tools.startPreset(p.id)" [title]="'tools.start' | t"><app-icon name="play" [size]="15" [stroke]="2.2" /></button>
-        </div>
-      } @empty {
-        <p class="muted">{{ 'tools.noPresets' | t }}</p>
-      }
-    </section>
-  </div>
-
-  <div class="col">
     <!-- Alarmes ativos -->
-    <section class="card">
+    <section class="card active">
       <header class="l-head">
         <h2><app-icon name="hourglass" [size]="20" [stroke]="1.8" /> {{ 'tools.active' | t }}</h2>
         @if (tools.ringing().length) {
@@ -117,21 +78,58 @@
       } @empty {
         <p class="muted pad">{{ 'tools.noAlarms' | t }}</p>
       }
-    </section>
-
-    <!-- Cronômetro -->
-    <section class="card sw">
-      <h2><app-icon name="timer" [size]="20" [stroke]="1.8" /> {{ 'tools.stopwatch' | t }}</h2>
-      <strong class="sw-time">{{ clock(tools.swElapsed(), true) }}</strong>
-      <div class="sw-btns">
-        <button class="btn primary" (click)="tools.swToggle()">
-          <app-icon [name]="tools.swRunning() ? 'pause' : 'play'" [size]="16" />
+          <div class="swrow">
+        <app-icon name="timer" [size]="18" [stroke]="1.8" />
+        <span class="sw-l">{{ 'tools.stopwatch' | t }}</span>
+        <strong class="sw-time">{{ clock(tools.swElapsed(), true) }}</strong>
+        <button class="btn small primary" (click)="tools.swToggle()">
+          <app-icon [name]="tools.swRunning() ? 'pause' : 'play'" [size]="14" />
           {{ (tools.swRunning() ? 'tools.pause' : 'tools.startShort') | t }}
         </button>
-        <button class="btn" (click)="tools.swReset()"><app-icon name="reset" [size]="16" /> {{ 'tools.reset' | t }}</button>
+        <button class="btn small" (click)="tools.swReset()"><app-icon name="reset" [size]="14" /> {{ 'tools.reset' | t }}</button>
       </div>
     </section>
-  </div>
+
+    <!-- Alarmes salvos -->
+    <section class="card presets">
+      <header class="l-head">
+        <h2><app-icon name="bookmark" [size]="20" [stroke]="1.8" /> {{ 'tools.myAlarms' | t }}</h2>
+        <button class="link" (click)="newPreset()">+ {{ 'tools.newShort' | t }}</button>
+      </header>
+
+      @if (editing(); as e) {
+        <div class="editor">
+          <input class="txt" type="text" maxlength="40" [placeholder]="'tools.presetName' | t" [ngModel]="draft().label" (ngModelChange)="patchDraft({ label: $event })" />
+          <div class="ed-row">
+            <label class="mins"><input type="number" min="1" max="999" [ngModel]="draft().min" (ngModelChange)="patchDraft({ min: +$event || 1 })" /> <span>min</span></label>
+            <div class="icons">
+              @for (i of icons; track i) {
+                <button class="ic" [class.on]="draft().icon === i" (click)="patchDraft({ icon: i })"><app-icon [name]="i" [size]="18" /></button>
+              }
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn small primary" (click)="savePreset()">{{ 'tools.save' | t }}</button>
+            <button class="btn small" (click)="editing.set(null)">{{ 'tools.cancel' | t }}</button>
+          </div>
+        </div>
+      }
+
+      <div class="preset-grid">
+      @for (p of tools.presets(); track p.id) {
+        <div class="preset">
+          <app-icon [name]="p.icon" [size]="22" [stroke]="1.6" class="p-ic" />
+          <span class="p-name">{{ p.label }}</span>
+          <span class="p-time">{{ short(p.secs) }}</span>
+          <button class="ic" (click)="editPreset(p)" [title]="'tools.edit' | t"><app-icon name="edit" [size]="16" /></button>
+          <button class="ic" (click)="tools.removePreset(p.id)" [title]="'tools.remove' | t"><app-icon name="trash" [size]="16" /></button>
+          <button class="play" (click)="tools.startPreset(p.id)" [title]="'tools.start' | t"><app-icon name="play" [size]="15" [stroke]="2.2" /></button>
+        </div>
+      } @empty {
+        <p class="muted">{{ 'tools.noPresets' | t }}</p>
+      }
+      </div>
+    </section>
 </div>
 
 <footer class="bottom">

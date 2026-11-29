@@ -114,9 +114,9 @@ export class SettingsComponent {
   }
 
   /** Endereço da Fonte de Navegador do OBS (a chave fica só neste computador). */
-  protected obsUrl(masked = false): string {
+  protected obsUrl(masked = false, only = ''): string {
     const o = this.obs();
-    return `http://127.0.0.1:${o.port}/?key=${masked ? '•'.repeat(12) : o.key}`;
+    return `http://127.0.0.1:${o.port}/?key=${masked ? '•'.repeat(12) : o.key}${only ? '&only=' + only : ''}`;
   }
 
   protected newKey(): string {
@@ -137,8 +137,8 @@ export class SettingsComponent {
     await this.refreshObs();
   }
 
-  protected async obsCopy(): Promise<void> {
-    await bridge.clipboard.write(this.obsUrl());
+  protected async obsCopy(only = ''): Promise<void> {
+    await bridge.clipboard.write(this.obsUrl(false, only));
     this.obsCopied.set(true);
     setTimeout(() => this.obsCopied.set(false), 2000);
   }

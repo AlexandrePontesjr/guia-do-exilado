@@ -273,6 +273,10 @@ export class ToolsService {
     this.notes.update((l) => l.map((n) => (n.id === noteId ? { ...n, tasks: (n.tasks ?? []).filter((t) => t.id !== taskId), updated: Date.now() } : n)));
   }
 
+  unpinAll(): void {
+    this.notes.update((l) => l.map((n) => (n.pinned ? { ...n, pinned: false } : n)));
+  }
+
   togglePin(id: string): void {
     this.notes.update((l) => l.map((n) => (n.id === id ? { ...n, pinned: !n.pinned } : n)));
   }

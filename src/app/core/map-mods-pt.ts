@@ -72,6 +72,7 @@ export const MAP_MOD_LABELS: Record<string, string> = {
   'p-pack': 'tamanho dos packs',
   'p-monsterRarity': 'monstros raros',
   'p-waystones': 'chance de waystones',
+  'p-effectiveness': 'efetividade dos monstros',
   '203': 'tablets',
   '204': 'fragmentos de simulacro',
   '205': 'chance de mod extra em raros',
@@ -104,5 +105,6 @@ export const MAP_PROP_MODS: { id: string; key: string }[] = [
   { id: 'p-pack', key: 'pack' },
   { id: 'p-monsterRarity', key: 'monsterRarity' },
   { id: 'p-waystones', key: 'waystones' },
+  { id: 'p-effectiveness', key: 'effectiveness' },
 ];
 export type MapModType = (typeof MAP_MOD_TYPES)[number];

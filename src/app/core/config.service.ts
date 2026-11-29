@@ -33,7 +33,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   itemInfo: { enabled: true, omnikey: true },
   updates: { autoCheck: true },
   ui: { lang: 'pt-BR', gameNames: 'en', appScale: 1.1 },
-  window: { escMenu: true, startMinimized: true },
+  window: { escMenu: true, startMinimized: true, disableGpu: false },
   obs: { enabled: false, port: 47631, key: '' },
   mapInfo: { enabled: true, ranks: {}, hidden: {}, compact: true, hideNeutral: false, profile: 'Padrão', profiles: {}, interest: { 'p-quantity': 3, 'p-rarity': 2, 'p-monsterRarity': 2 }, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
   regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false, quick: { onlyFavorites: true, closeAfter: true, remember: true, autoPaste: true } },

@@ -321,3 +321,59 @@
     color: #7bd88f;
   }
 }
+
+/* Layout novo: lista enxuta e editor em cartão; sem nota, escolha de modelos */
+.diary {
+  grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr);
+  gap: 12px;
+}
+.side {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #15110d;
+}
+.edit {
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #15110d;
+  min-height: 12rem;
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  h3 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: var(--fs-lg);
+    font-weight: 600;
+    color: #f4ebde;
+  }
+}
+.tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+.tpl {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #1a1510;
+  color: var(--text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  app-icon {
+    color: var(--copper-2);
+  }
+  &:hover {
+    border-color: var(--copper-dim);
+    color: #f4ebde;
+  }
+}

@@ -61,7 +61,7 @@
           @if (p.filters.ilvl.min !== null && !p.unique && !p.gem && p.category !== 'map.waystone') {
             <span class="chip" [class.on]="p.filters.ilvl.enabled" (click)="setFilter('ilvl', { enabled: !p.filters.ilvl.enabled })">
               {{ 'price.ilvl' | t }}:
-              <input class="num inline" type="text" inputmode="numeric" readonly [value]="p.filters.ilvl.min ?? ''" [title]="'price.numHint' | t" (click)="$event.stopPropagation()" (wheel)="wheel($event, p.filters.ilvl.min, v => setFilter('ilvl', { min: v, enabled: true }))" (dblclick)="edit($event)" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setFilter('ilvl', { min: num($any($event.target).value), enabled: true })" />
+              <input class="num inline" type="text" inputmode="numeric" readonly [value]="p.filters.ilvl.min ?? ''" [title]="'price.numHint' | t" (click)="$event.stopPropagation()" (wheel)="wheel($event, p.filters.ilvl.min, v => setFilter('ilvl', { min: v, enabled: true }))" (pointerdown)="drag($event, p.filters.ilvl.min, v => setFilter('ilvl', { min: v, enabled: true }))" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setFilter('ilvl', { min: num($any($event.target).value), enabled: true })" />
             </span>
           }
           @if (p.category === 'map.waystone' && p.filters.tier.min) {
@@ -70,13 +70,13 @@
           @if (p.gem) {
             <span class="chip" [class.on]="p.filters.gemLevel.enabled" (click)="setFilter('gemLevel', { enabled: !p.filters.gemLevel.enabled })">
               {{ 'price.gemLevel' | t }}:
-              <input class="num inline" type="text" inputmode="numeric" readonly [value]="p.filters.gemLevel.min ?? ''" [title]="'price.numHint' | t" (click)="$event.stopPropagation()" (wheel)="wheel($event, p.filters.gemLevel.min, v => setFilter('gemLevel', { min: v, enabled: true }))" (dblclick)="edit($event)" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setFilter('gemLevel', { min: num($any($event.target).value), enabled: true })" />
+              <input class="num inline" type="text" inputmode="numeric" readonly [value]="p.filters.gemLevel.min ?? ''" [title]="'price.numHint' | t" (click)="$event.stopPropagation()" (wheel)="wheel($event, p.filters.gemLevel.min, v => setFilter('gemLevel', { min: v, enabled: true }))" (pointerdown)="drag($event, p.filters.gemLevel.min, v => setFilter('gemLevel', { min: v, enabled: true }))" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setFilter('gemLevel', { min: num($any($event.target).value), enabled: true })" />
             </span>
           }
           @if (p.filters.quality.min) {
             <span class="chip" [class.on]="p.filters.quality.enabled" (click)="setFilter('quality', { enabled: !p.filters.quality.enabled })">
               {{ 'price.quality' | t }}:
-              <input class="num inline" type="text" inputmode="numeric" readonly [value]="p.filters.quality.min ?? ''" [title]="'price.numHint' | t" (click)="$event.stopPropagation()" (wheel)="wheel($event, p.filters.quality.min, v => setFilter('quality', { min: v, enabled: true }))" (dblclick)="edit($event)" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setFilter('quality', { min: num($any($event.target).value), enabled: true })" />
+              <input class="num inline" type="text" inputmode="numeric" readonly [value]="p.filters.quality.min ?? ''" [title]="'price.numHint' | t" (click)="$event.stopPropagation()" (wheel)="wheel($event, p.filters.quality.min, v => setFilter('quality', { min: v, enabled: true }))" (pointerdown)="drag($event, p.filters.quality.min, v => setFilter('quality', { min: v, enabled: true }))" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setFilter('quality', { min: num($any($event.target).value), enabled: true })" />
             </span>
           }
           <span class="grow"></span>
@@ -102,8 +102,8 @@
                   }
                 </div>
                 @if (s.value !== null) {
-                  <input class="num" type="text" inputmode="numeric" readonly [value]="s.min ?? ''" [title]="'price.numHint' | t" (wheel)="wheel($event, s.min, v => setMin(s, '' + v))" (dblclick)="edit($event)" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setMin(s, $any($event.target).value)" [placeholder]="'price.min' | t" />
-                  <input class="num" type="text" inputmode="numeric" readonly [value]="s.max ?? ''" [title]="'price.numHint' | t" (wheel)="wheel($event, s.max, v => setMax(s, '' + v))" (dblclick)="edit($event)" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setMax(s, $any($event.target).value)" [placeholder]="'price.max' | t" />
+                  <input class="num" type="text" inputmode="numeric" readonly [value]="s.min ?? ''" [title]="'price.numHint' | t" (wheel)="wheel($event, s.min, v => setMin(s, '' + v))" (pointerdown)="drag($event, s.min, v => setMin(s, '' + v))" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setMin(s, $any($event.target).value)" [placeholder]="'price.min' | t" />
+                  <input class="num" type="text" inputmode="numeric" readonly [value]="s.max ?? ''" [title]="'price.numHint' | t" (wheel)="wheel($event, s.max, v => setMax(s, '' + v))" (pointerdown)="drag($event, s.max, v => setMax(s, '' + v))" (keydown.enter)="done($event)" (blur)="leave($event)" (change)="setMax(s, $any($event.target).value)" [placeholder]="'price.max' | t" />
                 }
               </div>
             }

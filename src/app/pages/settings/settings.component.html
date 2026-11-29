@@ -286,6 +286,19 @@
                 <span class="set-note warn">{{ obsStatus()?.error }}</span>
               }
             </div>
+            <p class="set-note">{{ 'set.obs.hudOnly.d' | t }}</p>
+            @for (o of ['hud', 'alarm', 'note', 'main']; track o) {
+              <div class="obs-link">
+                <b class="obs-name">{{ 'set.obs.link.' + o | t }}</b>
+                <code>{{ obsUrl(true, o) }}</code>
+                <button class="btn small" (click)="obsCopy(o)">
+                  <app-icon [name]="obsCopied() ? 'check' : 'copy'" [size]="16" />
+                  {{ (obsCopied() ? 'set.obs.copied' : 'set.obs.copy') | t }}
+                </button>
+              </div>
+            }
+            <p class="set-note">{{ 'set.obs.app.d' | t }}</p>
+            <p class="set-note">{{ 'set.obs.all.d' | t }}</p>
             <div class="obs-link">
               <code>{{ obsUrl(true) }}</code>
               <button class="btn small" (click)="obsCopy()">
@@ -339,6 +352,13 @@
             <span class="d">{{ 'set.tray.d' | t }}</span>
           </div>
           <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().window.startMinimized" (change)="patchBool('window', 'startMinimized', $event)" /></div>
+        </label>
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.noGpu' | t }}</span>
+            <span class="d">{{ 'set.noGpu.d' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().window.disableGpu === true" (change)="patchBool('window', 'disableGpu', $event)" /></div>
         </label>
       }
 
