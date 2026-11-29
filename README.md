@@ -11,6 +11,31 @@ Projeto open source (MIT), inspirado no [Exile-UI](https://github.com/Lailloken/
 
 > No primeiro download o Windows pode avisar "aplicativo não reconhecido" (SmartScreen). Clique em **Mais informações → Executar assim mesmo**. O código-fonte completo está aqui.
 
+## FAQ:
+
+É pesado? Vai lagar o PC ou o jogo?
+> R: Não, consome aproximadamente 30-50mb de RAM e nada de processador, parece pesado mas é leve.
+
+Corro risco de tomar ban?
+> Não, segue todas as normas, regras e padrões da GGG, uma ação por clique, sem OCR (leitura de tela) assim como Exiled Exchange 2, PoE Overlay, ExileUI e etc...
+
+É vibe code?
+> Sim e não, sou desenvolvedor pleno há 9 anos (trabalho com ERP) e ninguém programa sem I.A hoje em dia, a não ser que seja maluco. Tem coisas feitas a mão e coisas feita com o Claude, normal.
+
+Vai ter pro PoE1?
+> Sim mas por agora é foco total no PoE2.
+
+## Funcionalidades a caminho:
+
+- **Craft simulador**
+- **Profit calculator**
+- **POB/Build planner**
+- **Instill Helper**
+- **Tablet RegEx**
+- **Builds recomendadas**
+- **Estratégias de farm**
+- **ETC**
+
 ## Desenvolvimento
 
 Requisitos: Node.js 22+.
