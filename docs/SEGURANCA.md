@@ -37,10 +37,13 @@ aberto ao lado do jogo. Toda função nova precisa seguir as regras abaixo.
 
 ## Link para o OBS (opcional, desligado por padrão)
 
-Em Configurações → Transmissão (OBS) o app abre um servidor HTTP **só em 127.0.0.1** (não aparece na rede)
-que entrega, para uma Fonte de Navegador do OBS, imagens das **janelas do próprio Guia** (HUD, popups, macros e o app aberto com ESC), no lugar e enquanto estiverem visíveis.
-- São capturas das janelas do app (`capturePage`), nunca da tela nem do jogo.
-- As imagens só saem com uma **chave secreta** (gerada no computador do jogador, regenerável); a página confere o cabeçalho Host (anti DNS rebinding).
+Em Configurações → Transmissão (OBS) o app abre um servidor HTTP **só em 127.0.0.1** (não aparece na rede) para uma Fonte de
+Navegador do OBS. Ele mostra os **overlays do próprio Guia** (HUD, timer, notas, menus) e o **app aberto com ESC**, desenhados ao
+vivo pelo OBS a partir dos mesmos dados do app. Não há captura de tela nem de imagem.
+- O servidor entrega os arquivos do app (código aberto, só leitura) e, com uma **chave secreta** (gerada no computador do jogador,
+  regenerável), os dados dos overlays; a página confere o cabeçalho Host (anti DNS rebinding).
+- O app aberto é gravado (estrutura da página, estilos e mudanças) **só enquanto o OBS está conectado e o app está aberto por cima
+  do jogo**; campos de texto são mascarados. Aparecem na live os textos que estiverem na tela do app.
 - Só leitura: o OBS não manda comando nenhum ao app. Não toca no jogo e não envia nada à internet.
 
 ## Notas

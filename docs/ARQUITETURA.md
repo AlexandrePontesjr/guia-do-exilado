@@ -21,7 +21,7 @@ Angular é a dona do **estado do jogo** (guia, cronômetro, nível) e publica um
 
 | Arquivo | Papel |
 | --- | --- |
-| `main.cjs` | Janelas, bandeja, IPC, atalhos, ESC segurado, omnikey, macros, menu rápido de regex, espelho do OBS |
+| `main.cjs` | Janelas, bandeja, IPC, atalhos, ESC segurado, omnikey, macros, menu rápido de regex, espelho do OBS (posição dos overlays) |
 | `preload.cjs` | Ponte segura (`window.exilado`) entre o Angular e o processo principal |
 | `log-watcher.cjs` | Lê o final do `Client.txt` (área, nível, morte, login) a cada 500 ms |
 | `win32.cjs` | Janela em primeiro plano (somente leitura) e teclas (`keybd_event`) nas poucas ações permitidas |
@@ -29,7 +29,7 @@ Angular é a dona do **estado do jogo** (guia, cronômetro, nível) e publica um
 | `store.cjs` | Config e estado em JSON no `userData` |
 | `updater.cjs` | Atualização pelo GitHub Releases (confere tamanho e SHA-256) |
 | `channel.cjs` | Selo da live: lê um JSON público do GitHub (ver [TWITCH_STATUS.md](TWITCH_STATUS.md)) |
-| `obs-server.cjs` | Servidor local que espelha as janelas do app para o OBS |
+| `obs-server.cjs` | Servidor local que serve os overlays e o app aberto, ao vivo, para o OBS (sem imagens) |
 | `trade.cjs` | Checagem de preço: site de trade da GGG e poe.ninja (hosts fechados, limites `X-Rate-Limit-*`, cache) |
 
 ### Overlays e zoom
@@ -48,9 +48,19 @@ opção estiver ligada, envia Ctrl+F e Ctrl+V. Teclas 1–9, setas e Enter só f
 
 ### Espelho do OBS
 
-`obs-server.cjs` serve uma página transparente e um fluxo de eventos (SSE). A cada 200 ms o processo principal confere
-quais janelas do app estão visíveis e, com o OBS conectado, manda a imagem (`capturePage`) das que mudaram, com limite de
-frequência por janela. Só janelas do próprio app, nunca o jogo. Protegido por chave e restrito a 127.0.0.1.
+`obs-server.cjs` serve a página do OBS (uma Fonte de Navegador), os arquivos do próprio app (`/app/`, só leitura) e um fluxo de
+eventos (SSE). **Nada é capturado como imagem**: cada overlay (HUD, timer, notas, item, macros, regex) é a mesma rota do Angular
+carregada num `iframe` dentro do OBS, que recebe os mesmos dados da janela real.
+
+- `send()` em `main.cjs` repassa ao OBS (`obs.publish`, evento `ov`) o que as janelas de overlay recebem (`hud:state`, `widgets:state`,
+  `macros:show`, `regex:show`/`regex:key`, `item:show`). O `SHIM` do `obs-server.cjs` simula o `window.exilado` no `iframe`.
+- A cada 200 ms `obsMirrorTick()` manda só posição, tamanho e visibilidade de cada janela (`OBS_OVERLAYS`); durante um arrasto
+  (`obsPushOverlay()`) a posição vai a ~60 vezes por segundo.
+- **App aberto por cima do jogo (ESC):** a janela principal grava o próprio DOM com rrweb (`core/obs-app-view.service.ts`), só sob
+  demanda (`obs:app-view`), e a página do OBS reproduz ao vivo (`electron/vendor/rrweb.min.js`, cópia de `node_modules/rrweb/dist`).
+  O cursor é a posição real do mouse (`obsCursorTick()`, evento `cur`). Abrir o app pela bandeja não vai para o OBS.
+- Links: `/?key=…` (tela inteira) ou `&only=hud|alarm|note|main` (um overlay por fonte, no tamanho dele).
+- Só janelas do próprio app, nunca o jogo. Protegido por chave nos dados e restrito a 127.0.0.1.
 
 ## Angular (`src/app/`)
 
