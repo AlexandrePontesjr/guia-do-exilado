@@ -5,6 +5,7 @@ export const routes: Routes = [
   { path: 'macros', loadComponent: () => import('./macros/macro-menu.component').then((m) => m.MacroMenuComponent) },
   { path: 'regex-quick', loadComponent: () => import('./quick-regex/quick-regex.component').then((m) => m.QuickRegexComponent) },
   { path: 'price', loadComponent: () => import('./price/price-check.component').then((m) => m.PriceCheckComponent) },
+  { path: 'price-tip', loadComponent: () => import('./price/price-tip.component').then((m) => m.PriceTipComponent) },
   { path: 'item', loadComponent: () => import('./item/item-info.component').then((m) => m.ItemInfoComponent) },
   { path: 'widget/alarm', loadComponent: () => import('./widgets/widget-alarm.component').then((m) => m.WidgetAlarmComponent) },
   { path: 'widget/note', loadComponent: () => import('./widgets/widget-note.component').then((m) => m.WidgetNoteComponent) },

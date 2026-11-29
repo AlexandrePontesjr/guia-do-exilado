@@ -13,10 +13,17 @@ import { WidgetBase } from './widget-base';
     @if (snap(); as s) {
       @if (s.alarms.length) {
         <div class="card" [class.dragging]="dragging()" [class.ringing]="ringing()">
-          <div class="head" (pointerdown)="dragStart($event)" (pointerup)="dragEnd($event)" (pointercancel)="dragEnd($event)">
+          <div class="head">
             <app-icon name="timer" [size]="17" [stroke]="2" />
             <span class="title">{{ 'widget.alarms' | t }}</span>
-            <button class="x" [title]="'widget.close' | t" (pointerdown)="$event.stopPropagation()" (click)="cmd({ type: 'alarm-close' })">×</button>
+            <button class="grip" [title]="'widget.drag' | t" (pointerdown)="dragStart($event)" (pointerup)="dragEnd($event)" (pointercancel)="dragEnd($event)">
+              <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+                @for (p of dots; track $index) {
+                  <circle [attr.cx]="p[0]" [attr.cy]="p[1]" r="1.1" />
+                }
+              </svg>
+            </button>
+            <button class="x close" [title]="'widget.close' | t" (click)="cmd({ type: 'alarm-close' })">×</button>
           </div>
           @for (a of s.alarms; track a.id) {
             @if (a.state === 'ringing') {
@@ -57,6 +64,7 @@ import { WidgetBase } from './widget-base';
   styleUrl: './widgets.scss',
 })
 export class WidgetAlarmComponent extends WidgetBase {
+  protected readonly dots = [[2, 2], [6, 2], [10, 2], [2, 6], [6, 6], [10, 6], [2, 10], [6, 10], [10, 10]];
   protected readonly kind: WidgetKind = 'alarm';
 
   protected ringing(): boolean {

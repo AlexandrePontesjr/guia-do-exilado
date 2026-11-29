@@ -65,14 +65,14 @@ function priceZoom() {
   return overlayZoom();
 }
 function priceWidth() {
-  return Math.round(460 * priceZoom());
+  return Math.round(575 * priceZoom());
 }
 /** Tamanho do texto da janela principal (Configurações → Idioma e texto). */
 function appZoom() {
   return Math.max(0.8, Math.min(1.6, Number(config?.ui?.appScale) || 1.1));
 }
 function applyZoom(win) {
-  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(win === itemWin ? itemZoom() : win === priceWin ? priceZoom() : win === regexWin || win === macroWin ? regexZoom() : overlayZoom());
+  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(win === itemWin ? itemZoom() : win === priceWin || win === priceTipWin ? priceZoom() : win === regexWin || win === macroWin ? regexZoom() : overlayZoom());
 }
 
 // Desenvolvimento/testes: pasta de dados separada (não mexe nas configurações reais).
@@ -89,6 +89,9 @@ let itemWin = null;
 let macroWin = null;
 let regexWin = null;
 let priceWin = null;
+/** Prévia do item de um anúncio (aparece ao lado da janela de preço, sem receber o mouse). */
+let priceTipWin = null;
+const priceTip = { rowTop: 0, height: 200, hideTimer: null, shown: false };
 let trade = null;
 let updater = null;
 // Janela principal por cima do jogo (segurando ESC ou "Ver rota"); volta a minimizar ao clicar no jogo.
@@ -890,6 +893,55 @@ function createPriceWindow() {
   priceWin.loadURL(overlayUrl('price', 'price'));
   priceWin.webContents.on('did-finish-load', () => applyZoom(priceWin));
   priceWin.on('closed', () => (priceWin = null));
+  createPriceTipWindow();
+}
+
+function priceTipWidth() {
+  return Math.round(380 * priceZoom());
+}
+
+function createPriceTipWindow() {
+  priceTipWin = new BrowserWindow({
+    width: priceTipWidth(),
+    height: priceTip.height,
+    show: false,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    focusable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    alwaysOnTop: true,
+    fullscreenable: false,
+    backgroundColor: '#00000000',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  priceTipWin.setAlwaysOnTop(true, 'screen-saver');
+  priceTipWin.setIgnoreMouseEvents(true);
+  priceTipWin.loadURL(overlayUrl('price-tip', 'price'));
+  priceTipWin.webContents.on('did-finish-load', () => applyZoom(priceTipWin));
+  priceTipWin.on('closed', () => (priceTipWin = null));
+}
+
+/** A prévia fica ao lado da janela de preço (do lado com mais espaço), alinhada à linha do anúncio. */
+function placePriceTip() {
+  if (!priceTipWin || priceTipWin.isDestroyed() || !priceWin || priceWin.isDestroyed()) return;
+  const b = priceWin.getBounds();
+  const { bounds } = screen.getDisplayNearestPoint({ x: b.x + Math.round(b.width / 2), y: b.y + 10 });
+  const w = priceTipWidth();
+  const h = Math.min(Math.round(priceTip.height * priceZoom()), bounds.height - 12);
+  const left = b.x - bounds.x >= w + 8;
+  const x = left ? b.x - w - 4 : b.x + b.width + 4;
+  let y = b.y + Math.round(priceTip.rowTop) - 8;
+  y = Math.max(bounds.y + 6, Math.min(y, bounds.y + bounds.height - h - 6));
+  priceTipWin.setBounds({ x: Math.round(Math.min(Math.max(bounds.x, x), bounds.x + bounds.width - w)), y: Math.round(y), width: w, height: h });
+}
+
+function hidePriceTip() {
+  if (priceTip.hideTimer) clearTimeout(priceTip.hideTimer);
+  priceTip.hideTimer = null;
+  priceTip.shown = false;
+  if (priceTipWin && !priceTipWin.isDestroyed() && priceTipWin.isVisible()) priceTipWin.hide();
 }
 
 /**
@@ -929,6 +981,7 @@ function hidePrice() {
   if (!priceWin || !priceState.visible) return;
   priceState.visible = false;
   stopPriceWatch();
+  hidePriceTip();
   priceWin.setFocusable(false);
   priceWin.hide();
 }
@@ -1518,13 +1571,15 @@ function registerIpc() {
   ipcMain.handle('config:get', () => config);
   ipcMain.handle('config:set', (e, next) => {
     const prev = config;
-    config = next || {};
+    // Só aceita objeto simples (um null ou texto vindo de um bug da tela não pode apagar os ajustes).
+    if (!next || typeof next !== 'object' || Array.isArray(next)) return false;
+    config = next;
     configStore.write(config);
     if (prev?.log?.file !== config?.log?.file || prev?.log?.character !== config?.log?.character) startWatcher();
     if (JSON.stringify(prev?.hotkeys) !== JSON.stringify(config?.hotkeys) || prev?.itemInfo?.omnikey !== config?.itemInfo?.omnikey || prev?.price?.enabled !== config?.price?.enabled) registerHotkeys();
     startClipboardWatch();
     if (prev?.hud?.scale !== config?.hud?.scale) {
-      for (const w of [hudWin, itemWin, macroWin, regexWin, priceWin]) applyZoom(w);
+      for (const w of [hudWin, itemWin, macroWin, regexWin, priceWin, priceTipWin]) applyZoom(w);
       if (hudWin) {
         const b = hudWin.getBounds();
         const size = hudSize();
@@ -1600,6 +1655,28 @@ function registerIpc() {
     if (priceState.visible) placePriceWindow();
   });
   ipcMain.on('price:close', () => hidePrice());
+  // Prévia do anúncio sob o mouse: item = objeto simples; null = mouse saiu da linha.
+  ipcMain.on('price:tip', (_e, item, rowTop) => {
+    if (!priceTipWin || priceTipWin.isDestroyed() || !priceState.visible) return;
+    if (!item || typeof item !== 'object') {
+      if (priceTip.hideTimer) clearTimeout(priceTip.hideTimer);
+      priceTip.hideTimer = setTimeout(hidePriceTip, 80);
+      return;
+    }
+    if (priceTip.hideTimer) clearTimeout(priceTip.hideTimer);
+    priceTip.hideTimer = null;
+    priceTip.rowTop = Math.max(0, Number(rowTop) || 0) * priceZoom();
+    send(priceTipWin, 'price:tip', item);
+    placePriceTip();
+    if (!priceTip.shown) {
+      priceTip.shown = true;
+      priceTipWin.showInactive();
+    }
+  });
+  ipcMain.on('price:tip-size', (_e, height) => {
+    priceTip.height = Math.max(60, Math.min(1400, Math.round(Number(height) || 200)));
+    if (priceTip.shown) placePriceTip();
+  });
   ipcMain.on('price:focus', () => {
     // Só quando o jogador clica num campo de número: a janela fica focável para receber o teclado.
     if (!priceWin || priceWin.isDestroyed() || !priceState.visible) return;
@@ -1803,6 +1880,12 @@ app.whenReady().then(() => {
         showPrice(fs.readFileSync(process.env.GDE_SNAPSHOT_PRICE, 'utf8'), true);
         await new Promise((r) => setTimeout(r, Number(process.env.GDE_SNAPSHOT_PRICE_WAIT || 9000)));
       }
+      if (process.env.GDE_SNAPSHOT_TIP && priceWin) {
+        // Teste visual da prévia do anúncio: simula o mouse numa linha da lista.
+        const tip = fs.readFileSync(process.env.GDE_SNAPSHOT_TIP, 'utf8');
+        await priceWin.webContents.executeJavaScript(`window.exilado.price.tip(${tip}, 260)`);
+        await new Promise((r) => setTimeout(r, 1500));
+      }
       if (process.env.GDE_SNAPSHOT_MACROS) {
         macroState.visible = true;
         send(macroWin, 'macros:show', macroItems());
@@ -1824,7 +1907,7 @@ app.whenReady().then(() => {
         regexWin.showInactive();
         await new Promise((r) => setTimeout(r, 1500));
       }
-      for (const [name, win] of [['main', mainWin], ['hud', hudWin], ['item', itemWin], ['macros', macroWin], ['regex', regexWin], ['price', priceWin]]) {
+      for (const [name, win] of [['main', mainWin], ['hud', hudWin], ['item', itemWin], ['macros', macroWin], ['regex', regexWin], ['price', priceWin], ['price-tip', priceTipWin]]) {
         if (!win) continue;
         try {
           const img = await win.webContents.capturePage();

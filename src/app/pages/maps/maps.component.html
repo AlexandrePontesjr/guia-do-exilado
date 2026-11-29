@@ -14,7 +14,7 @@
     </div>
   </header>
 
-  @if (view() === 'criteria' || view() === 'search') {
+  @if (view() === 'search') {
     <div class="profbar">
       <label class="prof"><app-icon name="shield" [size]="17" /> <span>{{ 'mp.build' | t }}:</span> <app-select [options]="buildOptions()" [value]="cfg.config().mapInfo.profile || 'Padrão'" (valueChange)="maps.switchProfile($any($event))" /></label>
       <label class="prof"><app-icon name="coins" [size]="17" /> <span>{{ 'mp.farm' | t }}:</span> <app-select [options]="farmOptions()" [value]="cfg.config().mapInfo.farmProfile || 'Currency'" (valueChange)="maps.switchFarm($any($event))" /></label>
@@ -36,6 +36,10 @@
       <div class="grp-head danger">
         <h3><app-icon name="skull" [size]="22" /> {{ 'mp.crit.danger' | t }}</h3>
         <button class="add" (click)="openPicker('danger')">+ {{ 'mp.add' | t }}</button>
+      </div>
+      <div class="col-prof">
+        <span class="lbl">{{ 'mp.build' | t }}</span>
+        <app-select [options]="buildOptions()" [value]="cfg.config().mapInfo.profile || 'Padrão'" (valueChange)="maps.switchProfile($any($event))" />
       </div>
       @if (adding() === 'danger') {
         <div class="picker">
@@ -69,6 +73,10 @@
       <div class="grp-head want">
         <h3><app-icon name="star" [size]="22" /> {{ 'mp.crit.want' | t }}</h3>
         <button class="add" (click)="openPicker('want')">+ {{ 'mp.add' | t }}</button>
+      </div>
+      <div class="col-prof">
+        <span class="lbl">{{ 'mp.farm' | t }}</span>
+        <app-select [options]="farmOptions()" [value]="cfg.config().mapInfo.farmProfile || 'Currency'" (valueChange)="maps.switchFarm($any($event))" />
       </div>
       @if (adding() === 'want') {
         <div class="picker">
@@ -263,65 +271,65 @@
     <app-atlas />
   }
 
-  <!-- ===================== Perfis & builds ===================== -->
+  <!-- ===================== Perfis ===================== -->
   @if (view() === 'profiles') {
-    <section class="panel compact">
-      <div class="sec-head">
-        <h3>{{ 'mp.set.strategies' | t }}</h3>
-        <span class="muted">{{ 'mp.set.strategies.d' | t }}</span>
-      </div>
-      <div class="strat">
-        @for (p of presets; track p.id) {
-          <button [class.on]="maps.farmPresetId() === p.id" (click)="maps.applyFarmPreset(p.id)" [title]="'mp.preset.' + p.id + '.d' | t">
-            <app-icon [name]="presetIcon[p.id] || 'sliders'" [size]="20" [stroke]="1.6" />
-            <span>{{ 'mp.preset.' + p.id | t }}</span>
-          </button>
-        }
-      </div>
-      <p class="muted small">{{ 'mp.set.note' | t }}</p>
-    </section>
+    <section class="panel profs2">
+      @for (kind of ['build', 'farm']; track kind) {
+        <div class="pcol">
+          <div class="p-head" [class.danger]="kind === 'build'" [class.want]="kind === 'farm'">
+            <h2><app-icon [name]="kind === 'build' ? 'skull' : 'star'" [size]="26" [stroke]="1.6" /> {{ 'map.profile.' + kind + 's' | t }}</h2>
+            <button class="newb" (click)="openForm($any(kind), 'new')">+ {{ 'map.profile.new' | t }}</button>
+          </div>
+          <p class="muted">{{ 'map.profile.' + kind + 'Hint' | t }}</p>
 
-    <section class="panel compact">
-      <div class="profs">
-        @for (kind of ['build', 'farm']; track kind) {
-          <div class="prof-card">
-            <div class="sec-head">
-              <h3><app-icon [name]="kind === 'build' ? 'shield' : 'coins'" [size]="18" /> {{ 'map.profile.' + kind | t }}</h3>
-            </div>
-            <p class="muted small">{{ 'map.profile.' + kind + 'Hint' | t }}</p>
-            <div class="prof-row">
-              @if (kind === 'build') {
-                <app-select [options]="buildOptions()" [value]="cfg.config().mapInfo.profile || 'Padrão'" (valueChange)="maps.switchProfile($any($event))" />
-              } @else {
-                <app-select [options]="farmOptions()" [value]="cfg.config().mapInfo.farmProfile || 'Currency'" (valueChange)="maps.switchFarm($any($event))" />
-              }
-              <button class="btn small primary" (click)="openForm($any(kind), 'new')">+ {{ 'map.profile.new' | t }}</button>
-            </div>
-            @let f = form();
-            @if (f && f.kind === kind) {
-              <div class="prof-form">
-                @if (f.action === 'new') {
-                  <input class="txt" type="text" maxlength="40" [placeholder]="'map.profile.namePh' | t" [value]="f.text" (input)="patchForm({ text: $any($event.target).value })" (keydown.enter)="submitForm()" />
-                  @if (kind === 'farm') {
-                    <app-select [options]="presetOptions()" [value]="f.preset" (valueChange)="patchForm({ preset: $any($event) })" />
-                  }
-                } @else {
-                  <textarea class="txt" rows="2" [placeholder]="'map.profile.importPh' | t" [value]="f.text" (input)="patchForm({ text: $any($event.target).value })"></textarea>
+          @let f = form();
+          @if (f && f.kind === kind) {
+            <div class="prof-form">
+              @if (f.action === 'new') {
+                <input class="txt" type="text" maxlength="40" [placeholder]="'map.profile.namePh' | t" [value]="f.text" (input)="patchForm({ text: $any($event.target).value })" (keydown.enter)="submitForm()" />
+                @if (kind === 'farm') {
+                  <app-select [options]="presetOptions()" [value]="f.preset" (valueChange)="patchForm({ preset: $any($event) })" />
                 }
-                <div class="btns">
-                  <button class="btn small primary" (click)="submitForm()">{{ (f.action === 'new' ? 'common.ok' : 'map.profile.import') | t }}</button>
-                  <button class="btn small ghost" (click)="form.set(null)">✕</button>
-                </div>
+              } @else {
+                <textarea class="txt" rows="2" [placeholder]="'map.profile.importPh' | t" [value]="f.text" (input)="patchForm({ text: $any($event.target).value })"></textarea>
+              }
+              <div class="btns">
+                <button class="btn small primary" (click)="submitForm()">{{ (f.action === 'new' ? 'common.ok' : 'map.profile.import') | t }}</button>
+                <button class="btn small ghost" (click)="form.set(null)">✕</button>
+              </div>
+            </div>
+          }
+
+          <div class="plist">
+            @for (n of names($any(kind)); track n) {
+              @let on = active($any(kind)) === n;
+              <div class="prow" [class.on]="on" (click)="choose($any(kind), n)">
+                <span class="mark">
+                  @if (on) {
+                    <app-icon name="check" [size]="15" [stroke]="2.4" />
+                  }
+                </span>
+                @if (renaming()?.from === n && renaming()?.kind === kind) {
+                  <input class="txt rn" type="text" maxlength="40" [value]="n" (click)="$event.stopPropagation()" (keydown.enter)="commitRename($event)" (keydown.escape)="renaming.set(null)" (blur)="commitRename($event)" />
+                } @else {
+                  <span class="pn">{{ n }}</span>
+                }
+                @if (manage() === kind) {
+                  <button class="ib" (click)="renaming.set({ kind: $any(kind), from: n }); $event.stopPropagation()" [title]="'map.profile.rename' | t"><app-icon name="edit" [size]="16" /></button>
+                  <button class="ib danger" [disabled]="names($any(kind)).length < 2" (click)="removeNamed($any(kind), n); $event.stopPropagation()" [title]="'map.profile.delete' | t"><app-icon name="trash" [size]="16" /></button>
+                } @else if (on) {
+                  <span class="act">{{ 'map.profile.active' | t }}</span>
+                }
               </div>
             }
-            <div class="btns">
-              <button class="btn small" (click)="exportProfile($any(kind))">{{ 'map.profile.export' | t }}</button>
-              <button class="btn small" (click)="openForm($any(kind), 'import')">{{ 'map.profile.import' | t }}</button>
-              <button class="btn small danger" [disabled]="(kind === 'build' ? maps.profileNames() : maps.farmNames()).length < 2" (click)="deleteProfile($any(kind))">{{ 'map.profile.delete' | t }}</button>
-            </div>
           </div>
-        }
-      </div>
+          <div class="pfoot">
+            <button (click)="openForm($any(kind), 'import')">{{ 'map.profile.import' | t }}</button> ·
+            <button (click)="exportProfile($any(kind))">{{ 'map.profile.export' | t }}</button> ·
+            <button [class.on]="manage() === kind" (click)="toggleManage($any(kind))">{{ 'map.profile.manage' | t }}</button>
+          </div>
+        </div>
+      }
     </section>
   }
 

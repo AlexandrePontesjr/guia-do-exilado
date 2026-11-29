@@ -110,6 +110,56 @@ export class MapInfoService {
     });
   }
 
+  /** Renomeia um perfil de risco (ativo ou não). */
+  renameProfile(from: string, to: string): void {
+    to = to.trim().slice(0, 40);
+    if (!to || to === from || this.profileNames().includes(to)) return;
+    this.cfg.update((c) => {
+      const mi = c.mapInfo;
+      if ((mi.profile || 'Padrão') === from) return { ...c, mapInfo: { ...mi, profile: to } };
+      const profiles = { ...(mi.profiles ?? {}) };
+      if (!profiles[from]) return c;
+      profiles[to] = profiles[from];
+      delete profiles[from];
+      return { ...c, mapInfo: { ...mi, profiles } };
+    });
+  }
+
+  /** Apaga um perfil de risco pelo nome (sempre sobra pelo menos um). */
+  deleteProfileNamed(name: string): void {
+    if (this.profileNames().length < 2) return;
+    if ((this.cfg.config().mapInfo.profile || 'Padrão') === name) return this.deleteProfile();
+    this.cfg.update((c) => {
+      const profiles = { ...(c.mapInfo.profiles ?? {}) };
+      delete profiles[name];
+      return { ...c, mapInfo: { ...c.mapInfo, profiles } };
+    });
+  }
+
+  renameFarm(from: string, to: string): void {
+    to = to.trim().slice(0, 40);
+    if (!to || to === from || this.farmNames().includes(to)) return;
+    this.cfg.update((c) => {
+      const mi = c.mapInfo;
+      if ((mi.farmProfile || 'Currency') === from) return { ...c, mapInfo: { ...mi, farmProfile: to } };
+      const farmProfiles = { ...(mi.farmProfiles ?? {}) };
+      if (!farmProfiles[from]) return c;
+      farmProfiles[to] = farmProfiles[from];
+      delete farmProfiles[from];
+      return { ...c, mapInfo: { ...mi, farmProfiles } };
+    });
+  }
+
+  deleteFarmNamed(name: string): void {
+    if (this.farmNames().length < 2) return;
+    if ((this.cfg.config().mapInfo.farmProfile || 'Currency') === name) return this.deleteFarm();
+    this.cfg.update((c) => {
+      const farmProfiles = { ...(c.mapInfo.farmProfiles ?? {}) };
+      delete farmProfiles[name];
+      return { ...c, mapInfo: { ...c.mapInfo, farmProfiles } };
+    });
+  }
+
   /** Perfil em texto (para compartilhar junto com guias de build). */
   exportProfile(): string {
     const mi = this.cfg.config().mapInfo;

@@ -4,6 +4,7 @@ import { ConfigService } from '../config.service';
 import { I18n } from '../i18n/i18n';
 import { PriceDataService } from './price-data.service';
 import { buildExchangeQuery, buildSearchQuery, type Listing, type PricePlan } from './price-build';
+import { toTip, type TipItem, type TradeItem } from './price-tip';
 
 export interface ListingRow {
   id: string;
@@ -14,6 +15,8 @@ export interface ListingRow {
   /** Valor em Divine (para ordenar/comparar), se o poe.ninja conhece a moeda. */
   div: number | null;
   ago: string;
+  /** Data e hora exatas (dica ao passar o mouse). */
+  agoFull: string;
   status: 'online' | 'afk' | 'offline';
   instant: boolean;
   account: string;
@@ -24,6 +27,10 @@ export interface ListingRow {
   corrupted: boolean;
   /** Quantos anúncios parecidos do mesmo vendedor foram agrupados. */
   count: number;
+  /** DPS total da arma (o site calcula). */
+  dps: number | null;
+  /** Prévia do item (janela ao passar o mouse). */
+  tip: TipItem | null;
 }
 
 export interface BulkRow {
@@ -34,6 +41,7 @@ export interface BulkRow {
   rate: number;
   stock: number;
   ago: string;
+  agoFull: string;
   status: 'online' | 'afk' | 'offline';
   account: string;
   ign: string;
@@ -46,12 +54,16 @@ export interface NinjaRef {
   change: number | null;
   volume: number | null;
   url: string;
+  /** Pontos dos últimos 7 dias (poe.ninja), do mais antigo ao mais recente. */
+  spark: number[];
+  /** Itens parecidos em valor, do mesmo tipo (poe.ninja). */
+  related: { name: string; div: number; change: number | null; image: string }[];
 }
 
 interface FetchedItem {
   id: string;
   listing: { indexed: string; price?: { amount: number; currency: string }; fee?: number; account: { name: string; lastCharacterName?: string; online?: { status?: string } | null } };
-  item: { ilvl?: number; corrupted?: boolean; properties?: { name: string; values: [string, number][] }[]; stackSize?: number };
+  item: TradeItem & { properties?: { name: string; values: [string, number][] }[] };
 }
 
 interface ExchangeResult {
@@ -172,7 +184,9 @@ export class PriceService {
     const min = Math.round(ms / 60000);
     if (min < 60) return rtf.format(-Math.max(min, 0), 'minute');
     if (min < 60 * 24) return rtf.format(-Math.round(min / 60), 'hour');
-    return rtf.format(-Math.round(min / 1440), 'day');
+    const days = Math.round(min / 1440);
+    if (days < 30) return rtf.format(-days, 'day');
+    return rtf.format(-Math.floor(days / 30), 'month');
   }
 
   private status(a: { online?: { status?: string } | null }): 'online' | 'afk' | 'offline' {
@@ -239,7 +253,7 @@ export class PriceService {
     return items.map((r) => {
       const price = r.listing.price;
       const cur = price ? this.data.currency(price.currency) : undefined;
-      const prop = (name: string) => r.item.properties?.find((p) => p.name === name)?.values[0]?.[0];
+      const prop = (name: string) => r.item.properties?.find((p) => p.name === name)?.values?.[0]?.[0];
       const num = (v: string | undefined) => (v ? Number(/-?\d+/.exec(v)?.[0]) || null : null);
       return {
         id: r.id,
@@ -249,6 +263,7 @@ export class PriceService {
         image: cur?.image ?? '',
         div: price ? this.toDiv(price.currency, price.amount) : null,
         ago: this.ago(r.listing.indexed),
+        agoFull: new Date(r.listing.indexed).toLocaleString(this.i18n.lang() === 'en' ? 'en-US' : 'pt-BR'),
         status: this.status(r.listing.account),
         instant: r.listing.fee != null,
         account: r.listing.account.name,
@@ -258,6 +273,8 @@ export class PriceService {
         quality: num(prop('Quality')),
         corrupted: !!r.item.corrupted,
         count: 1,
+        dps: typeof r.item.extended?.dps === 'number' ? r.item.extended.dps : null,
+        tip: toTip(r.item),
       };
     });
   }
@@ -298,6 +315,7 @@ export class PriceService {
         rate,
         stock: offer.item.stock,
         ago: this.ago(raw.listing.indexed),
+        agoFull: new Date(raw.listing.indexed).toLocaleString(this.i18n.lang() === 'en' ? 'en-US' : 'pt-BR'),
         status: this.status(raw.listing.account),
         account: raw.listing.account.name,
         ign: raw.listing.account.lastCharacterName ?? '',
@@ -317,6 +335,12 @@ export class PriceService {
     if (!line) return;
     // Só a página de Currency tem endereço conhecido; nos outros tipos o botão fica sem link.
     const url = item.group === 'Currency' ? `${NINJA_BASE}/${this.league().toLowerCase().replace(/\s+/g, '')}/currency/${line.detailsId}` : '';
-    this.reference.set({ name: line.name, div: line.value, change: line.change, volume: line.volume, url });
+    const sorted = Object.entries(r.data.lines)
+      .filter(([, l]) => l.value > 0)
+      .sort((a, b) => a[1].value - b[1].value);
+    const at = sorted.findIndex(([id]) => id === item.id);
+    const near = at < 0 ? [] : [...sorted.slice(Math.max(0, at - 2), at), ...sorted.slice(at + 1, at + 3)];
+    const related = near.map(([, l]) => ({ name: l.name, div: l.value, change: l.change, image: l.image ? (l.image.startsWith('http') ? l.image : 'https://web.poecdn.com' + l.image) : '' }));
+    this.reference.set({ name: line.name, div: line.value, change: line.change, volume: line.volume, url, spark: line.spark ?? [], related });
   }
 }

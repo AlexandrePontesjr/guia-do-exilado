@@ -56,7 +56,10 @@ export class RegexComponent {
   );
 
   /* ---- Tudo visível: classes, propriedades e modificadores com ícones ---- */
-  protected readonly saving = signal(false);
+  /** Qual botão mostra a confirmação temporária. */
+  protected readonly done = signal<'' | 'copy' | 'save' | 'star'>('');
+  /** Busca por modificador (coluna do meio). */
+  protected readonly modQuery = signal('');
 
   /** Ícones de traço fino (cobre) de cada grupo, como no wireframe. */
   protected readonly groupIcon: Record<string, string> = {
@@ -82,6 +85,18 @@ export class RegexComponent {
   protected readonly modView = ['damage', 'speed', 'res', 'defmods', 'skills', 'attr', 'other']
     .map((id) => VENDOR_GROUPS.find((g) => g.id === id))
     .filter((g): g is VendorGroup => !!g);
+
+  /** Grupos da coluna do meio já filtrados pela busca (nome em qualquer idioma). */
+  protected readonly modsFiltered = computed(() => {
+    const q = this.modQuery().trim().toLowerCase();
+    const groups = ['damage', 'defmods', 'res', 'speed', 'skills', 'attr', 'other', 'rarity', 'defence', 'props']
+      .map((id) => VENDOR_GROUPS.find((g) => g.id === id))
+      .filter((g): g is VendorGroup => !!g);
+    if (!q) return groups;
+    return groups
+      .map((g) => ({ ...g, options: g.options.filter((o) => o.en.toLowerCase().includes(q) || o.pt.toLowerCase().includes(q)) }))
+      .filter((g) => g.options.length);
+  });
 
   protected groupName(g: VendorGroup): string {
     return this.cfg.config().ui?.gameNames === 'pt' ? g.pt : g.en;
@@ -165,15 +180,6 @@ export class RegexComponent {
     };
   });
 
-  protected saveNow(): void {
-    if (!this.saving()) {
-      this.saving.set(true);
-      return;
-    }
-    this.saveVendor();
-    if (!this.saveName().trim()) this.saving.set(false);
-  }
-
   /** Nome da opção conforme a preferência de nomes do jogo (inglês, português ou os dois). */
   protected label(o: { en: string; pt: string }): { main: string; sub: string } {
     // Nomes do jogo no idioma escolhido (só inglês ou só português).
@@ -207,7 +213,6 @@ export class RegexComponent {
   }
 
   protected resetVendor(): void {
-    this.saving.set(false);
     this.classes.set(new Set());
     this.options.set(new Set());
     this.moveSpeed.set(0);
@@ -215,18 +220,40 @@ export class RegexComponent {
     this.maxReqLevel.set(0);
   }
 
-  /** Guarda a busca atual na biblioteca de strings salvas. */
-  protected saveVendor(): void {
+  /** Nome sugerido: equipamentos e os primeiros modificadores escolhidos. */
+  protected readonly suggestedName = computed(() => {
+    const pk = this.picked();
+    const eq = pk.classes.map((c) => c.name);
+    const mods = [...pk.props, ...pk.mods].map((m) => m.name);
+    if (this.moveSpeed()) mods.unshift(this.i18n.t('regex.explain.move', { n: this.moveSpeed() }));
+    const head = eq.length > 2 ? `${eq.slice(0, 2).join(', ')} +${eq.length - 2}` : eq.join(', ');
+    const tail = mods.length > 2 ? `${mods.slice(0, 2).join(' + ')} +${mods.length - 2}` : mods.join(' + ');
+    return [head, tail].filter(Boolean).join(' — ').slice(0, 80);
+  });
+
+  /** Mostra a confirmação no botão por um instante (sem abrir janela). */
+  private confirm(which: 'copy' | 'save' | 'star'): void {
+    this.done.set(which);
+    setTimeout(() => this.done.update((d) => (d === which ? '' : d)), 1800);
+  }
+
+  protected async copyNow(): Promise<void> {
     const text = this.result().text;
-    const name = this.saveName().trim();
+    if (!text) return;
+    await bridge.clipboard.write(text);
+    this.confirm('copy');
+  }
+
+  /** Salva a busca atual em Meus RegEx (nome digitado ou sugerido). Não limpa a seleção. */
+  protected saveVendor(fav: boolean): void {
+    const text = this.result().text;
+    const name = (this.saveName().trim() || this.suggestedName()).trim();
     if (!text || !name) return;
     this.cfg.update((c) => ({
       ...c,
-      regex: { ...c.regex, saved: [{ id: crypto.randomUUID(), name, category: this.i18n.t('regex.vendor.category'), variants: [text] }, ...c.regex.saved] },
+      regex: { ...c.regex, saved: [{ id: crypto.randomUUID(), name, category: this.i18n.t('regex.vendor.category'), variants: [text], fav }, ...c.regex.saved] },
     }));
-    this.saveName.set('');
-    this.saving.set(false);
-    this.flash(this.i18n.t('regex.vendor.savedOk'));
+    this.confirm(fav ? 'star' : 'save');
   }
 
   /**
@@ -247,37 +274,60 @@ export class RegexComponent {
 
   /* ---------- Biblioteca (buscas prontas) ---------- */
   protected readonly libFilter = signal('');
-  protected readonly library = computed(() => {
-    const q = this.libFilter().trim().toLowerCase();
-    const pt = this.cfg.config().ui?.gameNames === 'pt';
-    const list = REGEX_LIBRARY.map((e) => ({ ...e, ...(pt ? e.pt : e.en) })).filter(
-      (e) => !q || e.name.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q) || e.text.toLowerCase().includes(q),
-    );
-    return [
-      { id: 'essentials', items: list.filter((e) => e.section === 'essentials') },
-      { id: 'class', items: list.filter((e) => e.section === 'class') },
-    ].filter((g) => g.items.length);
-  });
-
   protected readonly libSection = signal<'all' | 'essentials' | 'class' | 'favs'>('all');
-  protected readonly libOpen = signal<Set<string>>(new Set());
+  protected readonly libSel = signal<string | null>(null);
+
+  /** Buscas da biblioteca que são favoritas (ordem do menu F6, que é a ordem de Meus RegEx). */
+  private readonly libAll = computed(() => {
+    const pt = this.cfg.config().ui?.gameNames === 'pt';
+    const favs = this.cfg.config().regex.saved.filter((s) => s.fav && s.variants.length);
+    const order = (text: string): number => favs.findIndex((s) => s.variants.includes(text));
+    return REGEX_LIBRARY.map((e) => ({ ...e, ...(pt ? e.pt : e.en), fav: order(e.text) >= 0, favOrder: order(e.text) }));
+  });
 
   protected readonly libItems = computed(() => {
     const q = this.libFilter().trim().toLowerCase();
-    const pt = this.cfg.config().ui?.gameNames === 'pt';
     const sec = this.libSection();
-    const savedTexts = new Set(this.cfg.config().regex.saved.filter((s) => s.fav).flatMap((s) => s.variants));
-    return REGEX_LIBRARY.map((e) => ({ ...e, ...(pt ? e.pt : e.en), fav: savedTexts.has(e.text) }))
-      .filter((e) => sec === 'all' || (sec === 'favs' ? e.fav : e.section === sec))
-      .filter((e) => !q || e.name.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q) || e.text.toLowerCase().includes(q));
+    let list = this.libAll().filter((e) => sec === 'all' || (sec === 'favs' ? e.fav : e.section === sec));
+    if (sec === 'favs') list = [...list].sort((a, b) => a.favOrder - b.favOrder);
+    return list.filter((e) => !q || e.name.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q) || e.text.toLowerCase().includes(q));
   });
 
-  protected toggleRx(id: string): void {
-    this.libOpen.update((s) => {
-      const n = new Set(s);
-      n.has(id) ? n.delete(id) : n.add(id);
-      return n;
-    });
+  /** Busca aberta no painel da direita (a primeira da lista, se nenhuma foi escolhida). */
+  protected readonly libCurrent = computed(() => {
+    const list = this.libItems();
+    return list.find((e) => e.id === this.libSel()) ?? list[0] ?? null;
+  });
+
+  /** Equipamentos e modificadores da busca aberta, com nome no idioma do jogo. */
+  protected readonly libDetail = computed(() => {
+    const e = this.libCurrent();
+    if (!e) return null;
+    const classes = VENDOR_CLASSES.flatMap((g) => g.options).filter((o) => e.sel.classes?.includes(o.id)).map((o) => this.label(o).main);
+    const mods = VENDOR_GROUPS.flatMap((g) => g.options.filter((o) => e.sel.mods?.includes(g.id + ':' + o.id)).map((o) => this.label(o).main));
+    if (e.sel.moveSpeed) mods.unshift(this.i18n.t('regex.lib.moveAny'));
+    return { classes, mods };
+  });
+
+  constructor() {
+    // Sem favoritas na biblioteca, abre em "Todos"; com favoritas, começa nelas (como no F6).
+    if (this.libAll().some((e) => e.fav)) this.libSection.set('favs');
+  }
+
+  protected setLibSection(sec: 'all' | 'essentials' | 'class' | 'favs'): void {
+    this.libSection.set(sec);
+    this.libSel.set(null);
+  }
+
+  /** "Personalizar": abre o construtor já com os critérios da busca. */
+  protected customize(e: { sel: { classes?: string[]; mods?: string[]; moveSpeed?: number } }): void {
+    this.classes.set(new Set(e.sel.classes ?? []));
+    this.options.set(new Set(e.sel.mods ?? []));
+    this.moveSpeed.set(e.sel.moveSpeed ? 10 : 0);
+    this.minItemLevel.set(0);
+    this.maxReqLevel.set(0);
+    this.saveName.set('');
+    this.tab.set('vendor');
   }
 
   /** Estrela da biblioteca: guarda como favorita em "Minhas Regex" ou tira a favorita. */
@@ -298,6 +348,10 @@ export class RegexComponent {
   /* ---------- Minhas Regex (strings salvas) ---------- */
   protected readonly savedFilter = signal('');
   protected readonly onlyFav = signal(false);
+  /** Filtro por categoria ('' = todas) e menu de filtros aberto. */
+  protected readonly catFilter = signal('');
+  protected readonly filtersOpen = signal(false);
+  protected readonly categories = computed(() => [...new Set(this.cfg.config().regex.saved.map((s) => s.category.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
   protected readonly importing = signal<string | null>(null);
   protected readonly editing = signal<SavedString | null>(null);
   protected readonly editVariants = signal('');
@@ -316,8 +370,9 @@ export class RegexComponent {
   /** Acesso rápido: as favoritas na ordem do menu F6 (as 9 primeiras ganham número). */
   protected readonly quickList = computed(() => {
     const q = this.savedFilter().trim().toLowerCase();
+    const cat = this.catFilter();
     const all = this.cfg.config().regex.saved.filter((s) => s.fav && s.variants.length);
-    return all.filter((s) => !q || s.name.toLowerCase().includes(q)).map((s) => ({ ...s, no: all.indexOf(s) + 1 }));
+    return all.filter((s) => (!q || s.name.toLowerCase().includes(q)) && (!cat || s.category === cat)).map((s) => ({ ...s, no: all.indexOf(s) + 1 }));
   });
 
   protected readonly otherList = computed(() => {
@@ -325,6 +380,7 @@ export class RegexComponent {
     return this.cfg
       .config()
       .regex.saved.filter((s) => !(s.fav && s.variants.length))
+      .filter((s) => !this.catFilter() || s.category === this.catFilter())
       .filter((s) => !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || s.variants.some((v) => v.toLowerCase().includes(q)));
   });
 

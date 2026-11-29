@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Última atualização: 29/11/2026 · versão **0.5.2** (notas em [releases/v0.5.2.md](releases/v0.5.2.md)); última Release publicada: **v0.5.2**
+Última atualização: 29/11/2026 · versão **0.5.3** (notas em [releases/v0.5.3.md](releases/v0.5.3.md)); última Release publicada: **v0.5.3**
 
 > 0.4.10: o painel da Campanha usa `public/art/ato-N.webp` (1–4 e interlúdios 5–7; o endgame, ato 8 só nos dados, reaproveita o ato-7). Guia para gerar
 > as imagens em [ARTE_PROMPTS.md](ARTE_PROMPTS.md); regras da GGG resumidas em [POLITICAS_GGG.md](POLITICAS_GGG.md). A arte dos interlúdios
@@ -31,6 +31,13 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
 
 > 0.5.2, OBS sem imagens: **todos** os overlays (HUD, timer, notas, item, macros, regex) e o **app aberto por cima do jogo** são desenhados pelo próprio OBS. Overlays: o servidor local serve o app (`/app/`) e repassa os mesmos dados que as janelas recebem (`send()` em `main.cjs` → `obs.publish`, SSE `ov`); o `shim` do `obs-server.cjs` simula `window.exilado`. App aberto: a janela principal grava o próprio DOM com **rrweb** (`core/obs-app-view.service.ts`, só sob demanda) e a página do OBS reproduz ao vivo (`electron/vendor/rrweb.min.js`, cópia de `node_modules/rrweb/dist`). Links por overlay (`?only=hud|alarm|note|main`) ou tela inteira. Opção **Desenhar o app sem a placa de vídeo** em Configurações → Comportamento. Testado numa janela de teste; o autor confirmou que ficou fluido no OBS real.
 
+> 0.5.3:
+> - **Overlays de alarme e notas** com o mesmo padrão do HUD: quadradinho de arrastar + X (a faixa de cima não arrasta mais). O alarme fechado no X volta pelo botão **Mostrar no jogo** (Ferramentas → Alarmes) ou pela caixa do rodapé.
+> - **Regex** nos novos layouts: *Criar* em 3 colunas (Equipamentos · Modificadores com busca · Resumo, com Copiar Regex, nome sugerido, Salvar e estrela = salvar como favorito do F6; confirmação no próprio botão, sem limpar a seleção), *Biblioteca* em lista (40%) + painel de detalhes fixo (60%) com **Personalizar** (abre o construtor preenchido; `sel` em `core/regex-library.ts`) e *Meus RegEx* com Acesso rápido (arrastar, ▲▼), Demais buscas, Filtros por categoria, Exportar/Importar. Biblioteca: saíram Mana máxima e Spirit; entraram Dagger, Sword, Axe, Claw, Flail, Talisman, Trap, Mace 2H, dano físico/elemental adicional, vel. de ataque/conjuração, resistência a caos e +nível de feitiços (textos gerados por `buildVendorRegex`).
+> - **Checagem de preço** (mais perto do Exiled Exchange 2): chips editáveis com mín–máx (nível do item, qualidade, **soquetes** `rune_sockets`, nível exigido ≤, nível da gema, tier), raridade (exata / não único / desligada), sem espelhados, sem santificados, filtros de **anunciado há** e **preço em**, **prévia do item ao passar o mouse** numa linha (janela `price-tip` ao lado, sem receber o mouse; `core/price/price-tip.ts`), total da pilha e mini-gráfico de 7 dias (poe.ninja) na referência de moedas. Campo numérico reutilizável em `price/num-field.component.ts`. Também: **editor de runas** (simula encaixar runa/núcleo d'alma/ídolo nos soquetes vazios; dados em `public/data/augments.json`, gerados por `scripts/import-ee2-augments.mjs` a partir dos dados do Exiled Exchange 2, MIT), **anoint** ("Allocates X" vira filtro com opção; formato da linha ainda não conferido no jogo) e **parecidos** (itens de valor próximo no poe.ninja; o do Exiled Exchange 2 usa um servidor do autor, que não usamos). Corrigido: modificadores dos anúncios apareciam como "object Object" (o site devolve objetos; agora com tier). Também: **resolver de únicos não identificados** (lista os únicos da base, a partir dos dados do site; clicar busca o escolhido), **simulador de qualidade** (recalcula armadura/evasão/escudo de energia e dano físico por segundo para outra qualidade, descontando os % aumentados do item) e **estimativa para raros** (mediana e faixa dos anúncios mais baratos que batem com os filtros, em Divine; calculada localmente, não usa o poeprices.info, que não suporta PoE 2 e receberia o texto do item). Regex › Criar: cada coluna rola sozinha. Depois: colunas do Criar ocupam a altura toda; preço com coluna **DPS** (armas), tempo em minutos/horas/dias/**meses**, **olho** para ver a prévia do item, linhas alternadas e layout mais arejado, conta com nome completo ao passar o mouse, roda do mouse de 1 em 1.
+
+> 0.5.3, Mapas: aba **Perfis** simplificada em duas colunas (Perfis de risco · Perfis de farm: lista com o ativo destacado, + Novo, Importar · Exportar · Gerenciar com renomear/apagar), sem as estratégias de farm no topo; **Meus critérios** ganhou os seletores PERFIL DE RISCO e PERFIL DE FARM dentro de cada coluna. Nomes padronizados: Perfil de build → **Perfil de risco**, Modificadores perigosos → **Evitar modificadores**, desejados → **Procurar modificadores**, Excluir/Encontrar mapas → **Evitar/Procurar mapas**, "O que sua busca vai encontrar" → **Resumo da busca**. Não feito: combinar os dois perfis em um único seletor "Jogando de…" (o RegEx já combina risco + farm ativos).
+
 ## Para retomar rápido
 
 1. **O código da 0.4.8 está no GitHub (`main`), mas a última Release com EXEs é a 0.4.3** ([releases/v0.4.3.md](releases/v0.4.3.md)).
@@ -41,7 +48,7 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
    `Co-Authored-By` pedida pelo ambiente) → `git push origin main` → `scripts/publish-release.ps1 -Tag vX.Y.Z -NotesFile docs/releases/vX.Y.Z.md`
    (envia o portátil e o instalador; o script envia uma cópia, então funciona mesmo com o EXE aberto). Detalhes em [REGRAS](REGRAS.md).
 3. **EXE de teste**: `npm run dist:teste` gera em `release-teste/` sem mexer na versão. **Não suba o número da versão a cada teste**:
-   só quando o autor pedir uma versão. A última Release publicada é a **v0.5.2**.
+   só quando o autor pedir uma versão. A última Release publicada é a **v0.5.3**.
 4. **Testar sem tocar na config real**: `GDE_USER_DATA=<pasta> GDE_SNAPSHOT_DIR=<pasta> GDE_SNAPSHOT_ROUTES=campanha,regex npx electron .`
    captura as janelas em PNG (ver [ARQUITETURA](ARQUITETURA.md)). Há também uma simulação do `GuideEngine` (serviços falsos) usada
    para validar respawn, troca de personagem e sincronização; os cenários estão descritos em "Guia" abaixo.
@@ -49,6 +56,7 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
 
 ## Falta o autor testar no jogo
 
+- **Pós-0.5.2:** prévia do anúncio ao passar o mouse (posição ao lado da janela de preço, sem piscar), filtros novos de preço (soquetes, raridade, anunciado, moeda), grip/X dos overlays de alarme e notas no jogo, reabrir alarme, novas telas do Regex.
 - **Checagem de preço:** os dois atalhos (Ctrl+D fecha sozinho, Ctrl+Alt+D fixa), onde a janela abre (ao lado do painel do jogo), segurar Ctrl
   mantendo aberta, duplo clique nos campos de número (foco volta ao jogo no Enter), se o personagem ainda anda ao usar o atalho, se o
   "Aguarde N s" sumiu depois da correção dos limites, tamanho dos overlays no novo 100%.
@@ -117,7 +125,7 @@ Modelo do Exiled Exchange 2 (estudo em [ESTUDO_PRICE_CHECK.md](ESTUDO_PRICE_CHEC
 - **Tamanho dos overlays:** o 100% agora é o que antes era 80% (`BASE_SCALE` em `main.cjs`; config versão 8 converte a escala antiga ÷ 0,8).
 - **Processo principal:** `electron/trade.cjs` (hosts `www.pathofexile.com` e `poe.ninja`; limites `X-Rate-Limit-*`; cache de 5 min; dados em disco por 12 h). **Angular:** `core/price/` e `price/price-check.component`.
 - **Testado** (EXE de teste, sem o jogo): buscas reais de anel, amuleto, waystone, único, gema e moeda, com capturas. **Falta testar no jogo:** os dois atalhos, abertura da janela, fechar sozinho/segurar Ctrl, digitar nos campos e voltar ao jogo.
-- **Limitações:** texto do item só em inglês; sem login/ligas privadas; sem anoint (Allocates), editor de runas, histórico de preço nem previsão de raros.
+- **Limitações:** texto do item só em inglês; sem login/ligas privadas; sem anoint (Allocates), editor de runas nem previsão de raros. Prévia do anúncio, soquetes e demais filtros: ver o primeiro bloco "Em desenvolvimento (após a 0.5.2)".
 
 ## Guia (regras do `GuideEngine`)
 

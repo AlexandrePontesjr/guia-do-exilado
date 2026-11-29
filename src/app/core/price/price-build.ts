@@ -44,6 +44,19 @@ const CLASS_TO_CATEGORY: Record<string, string> = {
 };
 
 
+/** Classe do item → tipo de equipamento usado nos dados de runas. */
+const AUG_CATEGORY: Record<string, string> = {
+  Staves: 'Staff',
+  Quarterstaves: 'Warstaff',
+  Foci: 'Focus',
+  'Body Armours': 'Body Armour',
+};
+const AUG_CLASSES = new Set(['Helmets', 'Body Armours', 'Gloves', 'Boots', 'Shields', 'Bucklers', 'Foci', 'Wands', 'Sceptres', 'Staves', 'Bows', 'Crossbows', 'One Hand Maces', 'Two Hand Maces', 'Quarterstaves', 'Spears', 'Flails', 'Daggers', 'Claws', 'One Hand Swords', 'Two Hand Swords', 'One Hand Axes', 'Two Hand Axes', 'Talismans']);
+export function augCategoryOf(itemClass: string): string | null {
+  if (!AUG_CLASSES.has(itemClass)) return null;
+  return AUG_CATEGORY[itemClass] ?? itemClass.replace(/s$/, '');
+}
+
 export type Listing = 'securable' | 'available' | 'online' | 'any';
 
 /** Tipo do filtro: modificador do item, propriedade da base (defesa/dano) ou propriedade do waystone. */
@@ -66,18 +79,52 @@ export interface StatFilter {
   enabled: boolean;
   min: number | null;
   max: number | null;
+  /** Valor original da propriedade (antes de simular outra qualidade). */
+  orig?: number;
+  /** Opção escolhida (anoint "Allocates X"). */
+  option?: number | string;
+  /** Adicionado pelo editor de runas (nome da runa). */
+  editor?: string;
   /** Escondido por padrão (somado num pseudo ou sem utilidade para o preço); aparece em "Ocultos". */
   hidden?: boolean;
 }
 
+/** Filtro numérico editável (mínimo e máximo), como os do Exiled Exchange 2. */
+export interface NumFilter {
+  enabled: boolean;
+  min: number | null;
+  max: number | null;
+}
+
+/** Raridade da busca: exata (normal/mágico/raro) ou "qualquer não único". */
+export type RarityOption = 'normal' | 'magic' | 'rare' | 'nonunique' | 'unique';
+
+/** Há quanto tempo o anúncio foi publicado (filtro "indexed" do site). */
+export type ListedOption = '' | '1day' | '3days' | '1week' | '2weeks' | '1month' | '2months';
+
+export const LISTED_OPTIONS: ListedOption[] = ['', '1day', '3days', '1week', '2weeks', '1month', '2months'];
+/** Moedas aceitas no filtro de preço do site ('' = qualquer). */
+export const CURRENCY_OPTIONS = ['', 'exalted', 'chaos', 'divine'];
+
 export interface ItemFilterState {
   /** Pesquisa por base (tipo) em vez de só categoria. */
   byBase: boolean;
-  ilvl: { enabled: boolean; min: number | null };
-  quality: { enabled: boolean; min: number | null };
-  gemLevel: { enabled: boolean; min: number | null };
-  tier: { enabled: boolean; min: number | null; max: number | null };
+  rarity: { enabled: boolean; value: RarityOption };
+  ilvl: NumFilter;
+  quality: NumFilter;
+  gemLevel: NumFilter;
+  tier: NumFilter;
+  /** Soquetes de runa (filtro rune_sockets). */
+  sockets: NumFilter;
+  /** Nível exigido (só o máximo conta). */
+  reqLevel: NumFilter;
   corrupted: 'any' | 'yes' | 'no';
+  /** Esconde itens espelhados. */
+  noMirrored: boolean;
+  /** Esconde itens santificados. */
+  noSanctified: boolean;
+  listed: ListedOption;
+  currency: string;
 }
 
 export type PriceMode = 'bulk' | 'search' | 'unsupported';
@@ -106,6 +153,14 @@ export interface PricePlan {
   bulk: { id: string; text: string; image: string; group: string; stack: number } | null;
   filters: ItemFilterState;
   stats: StatFilter[];
+  /** Soquetes de runa: total, já com runa e vazios; `augCategory` é o tipo de equipamento para o editor de runas. */
+  sockets: { total: number; empty: number };
+  augCategory: string | null;
+  /** Único não identificado: nomes possíveis para escolher. */
+  candidates: string[];
+  /** Qualidade simulada no editor (null = a do item) e a do item. */
+  simQuality: number | null;
+  itemQuality: number;
   /** Quantas linhas do item não foram reconhecidas pelo site. */
   unmatched: string[];
   reason?: string;
@@ -230,7 +285,7 @@ function propertyFilters(item: ParsedItem, range: number): StatFilter[] {
   const prop = (re: RegExp) => item.properties.find((p) => re.test(p.label))?.value;
   const mk = (propKey: string, text: string, v: number, enabled: boolean): StatFilter => {
     const r = withRange(v, range);
-    return { key: 'prop:' + propKey, kind: 'prop', tradeId: '', propKey, tag: 'property', text, value: v, enabled, min: r.min, max: r.max };
+    return { key: 'prop:' + propKey, kind: 'prop', tradeId: '', propKey, tag: 'property', text, value: v, orig: v, enabled, min: r.min, max: r.max };
   };
   const ar = num(prop(/^Armour$/));
   const ev = num(prop(/^Evasion( Rating)?$/));
@@ -279,11 +334,50 @@ function mapFilters(item: ParsedItem, range: number): StatFilter[] {
   return out;
 }
 
+/** Soma dos "#% increased X" do item que valem para a defesa/dano `kind`. */
+function increasedFor(item: ParsedItem, kind: 'ar' | 'ev' | 'es' | 'pdps'): number {
+  const names: Record<string, string[]> = {
+    ar: ['armour', 'armour and evasion', 'armour and energy shield'],
+    ev: ['evasion rating', 'evasion', 'armour and evasion', 'evasion and energy shield'],
+    es: ['energy shield', 'armour and energy shield', 'evasion and energy shield'],
+    pdps: ['physical damage'],
+  };
+  let sum = 0;
+  for (const m of item.mods) {
+    for (const parts of m.lines) {
+      const mm = /^(\d+)% increased (.+)$/i.exec(lineText(parts).replace(/^\+/, '').trim());
+      if (mm && names[kind].includes(mm[2].toLowerCase().trim())) sum += Number(mm[1]);
+    }
+  }
+  return sum;
+}
+
+/**
+ * Editor de qualidade: recalcula defesas e dano físico por segundo para outra qualidade
+ * (base = total / (1 + (qualidade + % aumentado)); novo = base * (1 + (nova + % aumentado))).
+ */
+export function applyQuality(plan: PricePlan, item: ParsedItem, quality: number | null, range: number): PricePlan {
+  const oldQ = item.quality ?? 0;
+  const newQ = quality ?? oldQ;
+  const stats = plan.stats.map((s) => {
+    if (s.kind !== 'prop' || !s.propKey || s.orig === undefined || !['ar', 'ev', 'es', 'pdps'].includes(s.propKey)) return s;
+    const inc = increasedFor(item, s.propKey as 'ar' | 'ev' | 'es' | 'pdps');
+    const v = s.orig * ((100 + newQ + inc) / (100 + oldQ + inc));
+    const r = withRange(v, range);
+    const label = s.text.split(':')[0];
+    const shown = s.propKey === 'pdps' ? v.toFixed(1) : String(Math.round(v));
+    return { ...s, value: v, text: `${label}: ${shown}`, min: r.min, max: r.max };
+  });
+  return { ...plan, stats, simQuality: quality === null || newQ === oldQ ? null : newQ };
+}
+
 export function buildPlan(item: ParsedItem, data: PriceDataService, range: number): PricePlan {
   const rarity = item.rarity;
   const prop = (label: string) => item.properties.find((p) => p.label === label)?.value;
   const stack = /^(\d+)/.exec(prop('Stack Size') ?? '')?.[1];
   const cls = item.itemClass.replace(/s$/, '');
+  const socketCount = (item.sockets?.match(/S/g) ?? []).length;
+  const nf = (v: number | null | undefined, enabled = false): NumFilter => ({ enabled: enabled && !!v, min: v ?? null, max: null });
   const base: PricePlan = {
     mode: 'search',
     title: item.name || item.base,
@@ -298,8 +392,27 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
     gem: null,
     baseType: item.base || null,
     bulk: null,
-    filters: { byBase: false, ilvl: { enabled: false, min: item.itemLevel ?? null }, quality: { enabled: false, min: item.quality ?? null }, gemLevel: { enabled: false, min: null }, tier: { enabled: false, min: null, max: null }, corrupted: 'any' },
+    filters: {
+      byBase: false,
+      rarity: { enabled: false, value: rarity === 'Normal' ? 'normal' : rarity === 'Magic' ? 'magic' : 'nonunique' },
+      ilvl: nf(item.itemLevel),
+      quality: nf(item.quality),
+      gemLevel: nf(null),
+      tier: nf(null),
+      sockets: nf(socketCount || null),
+      reqLevel: { enabled: false, min: null, max: item.levelReq ?? null },
+      corrupted: 'any',
+      noMirrored: rarity === 'Normal' || rarity === 'Magic' || rarity === 'Rare',
+      noSanctified: rarity === 'Normal' || rarity === 'Magic' || rarity === 'Rare',
+      listed: '',
+      currency: '',
+    },
     stats: [],
+    sockets: { total: socketCount, empty: Math.max(0, socketCount - item.mods.filter((m) => m.kind === 'rune').length) },
+    augCategory: augCategoryOf(item.itemClass),
+    candidates: [],
+    simQuality: null,
+    itemQuality: item.quality ?? 0,
     unmatched: [],
   };
 
@@ -319,7 +432,7 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
       fixedLabel: cls,
       baseType: null,
       subtitle: lvl ? `Nível ${lvl}` : '',
-      filters: { ...base.filters, gemLevel: { enabled: !!lvl && lvl > 1, min: lvl }, quality: { enabled: !!item.quality && item.quality >= 10, min: item.quality ?? null }, corrupted: item.corrupted ? 'yes' : 'no' },
+      filters: { ...base.filters, gemLevel: nf(lvl, !!lvl && lvl > 1), quality: nf(item.quality, !!item.quality && item.quality >= 10), corrupted: item.corrupted ? 'yes' : 'no', noMirrored: false, noSanctified: false },
     };
   }
 
@@ -330,6 +443,7 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
   if (item.unidentified) {
     plan.filters.byBase = true;
     plan.reason = 'Item não identificado: busca só pela base.';
+    if (rarity === 'Unique') plan.candidates = data.uniquesOf(item.base || item.name);
   } else if (isUnique) {
     plan.unique = { name: item.name, type: item.base };
     plan.category = null;
@@ -345,7 +459,15 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
   if (isWaystone && tier) {
     plan.filters.tier = { enabled: true, min: tier, max: tier };
     plan.filters.byBase = false;
+    plan.filters.noMirrored = false;
+    plan.filters.noSanctified = false;
   }
+  if (isUnique) {
+    plan.filters.noMirrored = false;
+    plan.filters.noSanctified = false;
+  }
+  // Normal: a raridade exata já vem ligada (só ele aceita Chance Orb, como no Exiled Exchange 2).
+  if (rarity === 'Normal' && !isWaystone) plan.filters.rarity.enabled = true;
   plan.canToggleBase = !!plan.baseType && !!plan.category && !isUnique && !isWaystone && !item.unidentified;
   if (isUnique) plan.fixedLabel = plan.baseType ?? '';
   if (!plan.canToggleBase && !plan.fixedLabel) plan.fixedLabel = plan.baseType ?? plan.categoryLabel;
@@ -364,6 +486,11 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
     for (const parts of mod.lines) {
       const text = lineText(parts);
       const { key, values } = normalizeStat(text);
+      const opt = data.optionStat(text, typesFor(mod));
+      if (opt) {
+        stats.push({ key: 'opt:' + text, kind: 'stat', tradeId: opt.id, tag: opt.type as StatFilter['tag'], text, value: null, option: opt.option, enabled: opt.type === 'enchant', min: null, max: null });
+        continue;
+      }
       const hit = data.statId(key, typesFor(mod));
       if (!hit) {
         unmatched.push(text);
@@ -408,19 +535,37 @@ export function buildSearchQuery(plan: PricePlan, listing: Listing, currencyOpti
   } else if (plan.category) {
     set('type_filters', 'category', { option: plan.category });
   }
+  const range = (v: NumFilter, withMax = true): Record<string, number> => {
+    const r: Record<string, number> = {};
+    if (v.min) r['min'] = v.min;
+    if (withMax && v.max) r['max'] = v.max;
+    return r;
+  };
   if (plan.unique) set('type_filters', 'rarity', { option: 'unique' });
-  if (f.ilvl.enabled && f.ilvl.min) set('type_filters', 'ilvl', { min: f.ilvl.min });
-  if (f.quality.enabled && f.quality.min) set('type_filters', 'quality', { min: f.quality.min });
-  if (f.gemLevel.enabled && f.gemLevel.min) set('misc_filters', 'gem_level', { min: f.gemLevel.min });
-  if (f.tier.enabled && f.tier.min) set('map_filters', 'map_tier', { min: f.tier.min, ...(f.tier.max ? { max: f.tier.max } : {}) });
+  else if (f.rarity.enabled) set('type_filters', 'rarity', { option: f.rarity.value });
+  const setRange = (group: string, key: string, v: NumFilter): void => {
+    const r = range(v);
+    if (v.enabled && Object.keys(r).length) set(group, key, r);
+  };
+  setRange('type_filters', 'ilvl', f.ilvl);
+  setRange('type_filters', 'quality', f.quality);
+  setRange('equipment_filters', 'rune_sockets', f.sockets);
+  if (f.reqLevel.enabled && f.reqLevel.max) set('req_filters', 'lvl', { max: f.reqLevel.max });
+  setRange('misc_filters', 'gem_level', f.gemLevel);
+  setRange('map_filters', 'map_tier', f.tier);
   if (f.corrupted !== 'any') set('misc_filters', 'corrupted', { option: f.corrupted === 'yes' ? 'true' : 'false' });
-  if (currencyOption) set('trade_filters', 'price', { option: currencyOption });
+  if (f.noMirrored) set('misc_filters', 'mirrored', { option: 'false' });
+  if (f.noSanctified && f.corrupted !== 'yes') set('misc_filters', 'sanctified', { option: 'false' });
+  const cur = f.currency || currencyOption;
+  if (cur) set('trade_filters', 'price', { option: cur });
+  if (f.listed) set('trade_filters', 'indexed', { option: f.listed });
   set('trade_filters', 'collapse', { option: 'true' });
 
   const list = (query['stats'] as { filters: unknown[] }[])[0].filters;
   for (const s of plan.stats) {
     if (!s.enabled) continue;
-    const value: Record<string, number> = {};
+    const value: Record<string, number | string> = {};
+    if (s.option !== undefined) value['option'] = s.option;
     if (s.min !== null) value['min'] = s.min;
     if (s.max !== null) value['max'] = s.max;
     if (s.kind === 'stat') list.push({ id: s.tradeId, value, disabled: false });

@@ -248,6 +248,44 @@ export class MapsComponent {
     if (name) this.form.set(null);
   }
 
+  /** Modo "Gerenciar" da aba Perfis (renomear e apagar) e o perfil sendo renomeado. */
+  protected readonly manage = signal<'build' | 'farm' | null>(null);
+  protected readonly renaming = signal<{ kind: 'build' | 'farm'; from: string } | null>(null);
+
+  protected names(kind: 'build' | 'farm'): string[] {
+    return kind === 'build' ? this.maps.profileNames() : this.maps.farmNames();
+  }
+
+  protected active(kind: 'build' | 'farm'): string {
+    const mi = this.cfg.config().mapInfo;
+    return kind === 'build' ? mi.profile || 'Padrão' : mi.farmProfile || 'Currency';
+  }
+
+  protected choose(kind: 'build' | 'farm', name: string): void {
+    if (kind === 'build') this.maps.switchProfile(name);
+    else this.maps.switchFarm(name);
+  }
+
+  protected toggleManage(kind: 'build' | 'farm'): void {
+    this.manage.set(this.manage() === kind ? null : kind);
+    this.renaming.set(null);
+  }
+
+  protected commitRename(ev: Event): void {
+    const r = this.renaming();
+    if (!r) return;
+    const to = (ev.target as HTMLInputElement).value;
+    if (r.kind === 'build') this.maps.renameProfile(r.from, to);
+    else this.maps.renameFarm(r.from, to);
+    this.renaming.set(null);
+  }
+
+  protected removeNamed(kind: 'build' | 'farm', name: string): void {
+    if (!confirm(this.i18n.t('map.profile.deleteConfirm', { name }))) return;
+    if (kind === 'build') this.maps.deleteProfileNamed(name);
+    else this.maps.deleteFarmNamed(name);
+  }
+
   protected deleteProfile(kind: 'build' | 'farm'): void {
     const mi = this.cfg.config().mapInfo;
     const name = kind === 'build' ? mi.profile : mi.farmProfile;

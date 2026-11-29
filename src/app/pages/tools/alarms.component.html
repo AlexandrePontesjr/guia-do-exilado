@@ -55,6 +55,9 @@
         @if (tools.ringing().length) {
           <button class="btn small primary" (click)="tools.dismissRinging()">{{ 'tools.silence' | t }}</button>
         } @else {
+          @if (tools.overlayClosed() && tools.alarms().length) {
+            <button class="btn small" (click)="tools.overlay.set(true); tools.overlayClosed.set(false)">{{ 'widget.show' | t }}</button>
+          }
           <span class="count">{{ tools.alarms().length }}</span>
         }
       </header>
@@ -138,5 +141,5 @@
   <span class="pct">{{ (tools.volume() * 100).toFixed(0) }}%</span>
   <button class="btn small" (click)="tools.beep()" [disabled]="!tools.sound()">{{ 'tools.test' | t }}</button>
   <span class="sep"></span>
-  <label class="check" [title]="'tools.overlayHint' | t"><input type="checkbox" [ngModel]="tools.overlay()" (ngModelChange)="tools.overlay.set($event); tools.overlayClosed.set(false)" /> {{ 'tools.overlay' | t }}</label>
+  <label class="check" [title]="'tools.overlayHint' | t"><input type="checkbox" [ngModel]="tools.overlay() && !tools.overlayClosed()" (ngModelChange)="tools.overlay.set($event); tools.overlayClosed.set(false)" /> {{ 'tools.overlay' | t }}</label>
 </footer>

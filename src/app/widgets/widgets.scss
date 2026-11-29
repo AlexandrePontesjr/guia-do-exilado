@@ -30,8 +30,6 @@
   border-bottom: 1px solid #3a3027;
   background: rgba(255, 255, 255, 0.03);
   color: #d49a5c;
-  cursor: grab;
-  touch-action: none;
   .title {
     flex: 1;
     font-size: 0.82rem;
@@ -40,8 +38,43 @@
     color: #b4a899;
   }
 }
-.dragging .head {
-  cursor: grabbing;
+.grip,
+.close {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #3b3026;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  padding: 0;
+}
+.grip {
+  cursor: grab;
+  touch-action: none;
+  fill: #9a8a76;
+  &:hover {
+    fill: #e3b277;
+    border-color: #a9784a;
+  }
+  &:active {
+    cursor: grabbing;
+  }
+}
+.close {
+  color: #9a8a76;
+  font-size: 18px;
+  line-height: 1;
+  &:hover {
+    color: #fff;
+    border-color: #a9784a;
+    background: rgba(255, 255, 255, 0.03);
+  }
+}
+:host-context(.obs-live) .grip,
+:host-context(.obs-live) .close {
+  display: none;
 }
 
 .x {

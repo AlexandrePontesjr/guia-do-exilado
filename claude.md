@@ -41,6 +41,6 @@ Estado atual e próximos passos: docs/STATUS.md (atualizar a cada entrega).
 Regras detalhadas: docs/REGRAS.md. Segurança/anti-cheat: docs/SEGURANCA.md.
 
 Retomando o trabalho (novo chat): ler primeiro docs/STATUS.md ("Para retomar rápido" e "Falta o autor testar no jogo"),
-depois docs/REGRAS.md (seção 8, como trabalhar) e docs/ARQUITETURA.md. Última versão no GitHub: 0.5.2. A versão só sobe quando o autor pedir; testes saem em release-teste/ com `npm run dist:teste`. Há também o estudo docs/ESTUDO_PRICE_CHECK.md (checagem de preço).
+depois docs/REGRAS.md (seção 8, como trabalhar) e docs/ARQUITETURA.md. Última versão no GitHub: 0.5.3. A versão só sobe quando o autor pedir; testes saem em release-teste/ com `npm run dist:teste`. Há também o estudo docs/ESTUDO_PRICE_CHECK.md (checagem de preço).
 
 Idioma: interface (pt-BR/English) e idioma do jogo (padrão inglês) são separados; tudo que é do jogo (itens, mods, gemas, áreas, raridades) segue o idioma do jogo, com nomes oficiais do PoE2DB (docs/REGRAS.md, seção 4). Texto: só tokens --fs-* (src/styles.scss). Layout da janela principal: responsivo, sem largura máxima fixa (REGRAS 4b).

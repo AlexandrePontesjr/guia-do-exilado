@@ -106,3 +106,6 @@ autorais, ou ter permissão explícita do autor original.
 Path of Exile é marca registrada da Grinding Gear Games. Este projeto não é
 afiliado, endossado nem patrocinado pela Grinding Gear Games. Os nomes de áreas
 aparecem em inglês, como no cliente do jogo, apenas para fins de referência.
+
+
+`public/data/augments.json` (runas, núcleos d'alma e ídolos por tipo de equipamento) deriva dos dados do Exiled Exchange 2 (MIT, © 2020 Alexander Drozdov, kvan7), via `scripts/import-ee2-augments.mjs`.

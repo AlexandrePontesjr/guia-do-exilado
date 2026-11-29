@@ -6,10 +6,32 @@ interface RawStat {
   id: string;
   text: string;
   type: string;
+  /** Modificadores com lista de opções (ex.: "Allocates #" do anoint). */
+  option?: { options?: { id: number | string; text: string }[] };
+}
+
+/** Runa, núcleo d'alma ou ídolo e o efeito que dá em cada tipo de equipamento (dados do Exiled Exchange 2, MIT). */
+export interface Augment {
+  name: string;
+  kind: 'rune' | 'soulcore' | 'idol' | 'other';
+  tier: string;
+  icon: string;
+  effects: { cats: string[]; text: string; values: number[]; id: string }[];
+}
+
+interface OptionStat {
+  id: string;
+  type: string;
+  pre: string;
+  post: string;
+  options: Map<string, number | string>;
 }
 interface RawStatGroup {
   id: string;
   entries: RawStat[];
+}
+interface RawItemGroup {
+  entries: { name?: string; type?: string; flags?: { unique?: boolean } }[];
 }
 interface RawStaticGroup {
   id: string;
@@ -50,6 +72,9 @@ export class PriceDataService {
   private statByKey = new Map<string, Map<string, { id: string; text: string }>>();
   private staticByText = new Map<string, StaticEntry>();
   private staticById = new Map<string, StaticEntry>();
+  private optionStats: OptionStat[] = [];
+  private uniqueByBase = new Map<string, string[]>();
+  private augmentList: Promise<Augment[]> | null = null;
   private loading: Promise<string | null> | null = null;
 
   /** Carrega uma vez; devolve a mensagem de erro (ou null). */
@@ -68,6 +93,19 @@ export class PriceDataService {
         let m = this.statByKey.get(key);
         if (!m) this.statByKey.set(key, (m = new Map()));
         if (!m.has(g.id)) m.set(g.id, { id: e.id, text: e.text });
+        if (e.option?.options?.length && e.text.includes('#')) {
+          const [pre, post] = e.text.split('#');
+          this.optionStats.push({ id: e.id, type: g.id, pre: pre.toLowerCase(), post: (post ?? '').toLowerCase(), options: new Map(e.option.options.map((o) => [o.text.toLowerCase().trim(), o.id])) });
+        }
+      }
+    }
+    for (const g of r.data.items as RawItemGroup[]) {
+      for (const e of g.entries ?? []) {
+        if (!e.flags?.unique || !e.name || !e.type) continue;
+        const k = e.type.toLowerCase();
+        const list = this.uniqueByBase.get(k) ?? [];
+        if (!list.includes(e.name)) list.push(e.name);
+        this.uniqueByBase.set(k, list);
       }
     }
     for (const g of r.data.static as RawStaticGroup[]) {
@@ -90,6 +128,31 @@ export class PriceDataService {
       if (hit) return { ...hit, type: t };
     }
     return null;
+  }
+
+  /** Modificador com opção (anoint "Allocates X"): devolve o id do site e a opção escolhida. */
+  optionStat(line: string, types: string[]): { id: string; type: string; option: number | string } | null {
+    const t = line.toLowerCase().replace(/\s*\((?:passive|notable)[^)]*\)\s*$/, '').trim();
+    for (const o of this.optionStats) {
+      if (!types.includes(o.type) || !t.startsWith(o.pre) || !t.endsWith(o.post)) continue;
+      const mid = t.slice(o.pre.length, t.length - o.post.length).trim();
+      const hit = o.options.get(mid) ?? o.options.get(t);
+      if (hit !== undefined) return { id: o.id, type: o.type, option: hit };
+    }
+    return null;
+  }
+
+  /** Únicos possíveis para uma base (resolver de itens não identificados). */
+  uniquesOf(base: string): string[] {
+    return this.uniqueByBase.get(base.toLowerCase()) ?? [];
+  }
+
+  /** Runas, núcleos d'alma e ídolos (carregado só quando o editor de runas abre). */
+  augments(): Promise<Augment[]> {
+    this.augmentList ??= fetch('data/augments.json')
+      .then((r) => r.json() as Promise<Augment[]>)
+      .catch(() => []);
+    return this.augmentList;
   }
 
   currency(textOrId: string): StaticEntry | undefined {

@@ -42,6 +42,10 @@ export interface ExiladoPriceApi {
   onShow(cb: (p: { text: string; locked: boolean }) => void): Unsub;
   size(height: number): void;
   close(): void;
+  /** Prévia do anúncio sob o mouse (null = saiu da linha); `rowTop` = topo da linha na janela de preço, em px. */
+  tip(item: unknown | null, rowTop: number): void;
+  onTip(cb: (item: unknown) => void): Unsub;
+  tipSize(height: number): void;
   /** Pede o teclado para digitar num campo (a janela normalmente não rouba o foco do jogo). */
   focus(): void;
   blur(): void;
@@ -186,6 +190,9 @@ function browserFallback(): ExiladoBridge {
       onShow: noop,
       size: () => {},
       close: () => {},
+      tip: () => {},
+      onTip: noop,
+      tipSize: () => {},
       focus: () => {},
       blur: () => {},
       leagues: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),

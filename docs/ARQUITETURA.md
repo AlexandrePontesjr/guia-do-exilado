@@ -32,6 +32,8 @@ Angular é a dona do **estado do jogo** (guia, cronômetro, nível) e publica um
 | `obs-server.cjs` | Servidor local que serve os overlays e o app aberto, ao vivo, para o OBS (sem imagens) |
 | `trade.cjs` | Checagem de preço: site de trade da GGG e poe.ninja (hosts fechados, limites `X-Rate-Limit-*`, cache) |
 
+A checagem de preço tem duas janelas: `#/price` (filtros e lista) e `#/price-tip` (prévia do item do anúncio sob o mouse). A prévia é uma janela transparente que ignora o mouse (`setIgnoreMouseEvents`), posicionada por `placePriceTip()` ao lado da janela de preço; o renderer envia `price:tip` (item simplificado por `core/price/price-tip.ts` + topo da linha) e `price:tip-size`.
+
 ### Overlays e zoom
 
 Cada overlay carrega por uma origem própria (`gde://overlay`, `gde://item`, `gde://regex`): o zoom do Chromium vale por
