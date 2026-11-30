@@ -3,8 +3,8 @@
 Última atualização: 30/11/2026 · versão **0.5.4** (notas em [releases/v0.5.4.md](releases/v0.5.4.md)); última Release publicada: **v0.5.4**
 
 > 0.4.10: o painel da Campanha usa `public/art/ato-N.webp` (1–4 e interlúdios 5–7; o endgame, ato 8 só nos dados, reaproveita o ato-7). Guia para gerar
-> as imagens em [ARTE_PROMPTS.md](ARTE_PROMPTS.md); regras da GGG resumidas em [POLITICAS_GGG.md](POLITICAS_GGG.md). A arte dos interlúdios
-> parece captura do jogo e deve ser trocada por arte original.
+> as imagens em [ARTE_PROMPTS.md](ARTE_PROMPTS.md); regras da GGG resumidas em [POLITICAS_GGG.md](POLITICAS_GGG.md). O autor decidiu
+> (29/11/2026) que imagens e ícones da GGG/PoE2 podem ser usados: o app é gratuito e nunca será monetizado.
 
 Este arquivo é o ponto de partida para retomar o trabalho (inclusive num chat novo). Atualize-o a cada entrega.
 Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQUITETURA.md) (como o código é organizado) ·
@@ -38,12 +38,16 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
 
 > 0.5.3, Mapas: aba **Perfis** simplificada em duas colunas (Perfis de risco · Perfis de farm: lista com o ativo destacado, + Novo, Importar · Exportar · Gerenciar com renomear/apagar), sem as estratégias de farm no topo; **Meus critérios** ganhou os seletores PERFIL DE RISCO e PERFIL DE FARM dentro de cada coluna. Nomes padronizados: Perfil de build → **Perfil de risco**, Modificadores perigosos → **Evitar modificadores**, desejados → **Procurar modificadores**, Excluir/Encontrar mapas → **Evitar/Procurar mapas**, "O que sua busca vai encontrar" → **Resumo da busca**. Não feito: combinar os dois perfis em um único seletor "Jogando de…" (o RegEx já combina risco + farm ativos).
 
+> 0.5.4 (30/11/2026): **auditoria das regras da GGG** (ver [POLITICAS_GGG.md](POLITICAS_GGG.md)); **detecção do jogo em cascata** (`win32.cjs`),
+> aviso de atalho recusado e campo "Título da janela do jogo" em Configurações; `debug.log` com os atalhos recusados e a estratégia usada;
+> **itens de um cliente em português** traduzidos para inglês (`core/item-lang.ts`, ver [ARQUITETURA.md](ARQUITETURA.md)) e funcionando no item
+> info, nos mapas e na checagem de preço (busca idêntica à do inglês, testada com busca real); leitura da área de transferência só com o
+> PoE2 em foco; menu F6 cola mais rápido (30 + 70 ms); subtítulo do Regex avisa que só vale para o cliente em inglês.
+
 ## Para retomar rápido
 
-1. **O código da 0.4.8 está no GitHub (`main`), mas a última Release com EXEs é a 0.4.3** ([releases/v0.4.3.md](releases/v0.4.3.md)).
-   Falta escrever `docs/releases/v0.4.8.md` e rodar `publish-release.ps1` quando o autor mandar. A 0.4.8 reúne: Configurações com menu
-   lateral, visual padronizado, **checagem de preço** (modelo Exiled Exchange 2) e overlays com o 100% antigo = 80%. Para EXEs de
-   teste, suba o número da versão (0.4.9...) se o portátil atual estiver aberto.
+1. **A última Release é a v0.5.4** (portátil + instalador; tag `v0.5.4` no commit da versão). Código e docs estão em `main`. Próxima versão:
+   só quando o autor pedir. Este chat ficou para **caçar bugs** (relatos de jogadores); as melhorias são tratadas em outro chat.
 2. **Subir só quando o autor mandar.** Fluxo: varredura de privacidade → commit (identidade `zahduk`, termina com a linha
    `Co-Authored-By` pedida pelo ambiente) → `git push origin main` → `scripts/publish-release.ps1 -Tag vX.Y.Z -NotesFile docs/releases/vX.Y.Z.md`
    (envia o portátil e o instalador; o script envia uma cópia, então funciona mesmo com o EXE aberto). Detalhes em [REGRAS](REGRAS.md).
@@ -53,6 +57,19 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
    captura as janelas em PNG (ver [ARQUITETURA](ARQUITETURA.md)). Há também uma simulação do `GuideEngine` (serviços falsos) usada
    para validar respawn, troca de personagem e sincronização; os cenários estão descritos em "Guia" abaixo.
 5. **Nada foi testado dentro do jogo** desde a 0.3.8 (a checagem de preço foi validada só com buscas reais fora do jogo e capturas). Lista do que o autor precisa conferir logo abaixo.
+
+## Bugs em investigação
+
+- **Atalhos / price check "não acontece nada" para 2 jogadores** (um no Discord, outro em mensagem), enquanto funciona para o autor e outros.
+  Hipóteses: tecla já usada por outro programa (overlay da placa de vídeo, Discord, AHK), janela do jogo não reconhecida (título/classe),
+  jogo rodando como administrador (o Guia precisaria de admin; o EE2 e o Awakened mostram um aviso, o Guia ainda **não detecta** isso),
+  jogo em tela cheia exclusiva (overlays não aparecem; precisa ser janela sem bordas). A 0.5.4 já registra o motivo no `debug.log`
+  (`%APPDATA%\guia-do-exilado\debug.log`: "atalho NÃO registrado", "jogo reconhecido por estratégia alternativa") e avisa em
+  Configurações → Atalhos. **Próximo passo:** pedir o `debug.log` a quem continuar com o problema e perguntar se o jogo roda como
+  administrador, em que modo de tela e se usa Steam/Epic/GeForce NOW.
+- **Cliente em português:** o formato real do Ctrl+Alt+C (cabeçalho `{ Modificador de Prefixo "X" (Nível: N) }`, "(aumentado)",
+  "Requisitos") é suposição baseada nos textos do EE2; pedir cópias reais (item raro e waystone) e ajustar `item-lang.ts`. O `Client.txt`
+  em português (linhas de nível e morte) também não foi verificado.
 
 ## Falta o autor testar no jogo
 
@@ -162,7 +179,8 @@ Modelo do Exiled Exchange 2 (estudo em [ESTUDO_PRICE_CHECK.md](ESTUDO_PRICE_CHEC
 
 ## Próximos passos (ordem sugerida)
 
-0a. **Checagem de preço, próximas fases:** marcar enchants/anoints ("Allocates ..." com preço dos óleos, como o EE2), editor de runas, histórico de preço, ligas privadas (login), texto do item em português, atalho extra de wiki.
+0a. **Checagem de preço, próximas fases:** marcar enchants/anoints ("Allocates ..." com preço dos óleos, como o EE2), histórico de preço, ligas privadas (login), atalho extra de wiki. (Editor de runas e texto do item em português já existem.)
+0b. **Detectar jogo como administrador** e avisar no app (hoje silencioso); regex de vendedor/gemas em português (os padrões são do texto em inglês).
 
 0. **Checagem de preço**: primeira versão pronta (ver seção acima); estudo do Exiled Exchange 2 em [ESTUDO_PRICE_CHECK.md](ESTUDO_PRICE_CHECK.md) (referência clonada em
    `_referencia\Exiled-Exchange-2`, fora do projeto). Falta o autor decidir escopo da 1ª fase e fonte de preços (ver seção 7 do estudo).
@@ -175,6 +193,11 @@ Modelo do Exiled Exchange 2 (estudo em [ESTUDO_PRICE_CHECK.md](ESTUDO_PRICE_CHEC
 6. Aplicar o visual novo (linhas compactas, ícones) a outras páginas, se o autor aprovar.
 
 ## Histórico de entregas
+
+- **0.5.4** (publicada, 30/11/2026): auditoria GGG, detecção do jogo em cascata, aviso de atalho recusado, itens em português, F6 mais rápido. Notas em [releases/v0.5.4.md](releases/v0.5.4.md).
+- **0.5.3** (publicada, 29/11/2026): checagem de preço completa, Regex e Mapas redesenhados, overlays padronizados.
+- **0.5.0 a 0.5.2** (publicadas, 28–29/11/2026): Ferramentas, Economia, Mapas, Guias, nomes do jogo em português, OBS ao vivo sem imagens (notas em `docs/releases/`).
+- **0.4.9 a 0.4.18**: números intermediários, sem Release própria (reunidos nas versões seguintes).
 
 - **0.4.8** (no GitHub, sem Release): checagem de preço, ajustes finos da janela (faixa categoria/base, Trade em destaque, tiers T1 amarelo
   / T2 verde / T3 dourado, waystone sem nome nem iLvl, até 20 anúncios), correção dos limites de taxa por regra, foco do jogo preservado, overlays

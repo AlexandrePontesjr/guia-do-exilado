@@ -15,8 +15,21 @@ Anotado em 2026-11-28. Complementa o [SEGURANCA.md](SEGURANCA.md).
 | Página de suporte "Third-Party Tools and Programs" (support.pathofexile.com) | **Não lida** (falha de DNS) |
 | https://www.pathofexile.com/trade/about | **Não lida** (HTTP 403) |
 
-Pendências: reler as duas páginas não lidas pelo navegador e conferir o texto exato da
-regra de macros/overlay (a frase "uma ação por tecla" não aparece literal nas páginas lidas).
+Pendências: reler as duas páginas não lidas pelo navegador (a de suporte ainda falha por DNS, reconfirmado em 2026-11-29).
+A regra de macros/overlay foi **relida em 2026-11-29 no developer/docs** e confirma o resumo da seção 2 e 3: disparo manual, função
+fixa, no máximo uma ação que interage com o jogo por invocação (uma mensagem de chat conta como uma) e leitura de tela/área de
+transferência só **uma vez por tecla apertada** (a frase "uma ação por tecla" não aparece literal; vale o texto acima).
+
+## Auditoria de 2026-11-29 (resultado)
+
+- Sem leitura/escrita de memória, injeção, OCR ou captura de tela (o único `capturePage` é das janelas do próprio app, nos testes).
+- Corrigido: a área de transferência era lida a cada mudança, mesmo fora do jogo; agora só com o PoE2 em foco (ou pedido de preço pendente).
+- Exceção registrada: o nome do executável (último recurso de detecção) usa `OpenProcess` só com `PROCESS_QUERY_LIMITED_INFORMATION`,
+  decidido pelo autor seguindo o PoE Overlay (que faz o mesmo); sem direito de leitura/escrita de memória.
+- Pedidos automáticos na abertura (dados públicos do trade): aceitos pelo autor.
+- **Decisão do autor (2026-11-29): ícones e imagens da GGG e do PoE2 podem ser usados** (o app é gratuito, sem assinatura, pagamento
+  ou monetização; a regra da GGG é contra receita comercial com a propriedade intelectual). Os ícones de `public/icons/game/` e as
+  imagens de `web.poecdn.com` ficam. Continua valendo: manter o aviso de não afiliação e nunca monetizar.
 
 ## 1. Tipos de aplicação (developer/docs)
 
@@ -100,7 +113,7 @@ Outras cláusulas:
 
 ## 7. Observação sobre as ilustrações da Campanha
 
-As artes de fundo (uma por ato, em `public/art/`, ver [ARTE_PROMPTS.md](ARTE_PROMPTS.md)) devem ser **originais**
-(geradas por IA a partir de texto), sem arte, mapas ou capturas do jogo, para não esbarrar na regra de assets da GGG.
-Atenção: a imagem usada hoje nos interlúdios (`ato-5/6/7.webp`) parece uma captura do jogo; trocar por arte original
-quando houver.
+As artes de fundo (uma por ato, em `public/art/`, ver [ARTE_PROMPTS.md](ARTE_PROMPTS.md)) eram pensadas como **originais**
+(geradas por IA a partir de texto). A imagem dos interlúdios (`ato-5/6/7.webp`) parece uma captura do jogo; com a decisão do autor
+da seção "Auditoria de 2026-11-29" (imagens da GGG/PoE2 liberadas, app gratuito e sem monetização) isso deixou de ser pendência
+obrigatória, só uma preferência estética.

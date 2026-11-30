@@ -24,13 +24,15 @@ Angular é a dona do **estado do jogo** (guia, cronômetro, nível) e publica um
 | `main.cjs` | Janelas, bandeja, IPC, atalhos, ESC segurado, omnikey, macros, menu rápido de regex, espelho do OBS (posição dos overlays) |
 | `preload.cjs` | Ponte segura (`window.exilado`) entre o Angular e o processo principal |
 | `log-watcher.cjs` | Lê o final do `Client.txt` (área, nível, morte, login) a cada 500 ms |
-| `win32.cjs` | Janela em primeiro plano (somente leitura) e teclas (`keybd_event`) nas poucas ações permitidas |
+| `win32.cjs` | Janela em primeiro plano (somente leitura) e teclas (`keybd_event`) nas poucas ações permitidas. Reconhece o jogo em cascata (`matchGame`: classe+título, título do jogador `window.gameTitle`, só título, só classe; último recurso `matchByExe`, nome do executável com `PROCESS_QUERY_LIMITED_INFORMATION`, em cache) e devolve `via` (qual estratégia valeu) |
 | `poe-paths.cjs` | Acha o `Client.txt` (Steam, GGG, Epic) |
 | `store.cjs` | Config e estado em JSON no `userData` |
 | `updater.cjs` | Atualização pelo GitHub Releases (confere tamanho e SHA-256) |
 | `channel.cjs` | Selo da live: lê um JSON público do GitHub (ver [TWITCH_STATUS.md](TWITCH_STATUS.md)) |
 | `obs-server.cjs` | Servidor local que serve os overlays e o app aberto, ao vivo, para o OBS (sem imagens) |
-| `trade.cjs` | Checagem de preço: site de trade da GGG e poe.ninja (hosts fechados, limites `X-Rate-Limit-*`, cache) |
+| `trade.cjs` | Checagem de preço: site de trade da GGG e poe.ninja (hosts fechados, limites `X-Rate-Limit-*`, cache). `statsPt()` baixa modificadores, itens e moedas do `br.pathofexile.com` (só dados, cache de 12 h) para traduzir itens de um cliente em português |
+
+Atalhos: `registerHotkeys()` só registra com o jogo em foco; `tryRegister()` guarda em `hotkeyConflicts` as teclas que o Windows recusou (outro programa as usa), enviadas no `env:update` e mostradas em Configurações → Atalhos. O `debug.log` (`userData`) registra recusas e a estratégia de detecção usada. A área de transferência só é lida com o PoE2 em foco (`clipboardTickInner`).
 
 A checagem de preço tem duas janelas: `#/price` (filtros e lista) e `#/price-tip` (prévia do item do anúncio sob o mouse). A prévia é uma janela transparente que ignora o mouse (`setIgnoreMouseEvents`), posicionada por `placePriceTip()` ao lado da janela de preço; o renderer envia `price:tip` (item simplificado por `core/price/price-tip.ts` + topo da linha) e `price:tip-size`.
 
@@ -103,6 +105,11 @@ Scripts de importação em `scripts/` (`node scripts/import-*.mjs`).
 
 ## Idioma do jogo e escala de texto
 
+- **Item copiado em português:** `core/item-lang.ts` (puro, testável) traduz o texto do item para o formato em inglês antes do `item-parser`:
+  rótulos (tabela do cliente, EE2/MIT), modificadores (`buildStatMap`: texto pt → id do trade → texto en, com regex por candidato para
+  números fixos e "-#") e nomes (`buildNameMap`: listas do trade em pt e en alinhadas por Needleman-Wunsch, + `names-pt.json`).
+  `core/item-lang.service.ts` carrega os dicionários na primeira vez (IPC `price:stats-pt`) e é usado por `item-info` e `price-check`.
+  Itens em inglês passam direto. Testes de validação foram feitos fora do repositório (esbuild + dados reais do trade).
 - `ui.gameNames` (`en` | `pt`) é o **idioma do jogo**; `ui.lang` é o idioma da interface. Os dois são independentes.
 - `DataService.gameName(en, kind?)` devolve o nome do jogo no idioma escolhido (dados em `public/data/names-pt.json`);
   `DataService.term(chave)` devolve raridades, estados e categorias (`core/game-terms.ts`); `MapInfoService.label(id)` devolve o
