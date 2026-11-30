@@ -40,9 +40,9 @@
       <!-- Rota do ato -->
       <aside class="route">
         <div class="act-h">
-          <button class="nav" (click)="stepAct(-1)" [disabled]="viewAct() === acts()[0]" aria-label="ato anterior"><app-icon name="chevronLeft" [size]="18" [stroke]="2" /></button>
+          <button class="nav" (click)="stepAct(-1)" [disabled]="viewAct() === acts()[0]" [attr.aria-label]="'camp.prevAct' | t"><app-icon name="chevronLeft" [size]="18" [stroke]="2" /></button>
           <h2>{{ i18n.actLabel(viewAct()) }}</h2>
-          <button class="nav" (click)="stepAct(1)" [disabled]="viewAct() === acts()[acts().length - 1]" aria-label="próximo ato"><app-icon name="chevronRight" [size]="18" [stroke]="2" /></button>
+          <button class="nav" (click)="stepAct(1)" [disabled]="viewAct() === acts()[acts().length - 1]" [attr.aria-label]="'camp.nextAct' | t"><app-icon name="chevronRight" [size]="18" [stroke]="2" /></button>
           <button class="legend-btn" (click)="legend.set(!legend())" [title]="'camp.legend' | t"><app-icon name="info" [size]="17" /></button>
         </div>
         @if (legend()) {

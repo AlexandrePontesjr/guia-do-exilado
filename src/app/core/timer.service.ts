@@ -163,15 +163,15 @@ export class TimerService {
 
   /** CSV com uma linha por run (a run atual incluída), separado por ';' para o Excel em pt-BR. */
   async exportCsv(): Promise<string> {
-    const header = ['Data', ...Array.from({ length: TIMER_ACTS }, (_, i) => this.i18n.actLabel(i + 1)), 'Total', 'Concluída'];
+    const header = [this.i18n.t('timer.csv.date'), ...Array.from({ length: TIMER_ACTS }, (_, i) => this.i18n.actLabel(i + 1)), this.i18n.t('timer.total'), this.i18n.t('timer.csv.done')];
     const runs = [...this.history()];
     const cur = this.run();
     if (cur && !runs.some((r) => r.id === cur.id)) runs.unshift(cur);
     const rows = runs.map((r) => {
-      const date = new Date(r.startedAt).toLocaleString('pt-BR');
+      const date = new Date(r.startedAt).toLocaleString(this.i18n.locale());
       const acts = r.acts.map((s) => (s > 0 ? formatSeconds(s) : ''));
       const total = formatSeconds(r.acts.reduce((a, b) => a + b, 0));
-      return [date, ...acts, total, r.finished ? 'sim' : 'não'];
+      return [date, ...acts, total, r.finished ? this.i18n.t('timer.csv.yes') : this.i18n.t('timer.csv.no')];
     });
     const csv = [header, ...rows].map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
     const file = await bridge.files.saveCsv(CSV_FILE, csv);

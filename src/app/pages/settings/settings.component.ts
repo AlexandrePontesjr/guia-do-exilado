@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 import { bridge, type ObsStatus } from '../../core/bridge';
 import { ConfigService } from '../../core/config.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
@@ -94,6 +96,10 @@ export class SettingsComponent {
     void bridge.log.candidates().then((c) => this.candidates.set(c));
     void this.refreshObs();
     void this.loadLeagues();
+    // O botão vermelho (!) do topo abre direto os atalhos, mesmo com as Configurações já abertas.
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
+      if (/[?&]s=hotkeys/.test(location.hash)) this.section.set('hotkeys');
+    });
   }
 
   /** Ligas do site de trade (para escolher em Preço). */

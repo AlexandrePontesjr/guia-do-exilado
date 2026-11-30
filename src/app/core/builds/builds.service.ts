@@ -1,4 +1,5 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { I18n } from '../i18n/i18n';
 
 export type BuildPurpose = 'league-start' | 'endgame';
 export type ContentLang = 'pt-BR' | 'en';
@@ -19,6 +20,7 @@ export type BuildLinkType = 'mobalytics' | 'maxroll' | 'video' | 'pob';
 export interface BuildLink {
   type: BuildLinkType;
   label: string;
+  labelEn?: string;
   url: string;
 }
 
@@ -30,6 +32,8 @@ export interface BuildEntry {
   ascendancy: string;
   skill: string;
   summary: string;
+  /** Resumo em inglês (usado com a interface em inglês). */
+  summaryEn?: string;
   purposes: BuildPurpose[];
   /** Idiomas dos guias do criador para esta build. */
   languages: ContentLang[];
@@ -43,6 +47,7 @@ export interface BuildEntry {
   damage?: string;
   investment?: string;
   difficulty?: string;
+  difficultyEn?: string;
   links: BuildLink[];
 }
 
@@ -75,7 +80,7 @@ function parse(raw: unknown): Catalog {
         .map((l) => {
           const x = (l ?? {}) as Record<string, unknown>;
           const type = x['type'];
-          return { type: type as BuildLinkType, label: str(x['label'], 60), url: url(x['url']) };
+          return { type: type as BuildLinkType, label: str(x['label'], 60), labelEn: str(x['labelEn'], 60) || undefined, url: url(x['url']) };
         })
         .filter((l) => ['mobalytics', 'maxroll', 'video', 'pob'].includes(l.type) && l.url)
         .slice(0, 8);
@@ -88,6 +93,7 @@ function parse(raw: unknown): Catalog {
         ascendancy: str(o['ascendancy'], 60),
         skill: str(o['skill'], 80),
         summary: str(o['summary'], 240),
+        summaryEn: str(o['summaryEn'], 240) || undefined,
         purposes: list(o['purposes'], ['league-start', 'endgame'] as const),
         languages: list(o['languages'], ['pt-BR', 'en'] as const),
         creator: str(o['creator'], 40),
@@ -99,6 +105,7 @@ function parse(raw: unknown): Catalog {
         damage: str(o['damage'], 60) || undefined,
         investment: str(o['investment'], 60) || undefined,
         difficulty: str(o['difficulty'], 60) || undefined,
+        difficultyEn: str(o['difficultyEn'], 60) || undefined,
         links,
       } satisfies BuildEntry;
     })
@@ -114,7 +121,13 @@ function parse(raw: unknown): Catalog {
 export class BuildsService {
   private readonly catalog = signal<Catalog>({ creators: [], builds: [] });
   readonly loaded = signal(false);
-  readonly builds = computed(() => this.catalog().builds);
+  private readonly i18n = inject(I18n);
+  /** Catálogo no idioma da interface: com o inglês, resumo, dificuldade e rótulos dos links vêm dos campos *En. */
+  readonly builds = computed(() => {
+    const list = this.catalog().builds;
+    if (this.i18n.lang() !== 'en') return list;
+    return list.map((b) => ({ ...b, summary: b.summaryEn ?? b.summary, difficulty: b.difficultyEn ?? b.difficulty, links: b.links.map((l) => ({ ...l, label: l.labelEn ?? l.label })) }));
+  });
   readonly favs = signal<string[]>(this.loadFavs());
 
   constructor() {

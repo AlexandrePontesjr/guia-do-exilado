@@ -3,8 +3,8 @@ import { bridge } from '../../core/bridge';
 import { DataService } from '../../core/data.service';
 import { GuideIconsService } from '../../core/guides/guide-icons.service';
 import { GUIDE_CATEGORIES, GUIDE_LEVELS, type Guide, type GuideBlock, type GuideCategory, type GuideLevel } from '../../core/guides/guide-types';
-import { GUIDES } from '../../core/guides/guides-index';
-import { TPipe } from '../../core/i18n/i18n';
+import { guidesFor } from '../../core/guides/guides-index';
+import { I18n, TPipe } from '../../core/i18n/i18n';
 import { IconComponent } from '../../shared/icon.component';
 import { DecisionTreeComponent } from './decision-tree.component';
 import { WorkshopComponent } from './workshop.component';
@@ -65,6 +65,9 @@ function blockText(b: GuideBlock): string {
 export class GuidesComponent {
   protected icons = inject(GuideIconsService);
   private game = inject(DataService);
+  private i18n = inject(I18n);
+  /** Guias no idioma da interface. */
+  private readonly all = computed(() => guidesFor(this.i18n.lang()));
 
   protected readonly categories = GUIDE_CATEGORIES;
   protected readonly levels = GUIDE_LEVELS;
@@ -83,15 +86,18 @@ export class GuidesComponent {
   protected readonly saved = signal<Saved>(this.loadSaved());
   protected readonly copiedPattern = signal('');
 
-  protected readonly guide = computed<Guide | null>(() => GUIDES.find((g) => g.id === this.openId()) ?? null);
+  protected readonly guide = computed<Guide | null>(() => this.all().find((g) => g.id === this.openId()) ?? null);
   protected readonly current = computed(() => this.guide()?.chapters[this.chapter()] ?? null);
 
   /** Texto pesquisável de cada guia (título, descrição, capítulos e conteúdo), sem acentos. */
-  private readonly index = new Map<string, string>(
-    GUIDES.map((g) => [
-      g.id,
-      norm([g.title, g.desc, ...g.chapters.map((c) => [c.title, c.intro ?? '', ...c.blocks.map(blockText)].join(' '))].join(' ')),
-    ]),
+  private readonly index = computed(
+    () =>
+      new Map<string, string>(
+        this.all().map((g) => [
+          g.id,
+          norm([g.title, g.desc, ...g.chapters.map((c) => [c.title, c.intro ?? '', ...c.blocks.map(blockText)].join(' '))].join(' ')),
+        ]),
+      ),
   );
 
   protected readonly filtered = computed<Guide[]>(() => {
@@ -100,13 +106,14 @@ export class GuidesComponent {
     const lvl = this.level();
     const view = this.view();
     const s = this.saved();
-    const list = GUIDES.filter((g) => {
+    const idx = this.index();
+    const list = this.all().filter((g) => {
       if (cat !== 'all' && g.category !== cat) return false;
       if (lvl && g.level !== lvl) return false;
       if (view === 'fav' && !s.fav.includes(g.id)) return false;
       if (view === 'later' && !s.later.includes(g.id)) return false;
       if (view === 'recent' && !s.recent.includes(g.id)) return false;
-      const text = this.index.get(g.id) ?? '';
+      const text = idx.get(g.id) ?? '';
       return words.every((w) => text.includes(w));
     });
     return view === 'recent' ? [...list].sort((a, b) => s.recent.indexOf(a.id) - s.recent.indexOf(b.id)) : list;

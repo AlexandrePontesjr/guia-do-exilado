@@ -3,25 +3,25 @@ import { FormsModule } from '@angular/forms';
 import { bridge } from '../../core/bridge';
 import { ConfigService } from '../../core/config.service';
 import { DataService } from '../../core/data.service';
-import { TPipe } from '../../core/i18n/i18n';
+import { I18n, TPipe } from '../../core/i18n/i18n';
 import { IconComponent } from '../../shared/icon.component';
 import { SelectComponent, SelectOption } from '../../shared/select.component';
 
 /** Categorias do poe.ninja com câmbio (as mesmas da checagem de preço). slug = parte do endereço no site. */
 export const KINDS: { id: string; label: string; slug: string }[] = [
-  { id: 'Currency', label: 'Moedas', slug: 'currency' },
-  { id: 'Fragments', label: 'Fragmentos', slug: 'fragments' },
-  { id: 'Runes', label: 'Runas', slug: 'runes' },
-  { id: 'SoulCores', label: 'Núcleos de alma', slug: 'soul-cores' },
-  { id: 'Essences', label: 'Essências', slug: 'essences' },
-  { id: 'Idols', label: 'Ídolos', slug: 'idols' },
-  { id: 'UncutGems', label: 'Gemas brutas', slug: 'uncut-gems' },
-  { id: 'LineageSupportGems', label: 'Gemas de linhagem', slug: 'lineage-support-gems' },
-  { id: 'Abyss', label: 'Abismo', slug: 'abyssal-bones' },
-  { id: 'Ritual', label: 'Ritual', slug: 'ritual' },
-  { id: 'Expedition', label: 'Expedição', slug: 'expedition' },
-  { id: 'Delirium', label: 'Delírio', slug: 'delirium' },
-  { id: 'Breach', label: 'Brecha', slug: 'breach' },
+  { id: 'Currency', label: 'eco.kind.Currency', slug: 'currency' },
+  { id: 'Fragments', label: 'eco.kind.Fragments', slug: 'fragments' },
+  { id: 'Runes', label: 'eco.kind.Runes', slug: 'runes' },
+  { id: 'SoulCores', label: 'eco.kind.SoulCores', slug: 'soul-cores' },
+  { id: 'Essences', label: 'eco.kind.Essences', slug: 'essences' },
+  { id: 'Idols', label: 'eco.kind.Idols', slug: 'idols' },
+  { id: 'UncutGems', label: 'eco.kind.UncutGems', slug: 'uncut-gems' },
+  { id: 'LineageSupportGems', label: 'eco.kind.LineageSupportGems', slug: 'lineage-support-gems' },
+  { id: 'Abyss', label: 'eco.kind.Abyss', slug: 'abyssal-bones' },
+  { id: 'Ritual', label: 'eco.kind.Ritual', slug: 'ritual' },
+  { id: 'Expedition', label: 'eco.kind.Expedition', slug: 'expedition' },
+  { id: 'Delirium', label: 'eco.kind.Delirium', slug: 'delirium' },
+  { id: 'Breach', label: 'eco.kind.Breach', slug: 'breach' },
 ];
 
 interface Row {
@@ -60,6 +60,7 @@ const CDN = 'https://web.poecdn.com';
 export class EconomyComponent implements OnInit {
   private cfg = inject(ConfigService);
   private game = inject(DataService);
+  private i18n = inject(I18n);
 
   protected readonly kinds = KINDS;
   protected readonly league = signal('');
@@ -172,7 +173,7 @@ export class EconomyComponent implements OnInit {
     const days = r.series.map((_, i) => {
       const d = new Date();
       d.setDate(d.getDate() - (r.series.length - 1 - i));
-      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '');
+      return d.toLocaleDateString(this.i18n.locale(), { day: '2-digit', month: 'short' }).replace('.', '');
     });
     const labelIdx = [0, Math.floor((r.series.length - 1) / 2), r.series.length - 1];
     return { W, H, line, area, grid, last: pts[pts.length - 1], labels: labelIdx.map((i) => ({ x: x(i), text: days[i] })), up: (r.change ?? 0) >= 0 };
@@ -348,7 +349,7 @@ export class EconomyComponent implements OnInit {
 
   protected fmt(n: number): string {
     const r = n >= 100 ? Math.round(n) : n >= 10 ? Math.round(n * 10) / 10 : Math.round(n * 100) / 100;
-    return r.toLocaleString('pt-BR');
+    return r.toLocaleString(this.i18n.locale());
   }
 
   /** Mini-gráfico da linha da tabela. */
@@ -362,7 +363,7 @@ export class EconomyComponent implements OnInit {
 
   protected time(): string {
     const d = this.updated();
-    return d ? d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+    return d ? d.toLocaleTimeString(this.i18n.locale(), { hour: '2-digit', minute: '2-digit' }) : '';
   }
 
   private loadFavs(): Fav[] {

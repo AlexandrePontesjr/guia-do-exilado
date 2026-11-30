@@ -33,7 +33,7 @@
             <span class="d">{{ 'set.gameLang.d' | t }}</span>
           </div>
           <div class="set-ctrl">
-            <app-select [options]="gameNameOptions()" [value]="c().ui.gameNames" (valueChange)="cfg.patch('ui', { gameNames: $any($event) })" />
+            <app-select [options]="gameNameOptions()" [value]="c().ui.gameNames" (valueChange)="cfg.patch('ui', { gameNames: $any($event), gameNamesManual: true })" />
           </div>
         </div>
 
@@ -123,6 +123,26 @@
           <h2>{{ 'set.nav.hotkeys' | t }}</h2>
           <p>{{ 'set.hotkeys.sub' | t }}</p>
         </header>
+
+        @if (log.env().gameElevated) {
+          <div class="callout">
+            <app-icon name="info" [size]="20" />
+            <div>
+              <b>{{ 'set.hk.admin' | t }}</b>
+              <p>{{ 'set.hk.admin.d' | t }}</p>
+            </div>
+          </div>
+        }
+
+        @if (log.env().gameMissing) {
+          <div class="callout">
+            <app-icon name="info" [size]="20" />
+            <div>
+              <b>{{ 'set.hk.nogame' | t }}</b>
+              <p>{{ 'set.hk.nogame.d' | t }}</p>
+            </div>
+          </div>
+        }
 
         @if (conflicts().length) {
           <div class="callout">

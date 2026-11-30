@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { bridge } from './bridge';
 import type { AppConfig, SavedString } from './models';
+import { osLang, seedName, translateDefaults, vendorCategory } from './default-names';
 
 export const SEED_STRINGS: SavedString[] = [
   { id: 'seed-ms', name: 'Botas com velocidade de movimento', category: 'Vendedor', variants: ['"movement speed"'] },
@@ -57,6 +58,12 @@ export class ConfigService {
   async load(): Promise<void> {
     const stored = await bridge.config.get();
     let cfg = merge(structuredClone(DEFAULT_CONFIG), stored ?? {});
+    if (!stored?.ui?.lang) {
+      // 1ª abertura (ou config antiga sem idioma): segue o idioma do Windows; quem já usava o app em português continua em português.
+      const first = !stored || Object.keys(stored).length === 0;
+      cfg = { ...cfg, ui: { ...cfg.ui, lang: first ? osLang() : 'pt-BR' } };
+      cfg = translateDefaults(cfg, cfg.ui.lang);
+    }
     if ((cfg.version ?? 1) < 2) {
       // v2: omnikey passa a vir ligada, no CapsLock (padrão do Exile-UI).
       cfg = { ...cfg, version: 2, hotkeys: { ...cfg.hotkeys, omnikey: cfg.hotkeys.omnikey || 'Capslock' }, itemInfo: { ...cfg.itemInfo, omnikey: true } };
@@ -109,7 +116,9 @@ export class ConfigService {
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {
-      cfg = { ...cfg, regex: { ...cfg.regex, saved: [...SEED_STRINGS, ...cfg.regex.saved], seeded: true } };
+      const lg = cfg.ui.lang;
+      const seeds = SEED_STRINGS.map((x) => ({ ...x, name: seedName(x.id, lg, x.name), category: vendorCategory(lg) }));
+      cfg = { ...cfg, regex: { ...cfg.regex, saved: [...seeds, ...cfg.regex.saved], seeded: true } };
       await bridge.config.set(cfg);
     }
     // Grava os padrões novos (ex.: macros) para o processo principal também enxergá-los.
@@ -121,7 +130,9 @@ export class ConfigService {
   }
 
   update(fn: (c: AppConfig) => AppConfig): void {
-    const next = fn(structuredClone(this.config()));
+    const prev = this.config();
+    let next = fn(structuredClone(prev));
+    if (next.ui?.lang && next.ui.lang !== prev.ui?.lang) next = translateDefaults(next, next.ui.lang);
     this.config.set(next);
     void bridge.config.set(next);
   }

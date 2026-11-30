@@ -24,7 +24,7 @@ Angular é a dona do **estado do jogo** (guia, cronômetro, nível) e publica um
 | `main.cjs` | Janelas, bandeja, IPC, atalhos, ESC segurado, omnikey, macros, menu rápido de regex, espelho do OBS (posição dos overlays) |
 | `preload.cjs` | Ponte segura (`window.exilado`) entre o Angular e o processo principal |
 | `log-watcher.cjs` | Lê o final do `Client.txt` (área, nível, morte, login) a cada 500 ms |
-| `win32.cjs` | Janela em primeiro plano (somente leitura) e teclas (`keybd_event`) nas poucas ações permitidas. Reconhece o jogo em cascata (`matchGame`: classe+título, título do jogador `window.gameTitle`, só título, só classe; último recurso `matchByExe`, nome do executável com `PROCESS_QUERY_LIMITED_INFORMATION`, em cache) e devolve `via` (qual estratégia valeu) |
+| `win32.cjs` | Janela em primeiro plano (somente leitura) e teclas (`keybd_event`) nas poucas ações permitidas. Reconhece o jogo em cascata (`matchGame`: classe+título, título do jogador `window.gameTitle`, só título, só classe; último recurso `matchByExe`, nome do executável com `PROCESS_QUERY_LIMITED_INFORMATION`, em cache) e devolve `via` (qual estratégia valeu) e `gameWindowExists()` (`FindWindowW` pela classe `POEWindowClass`, só para o aviso "jogo não encontrado") e `gameElevated` (jogo como administrador e o Guia não; `OpenProcessToken` + `TokenElevation`, em cache por processo) |
 | `poe-paths.cjs` | Acha o `Client.txt` (Steam, GGG, Epic) |
 | `store.cjs` | Config e estado em JSON no `userData` |
 | `updater.cjs` | Atualização pelo GitHub Releases (confere tamanho e SHA-256) |
@@ -33,6 +33,8 @@ Angular é a dona do **estado do jogo** (guia, cronômetro, nível) e publica um
 | `trade.cjs` | Checagem de preço: site de trade da GGG e poe.ninja (hosts fechados, limites `X-Rate-Limit-*`, cache). `statsPt()` baixa modificadores, itens e moedas do `br.pathofexile.com` (só dados, cache de 12 h) para traduzir itens de um cliente em português |
 
 Atalhos: `registerHotkeys()` só registra com o jogo em foco; `tryRegister()` guarda em `hotkeyConflicts` as teclas que o Windows recusou (outro programa as usa), enviadas no `env:update` e mostradas em Configurações → Atalhos. O `debug.log` (`userData`) registra recusas e a estratégia de detecção usada. A área de transferência só é lida com o PoE2 em foco (`clipboardTickInner`).
+
+Overlays raros (macros, regex rápido, prévia do preço, widgets) são criados sob demanda (`whenOverlayReady` em `main.cjs`); ver [OTIMIZACAO.md](OTIMIZACAO.md).
 
 A checagem de preço tem duas janelas: `#/price` (filtros e lista) e `#/price-tip` (prévia do item do anúncio sob o mouse). A prévia é uma janela transparente que ignora o mouse (`setIgnoreMouseEvents`), posicionada por `placePriceTip()` ao lado da janela de preço; o renderer envia `price:tip` (item simplificado por `core/price/price-tip.ts` + topo da linha) e `price:tip-size`.
 
@@ -95,7 +97,7 @@ Há um teste de simulação (motor real com serviços falsos) descrito em [funci
 
 | Arquivo | Origem |
 | --- | --- |
-| `guide.json` | Guia da campanha (autoral): passos, `optionals` (com `area` opcional), `rewards` |
+| `guide.json` | Guia da campanha (autoral, em português): passos, `optionals` (com `area` opcional), `rewards`. O inglês fica em `en/guide.json` (título e notas por id do passo) e `en/campaign-bonuses.json` (mesma ordem de `campaign-bonuses.json`); o `DataService` troca pelo idioma da interface |
 | `campaign-bonuses.json` | Bônus permanentes da campanha (autoral, conferido com o poe2db): onde e como pegar; alimenta a aba Recompensas. Gerado por script a partir de `areas.json` |
 | `areas.json`, `gems.json` | Derivados do Exile-UI (MIT; PoB e poedb) |
 | `quests.json`, `names-pt.json` | poedb (recompensas oficiais e nomes em português) |

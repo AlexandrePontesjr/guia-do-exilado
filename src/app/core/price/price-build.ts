@@ -134,6 +134,8 @@ export interface PricePlan {
   /** Nome/base mostrados no cabeçalho. */
   title: string;
   subtitle: string;
+  /** Gema: nível mostrado no lugar do subtítulo (o texto sai do idioma da interface). */
+  subtitleLevel?: number;
   rarity: string;
   category: string | null;
   /** Texto da categoria exibido ("Amulet"). */
@@ -163,7 +165,9 @@ export interface PricePlan {
   itemQuality: number;
   /** Quantas linhas do item não foram reconhecidas pelo site. */
   unmatched: string[];
+  /** Chave do dicionário (i18n) do motivo; `reasonArg` entra no lugar de {cls}. */
   reason?: string;
+  reasonArg?: string;
 }
 
 function lineText(parts: ModPart[]): string {
@@ -431,7 +435,8 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
       gem: item.name,
       fixedLabel: cls,
       baseType: null,
-      subtitle: lvl ? `Nível ${lvl}` : '',
+      subtitle: '',
+      subtitleLevel: lvl ?? undefined,
       filters: { ...base.filters, gemLevel: nf(lvl, !!lvl && lvl > 1), quality: nf(item.quality, !!item.quality && item.quality >= 10), corrupted: item.corrupted ? 'yes' : 'no', noMirrored: false, noSanctified: false },
     };
   }
@@ -442,7 +447,7 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
   const plan: PricePlan = { ...base };
   if (item.unidentified) {
     plan.filters.byBase = true;
-    plan.reason = 'Item não identificado: busca só pela base.';
+    plan.reason = 'price.r.unidentified';
     if (rarity === 'Unique') plan.candidates = data.uniquesOf(item.base || item.name);
   } else if (isUnique) {
     plan.unique = { name: item.name, type: item.base };
@@ -475,7 +480,7 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
   plan.filters.corrupted = isWaystone ? 'any' : item.corrupted ? 'yes' : 'no';
 
   if (!plan.category && !plan.unique && !plan.filters.byBase && !plan.gem) {
-    return { ...plan, mode: 'unsupported', reason: `Tipo de item ainda sem suporte (${item.itemClass || '?'}).` };
+    return { ...plan, mode: 'unsupported', reason: 'price.r.unsupported', reasonArg: item.itemClass || '?' };
   }
 
   // Mods → filtros do site. Como no Exiled Exchange 2, nenhum mod vem marcado: só os pseudo-mods

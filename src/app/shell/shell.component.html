@@ -15,6 +15,9 @@
 
   <!-- Ajuda e Configurações: ficam ao lado dos botões da janela (minimizar, maximizar, fechar) -->
   <div class="tools">
+    @if (problem()) {
+      <button type="button" class="tool alert" (click)="openProblem()" [title]="problem()! | t" [attr.aria-label]="problem()! | t">!</button>
+    }
     <button type="button" class="tool" [class.active]="help.open()" (click)="help.toggle()" [title]="'help.btn' | t" [attr.aria-label]="'help.btn' | t">
       <app-icon name="help" [size]="20" />
     </button>

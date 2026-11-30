@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "build": "ng build",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "electron": "electron .",
     "app": "ng build && electron .",
     "dev": "concurrently -k -n ng,electron \"ng serve --port 4300\" \"wait-on http-get://localhost:4300 && node scripts/dev-electron.mjs\"",
@@ -94,6 +95,7 @@
       "artifactName": "${productName}-${version}-instalador.${ext}"
     },
     "portable": {
+      "splashImage": "build/splash.bmp",
       "artifactName": "${productName}-${version}-portatil.${ext}"
     },
     "compression": "maximum",

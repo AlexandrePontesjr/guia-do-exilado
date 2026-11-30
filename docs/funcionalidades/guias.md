@@ -18,7 +18,7 @@ Código da tela em `src/app/pages/guides/`; conteúdo em `src/app/core/guides/`.
    - `cover`: caminho em `public/` (ex.: `guides/<nome>-capa.webp`). Sem capa, o cartão mostra um ícone.
    - `readMin`: minutos de leitura (conte ~200 palavras por minuto).
    - Capítulos com `id`, `title`, `intro` e `blocks`.
-2. Registrar em `src/app/core/guides/guides-index.ts` (`GUIDES`, o primeiro da lista aparece primeiro).
+2. Escrever a **versão em inglês** em `<nome>.en.ts` (mesmo `id`, mesmos capítulos e blocos, mesmas buscas `code` e links; só o texto muda) e registrar as duas em `src/app/core/guides/guides-index.ts` (`GUIDES` e `GUIDES_EN`, na mesma ordem; o primeiro da lista aparece primeiro). Citar os nomes das abas e botões **como estão no inglês do app** (`en.ts`). Rode `npm run check:i18n`.
 3. Blocos disponíveis: `p` (texto; `**negrito**`), `callout` (`good | bad | info | warn`), `table`, `image` (com `caption`),
    `code` (texto copiável com botão Copiar; aceita várias linhas, ex.: bloco de filtro), `rarity`, `cur`, `flow`, `tree`, `workshop`, `links`.
 4. Conferir no navegador (`npx ng serve --port 4300`, rota `#/guias`): cartão, busca por uma palavra do conteúdo, cada capítulo, botão Copiar.

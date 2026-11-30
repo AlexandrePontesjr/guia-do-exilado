@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import { I18n } from './i18n/i18n';
 import { DataService } from './data.service';
 import type { GuideOptional, QuestReward, RewardItem } from './models';
 
@@ -34,6 +35,7 @@ const IMPORTANT = new Set(['gem-skill', 'gem-support', 'gem-spirit', 'book', 'pa
 @Injectable({ providedIn: 'root' })
 export class RewardsService {
   private data = inject(DataService);
+  private i18n = inject(I18n);
 
   /** "100 Gold, Uncut Skill Gem Level 5" → itens com ícone e nome no idioma escolhido. */
   parse(items: string, onlyImportant = false): RewardItem[] {
@@ -50,7 +52,7 @@ export class RewardsService {
           .replace(/^\d+\s+/, '')
           .trim();
         const icon = ICONS.find(([re]) => re.test(name))?.[1] ?? 'relic';
-        const pt = this.data.namesMode() === 'pt';
+        const pt = this.i18n.lang() !== 'en';
         let label = this.data.gameName(name, 'items');
         if (level) label += pt ? ` · nv. ${level}` : ` · lv. ${level}`;
         if (tier) label += ` · T${tier}`;
@@ -68,7 +70,7 @@ export class RewardsService {
   /** Opcional no idioma escolhido, com os itens que ele dá. */
   optional(o: GuideOptional): { text: string; reward: RewardItem[] } {
     if (typeof o === 'string') return { text: this.data.localize(o), reward: [] };
-    const text = this.data.namesMode() === 'en' ? (o.en ?? o.text) : this.data.localize(o.text);
+    const text = this.data.namesMode() === 'en' || this.i18n.lang() === 'en' ? (o.en ?? o.text) : this.data.localize(o.text);
     const items = [...(o.items ? this.parse(o.items, true) : []), ...(o.reward ? this.parse(o.reward.items, true) : [])];
     return { text, reward: items };
   }

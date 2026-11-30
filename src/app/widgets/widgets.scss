@@ -16,9 +16,20 @@
   font-family: var(--font-body);
   font-size: 17px;
   overflow: hidden;
+  position: relative;
   &.ringing {
     border-color: #a9784a;
-    animation: glow 1s ease-in-out infinite;
+    // Brilho por opacidade de um pseudo-elemento (só o compositor anima; animar box-shadow repinta a cada quadro).
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 9px;
+      border: 2px solid rgba(227, 154, 91, 0.4);
+      pointer-events: none;
+      opacity: 0;
+      animation: glow 1s ease-in-out infinite;
+    }
   }
 }
 
@@ -299,8 +310,6 @@
 
 @keyframes glow {
   50% {
-    box-shadow:
-      0 0 0 2px rgba(227, 154, 91, 0.4),
-      0 6px 18px rgba(0, 0, 0, 0.6);
+    opacity: 1;
   }
 }

@@ -35,7 +35,7 @@
           <button (click)="stepSec(-5)" aria-label="-"><app-icon name="chevronLeft" [size]="16" /></button>
           <input type="number" min="0" max="59" [ngModel]="seconds()" (ngModelChange)="setSec($event)" />
           <button (click)="stepSec(5)" aria-label="+"><app-icon name="chevronRight" [size]="16" /></button>
-          <span>seg</span>
+          <span>{{ 'tools.secShort' | t }}</span>
         </div>
       </div>
 
@@ -122,7 +122,7 @@
       @for (p of tools.presets(); track p.id) {
         <div class="preset">
           <app-icon [name]="p.icon" [size]="22" [stroke]="1.6" class="p-ic" />
-          <span class="p-name">{{ p.label }}</span>
+          <span class="p-name">{{ tools.presetLabel(p) }}</span>
           <span class="p-time">{{ short(p.secs) }}</span>
           <button class="ic" (click)="editPreset(p)" [title]="'tools.edit' | t"><app-icon name="edit" [size]="16" /></button>
           <button class="ic" (click)="tools.removePreset(p.id)" [title]="'tools.remove' | t"><app-icon name="trash" [size]="16" /></button>

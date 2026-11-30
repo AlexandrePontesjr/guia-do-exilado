@@ -23,6 +23,8 @@ const DATA_TTL_MS = 12 * 60 * 60 * 1000;
 /** Tipos do poe.ninja que têm preços de câmbio (o id do grupo "static" do trade é o mesmo nome). */
 const NINJA_TYPES = new Set(['Currency', 'Fragments', 'Abyss', 'UncutGems', 'LineageSupportGems', 'Essences', 'SoulCores', 'Idols', 'Runes', 'Ritual', 'Expedition', 'Delirium', 'Breach']);
 
+const { tr } = require('./lang.cjs');
+
 class TradeError extends Error {
   constructor(message, extra = {}) {
     super(message);
@@ -119,12 +121,12 @@ class TradeClient {
 
   async http(url, { method = 'GET', body, gate } = {}) {
     const host = new URL(url).host;
-    if (!ALLOWED_HOSTS.has(host)) throw new TradeError('Host não permitido');
+    if (!ALLOWED_HOSTS.has(host)) throw new TradeError(tr('Host não permitido', 'Host not allowed'));
     const g = gate ? this.gates[gate] : null;
     if (g) {
       const wait = g.waitMs();
       // Como o Exiled Exchange 2: não enfileira quando a espera é longa; avisa o jogador.
-      if (wait > MAX_WAIT_MS) throw new TradeError(`Aguarde ${Math.ceil(wait / 1000)} s para pesquisar de novo.`, { retry: Math.ceil(wait / 1000) });
+      if (wait > MAX_WAIT_MS) throw new TradeError(tr(`Aguarde ${Math.ceil(wait / 1000)} s para pesquisar de novo.`, `Wait ${Math.ceil(wait / 1000)} s before searching again.`), { retry: Math.ceil(wait / 1000) });
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       g.record();
     }
@@ -137,14 +139,14 @@ class TradeClient {
         body: body ? JSON.stringify(body) : undefined,
       });
     } catch (err) {
-      throw new TradeError('Sem conexão com o site de trade.', { network: true, detail: String(err && err.message) });
+      throw new TradeError(tr('Sem conexão com o site de trade.', 'No connection to the trade site.'), { network: true, detail: String(err && err.message) });
     }
     this.log('preço: pedido', { path: new URL(url).pathname.slice(0, 40), ms: Date.now() - t0, status: res.status });
     if (g) g.sync(res.headers);
     if (res.status === 429) {
       const retry = Number(res.headers.get('retry-after')) || 10;
       if (g) g.blockedUntil = Date.now() + retry * 1000;
-      throw new TradeError(`Limite de pesquisas atingido. Aguarde ${retry} s.`, { retry });
+      throw new TradeError(tr(`Limite de pesquisas atingido. Aguarde ${retry} s.`, `Search limit reached. Wait ${retry} s.`), { retry });
     }
     const text = await res.text();
     let json = null;
@@ -154,10 +156,10 @@ class TradeClient {
       /* resposta que não é JSON (ex.: página do Cloudflare) */
     }
     if (!res.ok || json === null) {
-      const msg = json?.error?.message || (res.status === 403 ? 'O site de trade recusou o acesso (403).' : `Resposta inesperada do site (${res.status}).`);
+      const msg = json?.error?.message || (res.status === 403 ? tr('O site de trade recusou o acesso (403).', 'The trade site refused access (403).') : tr(`Resposta inesperada do site (${res.status}).`, `Unexpected response from the site (${res.status}).`));
       throw new TradeError(msg, { status: res.status });
     }
-    if (json.error) throw new TradeError(json.error.message || 'Erro do site de trade.', { code: json.error.code });
+    if (json.error) throw new TradeError(json.error.message || tr('Erro do site de trade.', 'Trade site error.'), { code: json.error.code });
     return json;
   }
 
@@ -243,8 +245,8 @@ class TradeClient {
   }
 
   async fetchListings(ids, queryId) {
-    if (!ids.length || ids.length > 10) throw new TradeError('Lote inválido');
-    if (!/^[A-Za-z0-9_-]+$/.test(queryId) || ids.some((i) => !/^[a-f0-9]+$/i.test(i))) throw new TradeError('Consulta inválida');
+    if (!ids.length || ids.length > 10) throw new TradeError(tr('Lote inválido', 'Invalid batch'));
+    if (!/^[A-Za-z0-9_-]+$/.test(queryId) || ids.some((i) => !/^[a-f0-9]+$/i.test(i))) throw new TradeError(tr('Consulta inválida', 'Invalid query'));
     const key = 'fetch:' + ids.join(',');
     const hit = this.cached(key, CACHE_TTL_MS);
     if (hit) return hit;

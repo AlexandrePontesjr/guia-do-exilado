@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TPipe } from '../../core/i18n/i18n';
-import { NOTE_TEMPLATES, Note, ToolsService } from '../../core/tools.service';
+import { I18n, TPipe } from '../../core/i18n/i18n';
+import { NoteTemplate, Note, ToolsService, noteTemplates } from '../../core/tools.service';
 import { IconComponent } from '../../shared/icon.component';
 
 const NOTE_ICONS = ['target', 'shield', 'map', 'hammer', 'edit', 'gem', 'skull', 'swords', 'flame', 'star', 'book', 'bag'];
@@ -20,7 +20,8 @@ const NOTE_ICONS = ['target', 'shield', 'map', 'hammer', 'edit', 'gem', 'skull',
 export class NotesComponent {
   protected tools = inject(ToolsService);
 
-  protected readonly templates = NOTE_TEMPLATES;
+  private readonly i18n = inject(I18n);
+  protected readonly templates = computed(() => noteTemplates(this.i18n.lang()));
   protected readonly icons = NOTE_ICONS;
   protected readonly search = signal('');
   protected readonly selected = signal<string | null>(null);
@@ -54,7 +55,7 @@ export class NotesComponent {
     return total ? Math.round((this.done(n) / total) * 100) : 0;
   }
 
-  protected create(tpl: (typeof NOTE_TEMPLATES)[number]): void {
+  protected create(tpl: NoteTemplate): void {
     this.selected.set(this.tools.addNote(tpl));
     this.menu.set(false);
   }

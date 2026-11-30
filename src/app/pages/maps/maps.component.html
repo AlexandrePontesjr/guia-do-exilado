@@ -312,7 +312,7 @@
                 @if (renaming()?.from === n && renaming()?.kind === kind) {
                   <input class="txt rn" type="text" maxlength="40" [value]="n" (click)="$event.stopPropagation()" (keydown.enter)="commitRename($event)" (keydown.escape)="renaming.set(null)" (blur)="commitRename($event)" />
                 } @else {
-                  <span class="pn">{{ n }}</span>
+                  <span class="pn">{{ profileLabel(n) }}</span>
                 }
                 @if (manage() === kind) {
                   <button class="ib" (click)="renaming.set({ kind: $any(kind), from: n }); $event.stopPropagation()" [title]="'map.profile.rename' | t"><app-icon name="edit" [size]="16" /></button>

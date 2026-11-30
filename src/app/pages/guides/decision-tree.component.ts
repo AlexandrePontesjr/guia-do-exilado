@@ -1,34 +1,36 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { TPipe } from '../../core/i18n/i18n';
 
 /** Árvore de decisão do craft básico: do item normal ao raro, e o que fazer se os modificadores servem ou não. */
 @Component({
   selector: 'app-decision-tree',
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="tree" role="img" aria-label="Árvore de decisão do craft básico">
-      <div class="node n"><b>Item normal</b><span>0 modificadores</span></div>
+    <div class="tree" role="img" [attr.aria-label]="'dt.aria' | t">
+      <div class="node n"><b>{{ 'dt.normal' | t }}</b><span>{{ 'dt.mods0' | t }}</span></div>
       <div class="edge"><span>Transmutation</span></div>
-      <div class="node m"><b>Item mágico</b><span>1 modificador</span></div>
+      <div class="node m"><b>{{ 'dt.magic' | t }}</b><span>{{ 'dt.mods1' | t }}</span></div>
       <div class="edge"><span>Augmentation</span></div>
-      <div class="node m"><b>Item mágico</b><span>2 modificadores</span></div>
+      <div class="node m"><b>{{ 'dt.magic' | t }}</b><span>{{ 'dt.mods2' | t }}</span></div>
       <div class="edge short"></div>
-      <div class="ask"><span>Os modificadores servem para a build?</span></div>
+      <div class="ask"><span>{{ 'dt.ask' | t }}</span></div>
 
       <div class="branches">
         <div class="col yes">
-          <em>SIM</em>
-          <div class="node ok"><b>Regal Orb ou Essência</b><span>Preserva os modificadores existentes</span></div>
+          <em>{{ 'dt.yes' | t }}</em>
+          <div class="node ok"><b>{{ 'dt.regal' | t }}</b><span>{{ 'dt.keeps' | t }}</span></div>
           <div class="edge short"></div>
-          <div class="node r"><b>Item raro</b><span>3 modificadores</span></div>
+          <div class="node r"><b>{{ 'dt.rare' | t }}</b><span>{{ 'dt.mods3' | t }}</span></div>
         </div>
         <div class="col no">
-          <em>NÃO</em>
-          <div class="node bad"><b>Orb of Alchemy</b><span>Rerrola para 4 modificadores aleatórios</span></div>
+          <em>{{ 'dt.no' | t }}</em>
+          <div class="node bad"><b>Orb of Alchemy</b><span>{{ 'dt.alchemy' | t }}</span></div>
           <div class="edge short"></div>
-          <div class="node r"><b>Item raro</b><span>4 modificadores</span></div>
+          <div class="node r"><b>{{ 'dt.rare' | t }}</b><span>{{ 'dt.mods4' | t }}</span></div>
         </div>
       </div>
-      <div class="foot">Avalie o resultado antes de usar Exalted Orbs.</div>
+      <div class="foot">{{ 'dt.foot' | t }}</div>
     </div>
   `,
   styles: `

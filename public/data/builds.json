@@ -88,16 +88,19 @@
         {
           "type": "mobalytics",
           "label": "Guia de leveling",
-          "url": "https://mobalytics.gg/poe-2/profile/zahduk-yrhbbw/builds/707d6652-763e-4acb-9ae6-dc97e934a596"
+          "url": "https://mobalytics.gg/poe-2/profile/zahduk-yrhbbw/builds/707d6652-763e-4acb-9ae6-dc97e934a596",
+          "labelEn": "Leveling guide"
         },
         {
           "type": "mobalytics",
           "label": "Guia de endgame",
-          "url": "https://mobalytics.gg/poe-2/profile/zahduk-yrhbbw/builds/a13f6297-434c-4943-affa-f8c4682576a5"
+          "url": "https://mobalytics.gg/poe-2/profile/zahduk-yrhbbw/builds/a13f6297-434c-4943-affa-f8c4682576a5",
+          "labelEn": "Endgame guide"
         }
       ],
       "league": "Forbidden Rites 0.5.5",
-      "playstyle": "Speed leveling"
+      "playstyle": "Speed leveling",
+      "summaryEn": "Ice Shot with a bow: fast clearing, Freeze control and comfortable leveling. Has a leveling guide and an endgame guide."
     },
     {
       "id": "gemling-grenades",
@@ -119,11 +122,13 @@
         {
           "type": "mobalytics",
           "label": "Guia de leveling",
-          "url": "https://mobalytics.gg/poe-2/profile/zahduk-yrhbbw/builds/263c5a38-a89b-4e39-a84b-dc7bba96b03b"
+          "url": "https://mobalytics.gg/poe-2/profile/zahduk-yrhbbw/builds/263c5a38-a89b-4e39-a84b-dc7bba96b03b",
+          "labelEn": "Leveling guide"
         }
       ],
       "league": "Forbidden Rites 0.5.5",
-      "playstyle": "Speed leveling"
+      "playstyle": "Speed leveling",
+      "summaryEn": "Grenades from the start of the campaign to the endgame: a great League Starter that depends little on gear."
     },
     {
       "id": "chaos-dot-lich",
@@ -145,7 +150,8 @@
         {
           "type": "mobalytics",
           "label": "Guia completo",
-          "url": "https://mobalytics.gg/poe-2/builds/chaos-dot-lich-starter-deadrabbit"
+          "url": "https://mobalytics.gg/poe-2/builds/chaos-dot-lich-starter-deadrabbit",
+          "labelEn": "Full guide"
         },
         {
           "type": "video",
@@ -154,7 +160,8 @@
         }
       ],
       "league": "Forbidden Rites 0.5.5",
-      "playstyle": "Speed leveling"
+      "playstyle": "Speed leveling",
+      "summaryEn": "Lich with lots of defense and chaos damage over time: a comfortable League Starter, from level 1 to the endgame."
     },
     {
       "id": "plants-abyssal-lich",
@@ -176,7 +183,8 @@
         {
           "type": "mobalytics",
           "label": "Guia completo",
-          "url": "https://mobalytics.gg/poe-2/profile/deadrabb1t/builds/0-4-plants-lich"
+          "url": "https://mobalytics.gg/poe-2/profile/deadrabb1t/builds/0-4-plants-lich",
+          "labelEn": "Full guide"
         },
         {
           "type": "video",
@@ -185,7 +193,8 @@
         }
       ],
       "league": "Forbidden Rites 0.5.5",
-      "playstyle": "Speed leveling"
+      "playstyle": "Speed leveling",
+      "summaryEn": "Plants (Entangle and Thrashing Vines) with Thunderstorm. Starts as a Lich and becomes an Abyssal Lich after you defeat Kulemak."
     },
     {
       "id": "grim-pillars",
@@ -207,7 +216,8 @@
         {
           "type": "maxroll",
           "label": "Guia completo",
-          "url": "https://maxroll.gg/poe2/build-guides/grim-pillars-spell-totem-oracle-build-guide"
+          "url": "https://maxroll.gg/poe2/build-guides/grim-pillars-spell-totem-oracle-build-guide",
+          "labelEn": "Full guide"
         },
         {
           "type": "video",
@@ -215,7 +225,8 @@
           "url": "https://www.youtube.com/watch?v=P0BCRspKmqE"
         }
       ],
-      "league": "Forbidden Rites 0.5.5"
+      "league": "Forbidden Rites 0.5.5",
+      "summaryEn": "Spell totems spread Grim Pillars across the screen and detonate them with Entangle. Act 1 to the endgame, no specific uniques."
     },
     {
       "id": "twister-gemling",
@@ -236,7 +247,8 @@
         {
           "type": "mobalytics",
           "label": "Guia completo",
-          "url": "https://mobalytics.gg/poe-2/builds/animeprincess-twister-gemling-league-starter"
+          "url": "https://mobalytics.gg/poe-2/builds/animeprincess-twister-gemling-league-starter",
+          "labelEn": "Full guide"
         },
         {
           "type": "video",
@@ -245,7 +257,8 @@
         }
       ],
       "league": "Forbidden Rites 0.5.5",
-      "playstyle": "Speed leveling"
+      "playstyle": "Speed leveling",
+      "summaryEn": "Whirling Slash and Twisters filling the screen with projectiles: a strong League Starter for the Gemling Legionnaire."
     },
     {
       "id": "tactician-buff-stacker",
@@ -267,7 +280,8 @@
         {
           "type": "mobalytics",
           "label": "Guia completo",
-          "url": "https://mobalytics.gg/poe-2/builds/ruetoo-tactician-mirage"
+          "url": "https://mobalytics.gg/poe-2/builds/ruetoo-tactician-mirage",
+          "labelEn": "Full guide"
         },
         {
           "type": "video",
@@ -275,7 +289,8 @@
           "url": "https://www.youtube.com/watch?v=aCyOjnQYDr0"
         }
       ],
-      "league": "Forbidden Rites 0.5.5"
+      "league": "Forbidden Rites 0.5.5",
+      "summaryEn": "Stacks buffs and uses the Mirage Archer to detonate Stormblast Bolts, even automatically on bosses."
     },
     {
       "id": "giga-bonk-martial-artist",
@@ -297,7 +312,8 @@
         {
           "type": "mobalytics",
           "label": "Guia completo",
-          "url": "https://mobalytics.gg/poe-2/builds/martial-artist-league-starter-build"
+          "url": "https://mobalytics.gg/poe-2/builds/martial-artist-league-starter-build",
+          "labelEn": "Full guide"
         },
         {
           "type": "video",
@@ -306,7 +322,9 @@
         }
       ],
       "league": "Forbidden Rites 0.5.5",
-      "difficulty": "Iniciante"
+      "difficulty": "Iniciante",
+      "summaryEn": "Falling Thunder on the Monk, from League Start to the endgame, with leveling and budget variations. The creator is still updating it.",
+      "difficultyEn": "Beginner"
     },
     {
       "id": "oil-barrage-martial-artist",
@@ -328,7 +346,8 @@
         {
           "type": "mobalytics",
           "label": "Guia completo",
-          "url": "https://mobalytics.gg/poe-2/builds/oil-barrage-martial-artist-league-starter-to-endgame"
+          "url": "https://mobalytics.gg/poe-2/builds/oil-barrage-martial-artist-league-starter-to-endgame",
+          "labelEn": "Full guide"
         },
         {
           "type": "video",
@@ -337,7 +356,8 @@
         }
       ],
       "league": "Forbidden Rites 0.5.5",
-      "playstyle": "Speed leveling"
+      "playstyle": "Speed leveling",
+      "summaryEn": "Oil Barrage: one of the strongest League Starters, taking down almost everything fast from level 31. The creator is still updating it."
     },
     {
       "id": "djinn-sorceress",
@@ -358,7 +378,8 @@
         {
           "type": "mobalytics",
           "label": "Guia de leveling",
-          "url": "https://mobalytics.gg/poe-2/builds/djinn-sorceress-leveling"
+          "url": "https://mobalytics.gg/poe-2/builds/djinn-sorceress-leveling",
+          "labelEn": "Leveling guide"
         },
         {
           "type": "video",
@@ -366,7 +387,8 @@
           "url": "https://www.youtube.com/watch?v=jkhMAuIUI_A"
         }
       ],
-      "league": "Forbidden Rites 0.5.5"
+      "league": "Forbidden Rites 0.5.5",
+      "summaryEn": "Leveling guide for the Sorceress with minions (Disciple of Varashta). The endgame guide is separate, from the same author."
     }
   ]
 }

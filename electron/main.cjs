@@ -17,8 +17,9 @@ const { pathToFileURL } = require('url');
 const path = require('node:path');
 const fs = require('node:fs');
 const { LogWatcher } = require('./log-watcher.cjs');
+const { setLang, tr } = require('./lang.cjs');
 const { findClientLogs } = require('./poe-paths.cjs');
-const { setExtraTitle, foregroundHandle, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap } = require('./win32.cjs');
+const { setExtraTitle, foregroundHandle, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap } = require('./win32.cjs');
 const { JsonStore } = require('./store.cjs');
 const { Updater } = require('./updater.cjs');
 const { ChannelWatcher } = require('./channel.cjs');
@@ -178,6 +179,8 @@ try {
 } catch {
   /* sem config ainda: segue com a placa de vídeo */
 }
+/* Serviço de rede dentro do processo principal: um processo a menos (~55 MB). O app só faz poucas consultas leves (preço, versão, live). */
+app.commandLine.appendSwitch('enable-features', 'NetworkServiceInProcess2');
 protocol.registerSchemesAsPrivileged([{ scheme: 'gde', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
 const RENDERER_DIR = path.join(__dirname, '..', 'dist', 'guia-do-exilado', 'browser');
 
@@ -212,6 +215,26 @@ const OBS_CHANNELS = new Set(['hud:state', 'widgets:state', 'macros:show', 'rege
 function send(win, channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
   if (OBS_CHANNELS.has(channel) && obs?.running && win && win !== mainWin && win !== priceWin) obs.publish(channel, payload);
+}
+
+/**
+ * Overlays raros (menus de macro e de regex, prévia do preço, widgets) só são criados quando precisam aparecer:
+ * cada janela é um processo do Chromium (~80 MB). Espera a página montar (o componente já registrou os ouvintes)
+ * antes de mandar o primeiro evento. Devolve false se a janela sumiu ou a página não ficou pronta em 6 s.
+ */
+function whenOverlayReady(win, selector) {
+  return new Promise((resolve) => {
+    if (win && win.__ready) return resolve(true);
+    const t0 = Date.now();
+    const check = () => {
+      if (!win || win.isDestroyed() || Date.now() - t0 > 6000) return resolve(false);
+      if (win.webContents.isLoading()) return void setTimeout(check, 40);
+      win.webContents
+        .executeJavaScript(`!!document.querySelector(${JSON.stringify(selector)})`)
+        .then((ok) => (ok ? ((win.__ready = true), resolve(true)) : void setTimeout(check, 40)), () => setTimeout(check, 60));
+    };
+    check();
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -255,6 +278,39 @@ function syncHotkeys(fg = stableForeground()) {
     hotkeysActive = want;
     registerHotkeys();
   }
+  trackGameForOverlays(fg.available && fg.poeFocused);
+}
+
+/**
+ * Overlays de uso no jogo (item, preço, macros, regex): ficam prontos (sem atraso ao apertar o atalho) só enquanto se joga.
+ * Criam quando o jogo ganha o foco e são fechados depois de 3 min sem o jogo (liberam ~320 MB para quem não está jogando).
+ */
+let overlayCoolTimer = null;
+let overlaysWarm = false;
+function trackGameForOverlays(inGame) {
+  if (inGame) {
+    if (overlayCoolTimer) clearTimeout(overlayCoolTimer);
+    overlayCoolTimer = null;
+    if (overlaysWarm) return;
+    overlaysWarm = true;
+    const hk = config?.hotkeys || {};
+    if (hk.macroMenu && macroItems().length && !macroWin) createMacroWindow();
+    if (hk.regexMenu && !regexWin) createRegexWindow();
+    if (config?.itemInfo?.enabled !== false && !itemWin) createItemWindow();
+    if (config?.price?.enabled !== false && !priceWin) createPriceWindow();
+  } else if (overlaysWarm && !overlayCoolTimer) {
+    overlayCoolTimer = setTimeout(() => {
+      overlayCoolTimer = null;
+      overlaysWarm = false;
+      if (macroWin && !macroState.visible) macroWin.destroy();
+      if (regexWin && !regexState.visible) regexWin.destroy();
+      if (itemWin && !itemState.visible) itemWin.destroy();
+      if (priceWin && !priceState.visible && !priceState.pending) {
+        priceWin.destroy();
+        if (priceTipWin) priceTipWin.destroy();
+      }
+    }, 3 * 60 * 1000);
+  }
 }
 
 /* Última janela do PoE2 que estava em primeiro plano: o foco volta para ela quando o Guia some. */
@@ -296,6 +352,28 @@ function stableForeground() {
   return Date.now() - fgLostSince < 700 ? { ...fg, poeFocused: true } : fg;
 }
 
+let gameElevated = false;
+// "Jogo não encontrado": nem em foco, nem com janela aberta (classe do PoE) há mais de 8 s. Consulta a cada 3 s.
+let gameMissing = false;
+let gameSeenAt = Date.now();
+let gameCheckAt = 0;
+function updateGameMissing(fg) {
+  const now = Date.now();
+  if (!fg.available) {
+    gameMissing = false;
+    return;
+  }
+  if (fg.poeFocused) gameSeenAt = now;
+  else if (now - gameCheckAt >= 3000) {
+    gameCheckAt = now;
+    if (gameWindowExists() !== false) gameSeenAt = now; // achou a janela (ou não deu para consultar): sem aviso
+  }
+  const missing = now - gameSeenAt > 8000 && !process.env.GDE_SNAPSHOT_DIR;
+  if (missing !== gameMissing) {
+    gameMissing = missing;
+    dlog('jogo não encontrado', { ausente: missing });
+  }
+}
 function pollEnv() {
   setExtraTitle(config?.window?.gameTitle);
   const fg = stableForeground();
@@ -306,6 +384,17 @@ function pollEnv() {
   }
   if (macroState.visible && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || Date.now() - macroState.shownAt > 15000)) closeMacroMenu();
   if (regexState.visible && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || Date.now() - regexState.shownAt > 30000)) closeRegexMenu();
+  // Jogo como administrador e o Guia não: o Windows não entrega as teclas globais (só vale quando a janela é mesmo o jogo).
+  if (!fg.poeFocused && gameElevated && Date.now() - lastPoeAt > 10000 && !process.env.GDE_FAKE_ELEVATED) {
+    gameElevated = false; // o jogo foi fechado: o aviso (!) some
+    dlog('jogo como administrador', { elevado: false });
+  }
+  if (fg.poeFocused && fg.via && fg.gameElevated !== gameElevated) {
+    gameElevated = !!fg.gameElevated;
+    dlog('jogo como administrador', { elevado: gameElevated });
+  }
+  if (process.env.GDE_FAKE_ELEVATED) gameElevated = true; // só para ver o aviso (!) na tela sem o jogo
+  updateGameMissing(fg);
   syncHotkeys(fg);
   evalWidgets(fg);
   // O jogo pode se repor por cima (também "topmost") ao receber o foco: sobe os overlays de novo, sem roubar o foco.
@@ -319,9 +408,9 @@ function pollEnv() {
   }
   const ours = BrowserWindow.getFocusedWindow() !== null;
   const idleSec = powerMonitor.getSystemIdleTime();
-  const env = { focusDetection: fg.available, poeFocused: fg.poeFocused, appFocused: ours, idleSec, hotkeyConflicts: [...hotkeyConflicts] };
+  const env = { focusDetection: fg.available, poeFocused: fg.poeFocused, appFocused: ours, idleSec, hotkeyConflicts: [...hotkeyConflicts], gameElevated, gameMissing };
   // Só avisa a janela principal quando algo mudou (o AFK só importa por segundo inteiro).
-  const envKey = `${env.focusDetection}|${env.poeFocused}|${env.appFocused}|${Math.floor(idleSec)}|${env.hotkeyConflicts.join(',')}`;
+  const envKey = `${env.focusDetection}|${env.poeFocused}|${env.appFocused}|${Math.floor(idleSec)}|${env.hotkeyConflicts.join(',')}|${gameElevated}|${gameMissing}`;
   if (envKey !== lastEnvSent) {
     lastEnvSent = envKey;
     send(mainWin, 'env:update', env);
@@ -442,18 +531,17 @@ function passEscToGame() {
 /* Ícone na bandeja (ao lado do relógio): abrir, esconder e sair. */
 let tray = null;
 let quitting = false;
-function createTray() {
-  const file = path.join(__dirname, '..', 'dist', 'guia-do-exilado', 'browser', 'favicon.png');
-  let img = nativeImage.createFromPath(file);
-  if (!img.isEmpty()) img = img.resize({ width: 16, height: 16, quality: 'best' });
-  tray = new Tray(img);
-  tray.setToolTip('Guia do Exilado');
+/** Idioma da interface no processo principal (bandeja e mensagens): config.ui.lang, ou o idioma do Windows na 1ª abertura. */
+function applyLang() {
+  const l = config?.ui?.lang || (String(app.getLocale()).toLowerCase().startsWith('pt') ? 'pt-BR' : 'en');
+  setLang(l);
+  if (!tray) return;
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Abrir o Guia', click: () => showMain() },
+      { label: tr('Abrir o Guia', 'Open the Guide'), click: () => showMain() },
       { type: 'separator' },
       {
-        label: 'Sair',
+        label: tr('Sair', 'Quit'),
         click: () => {
           quitting = true;
           app.quit();
@@ -461,6 +549,15 @@ function createTray() {
       },
     ]),
   );
+}
+
+function createTray() {
+  const file = path.join(__dirname, '..', 'dist', 'guia-do-exilado', 'browser', 'favicon.png');
+  let img = nativeImage.createFromPath(file);
+  if (!img.isEmpty()) img = img.resize({ width: 16, height: 16, quality: 'best' });
+  tray = new Tray(img);
+  tray.setToolTip('Guia do Exilado');
+  applyLang();
   tray.on('click', () => {
     if (mainWin?.isVisible() && !mainWin.isMinimized()) hideMain();
     else showMain();
@@ -488,7 +585,10 @@ function createMainWindow() {
   });
   mainWin.loadURL(rendererUrl('campanha'));
   // Zoom antigo guardado no perfil (de quando os overlays também eram file://): a janela principal fica em 100%.
-  mainWin.webContents.on('did-finish-load', () => mainWin?.webContents.setZoomFactor(appZoom()));
+  mainWin.webContents.on('did-finish-load', () => {
+    mainWin?.webContents.setZoomFactor(appZoom());
+    setTimeout(closeSplash, 500); // dá tempo de ver o logo mesmo quando a interface carrega rápido
+  });
   mainWin.once('ready-to-show', () => {
     // Começa escondido, só com o ícone na bandeja (Configurações → Janela); aparece segurando ESC no jogo.
     if (config?.window?.startMinimized !== false && !process.env.GDE_SNAPSHOT_DIR) return;
@@ -722,9 +822,21 @@ function evalWidgets(fg = lastFg) {
     alarm: !!widgetState.alarmOverlay && widgetState.alarms.length > 0 && (inGame || ringing),
     note: widgetState.notes.length > 0 && inGame,
   };
+  const hasContent = { alarm: !!widgetState.alarmOverlay && widgetState.alarms.length > 0, note: widgetState.notes.length > 0 };
   for (const kind of WIDGET_KINDS) {
-    const win = widgetWins[kind];
-    if (!win || win.isDestroyed()) continue;
+    let win = widgetWins[kind];
+    if (win && win.isDestroyed()) win = widgetWins[kind] = null;
+    // Criado só quando há o que mostrar; sem alarmes/notas, a janela (um processo inteiro) é fechada.
+    if (!win) {
+      if (!want[kind]) continue;
+      createWidgetWindow(kind);
+      win = widgetWins[kind];
+    } else if (!hasContent[kind] && !want[kind] && !widgetDrag[kind]) {
+      widgetWins[kind] = null;
+      widgetShown[kind] = false;
+      win.destroy();
+      continue;
+    }
     const visible = want[kind] || !!widgetDrag[kind];
     if (visible !== !!widgetShown[kind]) {
       widgetShown[kind] = visible;
@@ -738,6 +850,8 @@ function registerWidgetIpc() {
   ipcMain.on('widgets:state', (_e, state) => {
     widgetState = state && typeof state === 'object' ? state : null;
     for (const kind of WIDGET_KINDS) send(widgetWins[kind], 'widgets:state', widgetState);
+    // Widgets criados sob demanda: o OBS precisa do estado mesmo quando a janela ainda não existe.
+    if (obs?.running && WIDGET_KINDS.some((k) => !widgetWins[k] || widgetWins[k].isDestroyed())) obs.publish('widgets:state', widgetState);
     evalWidgets();
   });
   ipcMain.on('widgets:ready', (e) => {
@@ -854,6 +968,20 @@ function openCraftOfExile(text) {
   }
 }
 
+/**
+ * Idioma do jogo, descoberto pelo item copiado ("Classe do Item:" = cliente em português). Só liga o português e só se o jogador
+ * nunca escolheu o idioma do jogo à mão (Configurações → Idioma); quem prefere os nomes em inglês muda à mão e isso vale para sempre.
+ */
+function detectGameLanguage(text) {
+  if (!/^Classe do Item: /m.test(text)) return;
+  const ui = config?.ui || {};
+  if (!ui.lang || ui.gameNamesManual || ui.gameNames === 'pt') return; // sem idioma gravado ainda: deixa a tela escolher o da 1ª abertura
+  config.ui = { ...ui, gameNames: 'pt' };
+  configStore.write(config);
+  for (const w of [mainWin, hudWin, itemWin, macroWin, priceWin]) if (w && !w.isDestroyed()) send(w, 'config:changed', config);
+  dlog('idioma do jogo detectado', { gameNames: 'pt' });
+}
+
 function looksLikeItem(text) {
   // Inglês ("Item Class:" / "Rarity:") ou português ("Classe do Item:" / "Raridade:").
   return (/^Item Class: /m.test(text) && /^Rarity: /m.test(text)) || (/^Classe do Item: /m.test(text) && /^Raridade: /m.test(text));
@@ -872,7 +1000,29 @@ function placeItemWindow() {
   itemWin.setBounds({ x: Math.round(x), y: Math.round(y), width: itemWidth(), height: h });
 }
 
+let itemBooting = false;
+let pendingItemText = null;
 function showItem(text) {
+  if (itemWin && itemWin.__ready) return doShowItem(text);
+  // Janela ainda não pronta (jogo acabou de ganhar o foco): cria/espera e mostra em seguida.
+  // Se chegar outro texto enquanto a janela carrega, vale só o último (um aperto = um painel).
+  pendingItemText = text;
+  if (itemBooting) return;
+  itemBooting = true;
+  void (async () => {
+    try {
+      if (!itemWin) createItemWindow();
+      if (await whenOverlayReady(itemWin, 'app-item-info') && pendingItemText !== null) doShowItem(pendingItemText);
+    } catch (err) {
+      dlog('erro ao abrir o item info', String(err?.message || err));
+    } finally {
+      itemBooting = false;
+      pendingItemText = null;
+    }
+  })();
+}
+
+function doShowItem(text) {
   if (!itemWin) return;
   itemState.anchor = screen.getCursorScreenPoint();
   itemState.shownAt = Date.now();
@@ -917,7 +1067,6 @@ function createPriceWindow() {
   priceWin.loadURL(overlayUrl('price', 'price'));
   priceWin.webContents.on('did-finish-load', () => applyZoom(priceWin));
   priceWin.on('closed', () => (priceWin = null));
-  createPriceTipWindow();
 }
 
 function priceTipWidth() {
@@ -985,8 +1134,30 @@ function placePriceWindow() {
   priceWin.setBounds({ x: Math.round(Math.max(bounds.x, x)), y, width: w, height: h });
 }
 
+let priceBooting = false;
+let pendingPrice = null;
 function showPrice(text, locked) {
+  if (priceWin && priceWin.__ready) return doShowPrice(text, locked);
+  pendingPrice = { text, locked };
+  if (priceBooting) return;
+  priceBooting = true;
+  void (async () => {
+    try {
+      if (!priceWin) createPriceWindow();
+      if (await whenOverlayReady(priceWin, 'app-price-check') && pendingPrice) doShowPrice(pendingPrice.text, pendingPrice.locked);
+    } catch (err) {
+      dlog('erro ao abrir a checagem de preço', String(err?.message || err));
+    } finally {
+      priceBooting = false;
+      pendingPrice = null;
+    }
+  })();
+}
+
+function doShowPrice(text, locked) {
   if (!priceWin) return;
+  // A prévia do anúncio só nasce na primeira checagem (quando o jogador pode passar o mouse numa linha).
+  if (!priceTipWin) createPriceTipWindow();
   hideItem();
   priceState.anchor = screen.getCursorScreenPoint();
   priceState.shownAt = Date.now();
@@ -1151,6 +1322,7 @@ async function clipboardTickInner() {
       const priceWanted = !!priceState.pending && Date.now() < priceState.pending.until;
       const ok = !fg.available || fg.poeFocused || priceWanted || Date.now() < forceShowUntil || !!process.env.GDE_SNAPSHOT_DIR;
       dlog('item copiado', { ok, poeFocused: fg.poeFocused, cls: fg.className, firstLine: text.split(/\r?\n/)[0] });
+      if (ok && fg.poeFocused) detectGameLanguage(text);
       if (ok) {
         const pend = priceState.pending;
         priceState.pending = null;
@@ -1235,10 +1407,22 @@ function placeMacroWindow() {
   macroWin.setBounds({ x, y, width: macroWidth(), height: h });
 }
 
-function openMacroMenu() {
-  if (!macroWin || !foregroundInfo().poeFocused) return;
+let macroBooting = false;
+async function openMacroMenu() {
+  if (macroBooting || !foregroundInfo().poeFocused) return;
   const items = macroItems();
   if (!items.length) return;
+  if (!macroWin || !macroWin.__ready) {
+    macroBooting = true;
+    let ok = false;
+    try {
+      if (!macroWin) createMacroWindow();
+      ok = await whenOverlayReady(macroWin, '.menu');
+    } finally {
+      macroBooting = false;
+    }
+    if (!ok || !macroWin || !foregroundInfo().poeFocused) return;
+  }
   send(macroWin, 'macros:show', items);
   placeMacroWindow();
   macroWin.showInactive();
@@ -1344,8 +1528,20 @@ function placeRegexWindow() {
   regexWin.setBounds({ x: Math.round(x), y: Math.round(y), width: w, height: h });
 }
 
-function openRegexMenu() {
-  if (!regexWin || !foregroundInfo().poeFocused) return;
+let regexBooting = false;
+async function openRegexMenu() {
+  if (regexBooting || !foregroundInfo().poeFocused) return;
+  if (!regexWin || !regexWin.__ready) {
+    regexBooting = true;
+    let ok = false;
+    try {
+      if (!regexWin) createRegexWindow();
+      ok = await whenOverlayReady(regexWin, '.menu');
+    } finally {
+      regexBooting = false;
+    }
+    if (!ok || !regexWin || !foregroundInfo().poeFocused) return;
+  }
   const items = regexItems();
   const q = config?.regex?.quick || {};
   closeMacroMenu();
@@ -1605,6 +1801,7 @@ function registerIpc() {
     }
     config = next;
     configStore.write(config);
+    if (prev?.ui?.lang !== config?.ui?.lang) applyLang();
     if (prev?.log?.file !== config?.log?.file || prev?.log?.character !== config?.log?.character) startWatcher();
     if (JSON.stringify(prev?.hotkeys) !== JSON.stringify(config?.hotkeys) || prev?.itemInfo?.omnikey !== config?.itemInfo?.omnikey || prev?.price?.enabled !== config?.price?.enabled) registerHotkeys();
     startClipboardWatch();
@@ -1640,8 +1837,8 @@ function registerIpc() {
   ipcMain.handle('log:candidates', () => findClientLogs());
   ipcMain.handle('log:pick', async () => {
     const res = await dialog.showOpenDialog(mainWin, {
-      title: 'Selecione o Client.txt do Path of Exile 2',
-      filters: [{ name: 'Log do PoE', extensions: ['txt'] }],
+      title: tr('Selecione o Client.txt do Path of Exile 2', 'Select the Path of Exile 2 Client.txt'),
+      filters: [{ name: tr('Log do PoE', 'PoE log'), extensions: ['txt'] }],
       properties: ['openFile'],
     });
     return res.canceled ? null : res.filePaths[0];
@@ -1833,13 +2030,47 @@ app.on('before-quit', () => {
   quitting = true;
 });
 
+/**
+ * Tela de abertura pequena (logo) enquanto a janela principal carrega, para o jogador ver que o app abriu
+ * (o app começa escondido na bandeja). Fecha quando a interface termina de carregar; trava de segurança em 15 s.
+ */
+let splashWin = null;
+function showSplash() {
+  if (process.env.GDE_SNAPSHOT_DIR) return;
+  try {
+    let logo = '';
+    try {
+      logo = 'data:image/png;base64,' + fs.readFileSync(path.join(RENDERER_DIR, 'favicon.png')).toString('base64');
+    } catch {
+      /* sem logo: só o fundo */
+    }
+    splashWin = new BrowserWindow({
+      width: 300, height: 170, frame: false, resizable: false, movable: false, skipTaskbar: true, alwaysOnTop: true,
+      show: false, backgroundColor: '#0c0b0a', center: true,
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
+    });
+    const html = `<body style="margin:0;background:#0c0b0a;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;border:1px solid #3a2a1c;box-sizing:border-box;font:14px Georgia,serif;color:#c9a27a;overflow:hidden;-webkit-user-select:none">${logo ? `<img src="${logo}" width="72" height="72" style="margin-bottom:14px">` : ''}Guia do Exilado<span style="margin-top:6px;font-size:11px;opacity:.6">...</span></body>`;
+    splashWin.once('ready-to-show', () => splashWin && !splashWin.isDestroyed() && splashWin.showInactive());
+    void splashWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+    setTimeout(closeSplash, 15000);
+  } catch {
+    splashWin = null;
+  }
+}
+function closeSplash() {
+  if (splashWin && !splashWin.isDestroyed()) splashWin.destroy();
+  splashWin = null;
+}
+
 app.whenReady().then(() => {
+  showSplash();
   const dataDir = app.getPath('userData');
   configStore = new JsonStore(dataDir, 'config');
   stateStore = new JsonStore(dataDir, 'state');
   widgetStore = new JsonStore(dataDir, 'widgets');
   widgetPos = widgetStore.read() || {};
   config = configStore.read() || {};
+  applyLang();
   dlog('inicio', { version: app.getVersion(), focus: foregroundInfo().available });
 
   watcher = new LogWatcher((ev) => {
@@ -1861,11 +2092,6 @@ app.whenReady().then(() => {
   createMainWindow();
   createTray();
   createHudWindow();
-  for (const kind of WIDGET_KINDS) createWidgetWindow(kind);
-  createItemWindow();
-  createMacroWindow();
-  createRegexWindow();
-  createPriceWindow();
   trade = new TradeClient(dlog);
   // Aquece o cache (dados do site e liga) para a primeira checagem ser rápida.
   if (config?.price?.enabled !== false) setTimeout(() => void trade.warmUp(config?.price?.league || '', config?.ui?.gameNames === 'pt'), 4000);
@@ -1918,6 +2144,8 @@ app.whenReady().then(() => {
         await new Promise((r) => setTimeout(r, 1500));
       }
       if (process.env.GDE_SNAPSHOT_MACROS) {
+        if (!macroWin) createMacroWindow();
+        await whenOverlayReady(macroWin, '.menu');
         macroState.visible = true;
         send(macroWin, 'macros:show', macroItems());
         placeMacroWindow();
@@ -1926,6 +2154,8 @@ app.whenReady().then(() => {
       }
       if (process.env.GDE_SNAPSHOT_REGEX) {
         // Teste visual do menu rápido de regex (GDE_SNAPSHOT_REGEX=list|sub).
+        if (!regexWin) createRegexWindow();
+        await whenOverlayReady(regexWin, '.menu');
         regexState.visible = true;
         regexWin.setSize(regexWidth(), 420);
         applyZoom(regexWin);

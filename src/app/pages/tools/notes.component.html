@@ -4,7 +4,7 @@
       <button class="btn big" (click)="menu.set(!menu())"><app-icon name="plus" [size]="17" /> {{ 'tools.newNote' | t }}</button>
       @if (menu()) {
         <div class="menu">
-          @for (t of templates; track t.id) {
+          @for (t of templates(); track t.id) {
             <button (click)="create(t)">
               <app-icon [name]="t.icon" [size]="20" [stroke]="1.6" />
               <span>{{ t.title || ('notes.blank' | t) }}</span>
@@ -89,7 +89,7 @@
         <h3>{{ 'notes.start' | t }}</h3>
         <p class="muted">{{ 'tools.pickNote' | t }}</p>
         <div class="tpl-grid">
-          @for (t of templates; track t.id) {
+          @for (t of templates(); track t.id) {
             <button class="tpl" (click)="create(t)">
               <app-icon [name]="t.icon" [size]="24" [stroke]="1.6" />
               <span>{{ t.title || ('notes.blank' | t) }}</span>

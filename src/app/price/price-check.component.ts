@@ -276,7 +276,7 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     const plan = buildPlan(parsed, this.data, this.cfg.config().price.statRange);
     this.plan.set(plan);
     if (plan.mode === 'unsupported') {
-      this.problem.set(plan.reason ?? this.i18n.t('price.unsupported'));
+      this.problem.set(plan.reason ? this.i18n.t(plan.reason, { cls: plan.reasonArg ?? '?' }) : this.i18n.t('price.unsupported'));
       return;
     }
     await this.search();

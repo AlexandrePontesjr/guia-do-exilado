@@ -22,6 +22,8 @@ não for "estado atual" tem lugar próprio, listado em "Onde está cada coisa".
 
 ## Em desenvolvimento (sem número)
 
+**App completo em inglês** (guias, campanha, builds, mensagens): ver [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md); regra nova em REGRAS 4 (`npm run check:i18n`). A issue #3 do GitHub (cliente do jogo em português) já tem tradutor de item desde a 0.5.4; falta o autor confirmar no jogo.
+
 Aba **Guias** redesenhada, 3 guias novos, rodapé com Discord, a aba **Builds** e a **Central de ajuda** (botão ? ao lado da engrenagem de Configurações) (catálogo de 10 builds de criadores, com a arte oficial das ascendências).
 Detalhes em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md); como criar um guia em [funcionalidades/guias.md](funcionalidades/guias.md); como cadastrar uma build em [funcionalidades/builds.md](funcionalidades/builds.md).
 
@@ -38,6 +40,12 @@ Detalhes em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md); co
   (`%APPDATA%\guia-do-exilado\debug.log`: "atalho NÃO registrado", "jogo reconhecido por estratégia alternativa") e avisa em
   Configurações → Atalhos. **Próximo passo:** pedir o `debug.log` a quem continuar com o problema e perguntar se o jogo roda como
   administrador, em que modo de tela e se usa Steam/Epic/GeForce NOW.
+  **Análise de um `debug.log` real (30/11/2026, versões 0.5.3→0.5.5):** o jogo foi reconhecido (`POEWindowClass`), a omnikey foi registrada
+  (`ok:true`) centenas de vezes e não houve "atalho NÃO registrado", mas **nenhum** evento `omnikey` ou `item copiado` em horas (os
+  cliques no HUD aparecem), ou seja, a tecla não chegou ao app. Hipótese mais forte: jogo como administrador (o Windows não entrega
+  atalhos globais a um app comum quando a janela em foco é elevada). Também achou um bug, **corrigido sem versão**: o título de uma aba do
+  Edge ("Path of Exile 2 1.0: ... - YouTube") era reconhecido como o jogo ("só título"); agora títulos com marca de navegador ou longos são ignorados.
+  **Confirmado (30/11/2026):** o jogador rodou o jogo sem administrador e os atalhos funcionaram. Causa = jogo elevado; o app agora avisa (botão vermelho ! no topo e Configurações → Atalhos).
 - **Cliente em português:** o formato real do Ctrl+Alt+C (cabeçalho `{ Modificador de Prefixo "X" (Nível: N) }`, "(aumentado)",
   "Requisitos") é suposição baseada nos textos do EE2; pedir cópias reais (item raro e waystone) e ajustar `item-lang.ts`. O `Client.txt`
   em português (linhas de nível e morte) também não foi verificado.
@@ -45,7 +53,7 @@ Detalhes em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md); co
 ## Próximos passos
 
 - **Checagem de preço, próximas fases:** marcar enchants/anoints ("Allocates ..." com preço dos óleos, como o EE2), histórico de preço, ligas privadas (login), atalho extra de wiki. (Editor de runas e texto do item em português já existem.) A primeira versão saiu na 0.5.3; estudo do Exiled Exchange 2 em [ESTUDO_PRICE_CHECK.md](ESTUDO_PRICE_CHECK.md) (referência clonada em `_referencia\Exiled-Exchange-2`, fora do projeto).
-- **Detectar jogo como administrador** e avisar no app (hoje silencioso); regex de vendedor/gemas em português (os padrões são do texto em inglês).
+- ~~Detectar jogo como administrador~~ (feito, sem versão: aviso em Configurações → Atalhos e `jogo como administrador` no `debug.log`); regex de vendedor/gemas em português (os padrões são do texto em inglês).
 - **Coleções de regex por build**: trocar a coleção muda as favoritas do F6 e da Campanha (ideia do wireframe; fora das versões atuais).
 - **Profit Calculator** e **Craft**: hoje só "em breve" dentro de Ferramentas (o autor ainda não definiu o que cada uma faz).
 - **Atos 5 e 6** do poe2db, quando o jogo trouxer áreas e IDs.
@@ -65,7 +73,7 @@ Detalhes em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md); co
 | Segurança, privacidade, regras da GGG | [SEGURANCA.md](SEGURANCA.md) · [PRIVACIDADE.md](PRIVACIDADE.md) · [POLITICAS_GGG.md](POLITICAS_GGG.md) |
 | O que existe em cada aba | [funcionalidades/visao-por-aba.md](funcionalidades/visao-por-aba.md) |
 | Checagem de preço · GuideEngine · Guias · Builds | [checagem-preco](funcionalidades/checagem-preco.md) · [guide-engine](funcionalidades/guide-engine.md) · [guias](funcionalidades/guias.md) · [builds](funcionalidades/builds.md) |
-| Limitações conhecidas | [LIMITACOES.md](LIMITACOES.md) |
+| Limitações conhecidas · otimização (RAM/CPU, regras para não pesar) | [LIMITACOES.md](LIMITACOES.md) · [OTIMIZACAO.md](OTIMIZACAO.md) |
 | O que o autor ainda precisa testar no jogo | [TESTES_PENDENTES.md](TESTES_PENDENTES.md) |
 | Migração dos módulos do Exile-UI | [migracao-exile-ui.md](migracao-exile-ui.md) |
 | Histórico de versões e notas | [CHANGELOG.md](CHANGELOG.md) · `releases/` (inclui `EM_DESENVOLVIMENTO.md` e `NOTAS_TECNICAS_0.4-0.5.md`) |

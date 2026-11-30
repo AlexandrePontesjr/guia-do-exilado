@@ -27,7 +27,7 @@ Editar `public/data/builds.json` (não precisa mexer em código). Dois blocos: `
 ```json
 {
   "id": "ice-shot", "name": "Ice Shot", "class": "Ranger", "ascendancy": "Deadeye", "skill": "Ice Shot",
-  "summary": "Uma frase curta.", "purposes": ["league-start", "endgame"], "languages": ["pt-BR"],
+  "summary": "Uma frase curta.", "summaryEn": "One short sentence.", "purposes": ["league-start", "endgame"], "languages": ["pt-BR"],
   "creator": "zahduk", "image": "builds/ice-shot.webp",
   "links": [
     { "type": "mobalytics", "label": "Guia de leveling", "url": "https://…" },
@@ -40,7 +40,7 @@ Editar `public/data/builds.json` (não precisa mexer em código). Dois blocos: `
 
 - `links` é uma lista (uma build pode ter vários guias, como leveling e endgame). `type`: `mobalytics`, `maxroll`, `video` ou `pob`;
   `label` é o texto extra do botão ("Guia de leveling"). Links inválidos ou sem https são descartados.
-- Campos opcionais (`status`, `league`, `playstyle`, `damage`, `investment`, `difficulty`): se estiverem vazios, **não
+- Campos opcionais (`status`, `league`, `playstyle`, `damage`, `investment`, `difficulty`; `difficultyEn` e `labelEn` nos links são as versões em inglês): se estiverem vazios, **não
   aparecem** na tela. Com `league` e sem `status`, a página mostra só "Guia para a versão X". `status`: `current` (atualizada para a liga atual), `waiting` (aguardando atualização) ou `old` (liga anterior):
   quem decide é o autor, o app nunca afirma sozinho que uma build "ainda funciona".
 - `languages`: idiomas dos guias do criador para aquela build (`pt-BR`, `en`). Vazio = a build não aparece nos filtros de idioma.

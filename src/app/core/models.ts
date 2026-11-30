@@ -114,7 +114,7 @@ export interface AppConfig {
   price: { enabled: boolean; league: string; statRange: number; listing: 'securable' | 'available' | 'online' | 'any'; coreCurrency: 'exalted' | 'chaos'; showSeller: boolean };
   macros: { items: ChatMacro[] };
   updates: { autoCheck: boolean };
-  ui: { lang: UiLang; gameNames: GameNamesMode; /** Tamanho do texto do app principal (1 = original; padrão 1,1). */ appScale?: number; };
+  ui: { lang: UiLang; gameNames: GameNamesMode; /** O jogador escolheu o idioma do jogo à mão: a detecção automática não mexe mais. */ gameNamesManual?: boolean; /** Tamanho do texto do app principal (1 = original; padrão 1,1). */ appScale?: number; };
   window: { escMenu: boolean; startMinimized: boolean; disableGpu?: boolean; gameTitle?: string };
   /** Fonte de Navegador do OBS: espelho das janelas do app (HUD, popups e app aberto com ESC), servidor local com chave. */
   obs?: { enabled: boolean; port: number; key: string };
@@ -190,6 +190,10 @@ export interface EnvInfo {
   idleSec: number;
   /** Atalhos que o Windows recusou porque outro programa já usa a combinação. */
   hotkeyConflicts?: string[];
+  /** O jogo roda como administrador e o Guia não: o Windows não entrega os atalhos. */
+  gameElevated?: boolean;
+  /** Nem o jogo em foco nem uma janela dele aberta (há mais de 8 s): "jogo não encontrado". */
+  gameMissing?: boolean;
 }
 
 /** Item de recompensa já interpretado, pronto para exibir. */

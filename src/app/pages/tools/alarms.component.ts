@@ -120,7 +120,7 @@ export class AlarmsComponent {
   }
 
   protected editPreset(p: AlarmPreset): void {
-    this.draft.set({ label: p.label, min: Math.max(1, Math.round(p.secs / 60)), icon: p.icon });
+    this.draft.set({ label: this.tools.presetLabel(p), min: Math.max(1, Math.round(p.secs / 60)), icon: p.icon });
     this.editing.set(p.id);
   }
 

@@ -26,6 +26,7 @@ transferência só **uma vez por tecla apertada** (a frase "uma ação por tecla
 - Corrigido: a área de transferência era lida a cada mudança, mesmo fora do jogo; agora só com o PoE2 em foco (ou pedido de preço pendente).
 - Exceção registrada: o nome do executável (último recurso de detecção) usa `OpenProcess` só com `PROCESS_QUERY_LIMITED_INFORMATION`,
   decidido pelo autor seguindo o PoE Overlay (que faz o mesmo); sem direito de leitura/escrita de memória.
+  Mesmo handle limitado também abre o token (`OpenProcessToken`, `TOKEN_QUERY`) só para ler o bit de elevação e avisar quando o jogo roda como administrador (decisão do autor em 30/11/2026); nada é lido da memória do jogo.
 - Pedidos automáticos na abertura (dados públicos do trade): aceitos pelo autor.
 - **Decisão do autor (2026-11-29): ícones e imagens da GGG e do PoE2 podem ser usados** (o app é gratuito, sem assinatura, pagamento
   ou monetização; a regra da GGG é contra receita comercial com a propriedade intelectual). Os ícones de `public/icons/game/`, as

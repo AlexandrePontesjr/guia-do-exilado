@@ -13,6 +13,8 @@ Regras que valem sempre (detalhes em docs/REGRAS.md):
 - Manter o aviso de copyright do Exile-UI e creditar as fontes (PoB, poe2db, poe.ninja). Guia da campanha: texto próprio.
 - Design: tema escuro, cobre/laranja, serifada, azul no HUD. Texto só com tokens --fs-* (src/styles.scss);
   layout da janela principal responsivo, sem largura máxima fixa (REGRAS 4b).
+- **Tudo que for feito sempre em português E em inglês** (decisão de 30/11/2026): texto de interface, guias, campanha, builds, mensagens
+  da bandeja/erros e docs de uso; nada fixo em português no código. Rodar `npm run check:i18n` antes de entregar (REGRAS 4).
 - Interface (pt-BR/English) e idioma do jogo (padrão inglês) são separados; tudo que é do jogo segue o idioma do jogo,
   com nomes oficiais do PoE2DB (REGRAS 4).
 - Não subir nada ao GitHub e não mudar a versão sem o autor pedir. Depois de mudanças no app, gerar o EXE de teste:

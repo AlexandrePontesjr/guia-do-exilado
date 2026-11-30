@@ -12,6 +12,9 @@ export class I18n {
   /** Idioma da interface (Configurações → Idioma). */
   readonly lang = computed<UiLang>(() => this.cfg.config().ui?.lang ?? 'pt-BR');
 
+  /** Etiqueta de região para datas e números ('en-US' ou 'pt-BR'). */
+  readonly locale = computed(() => (this.lang() === 'en' ? 'en-US' : 'pt-BR'));
+
   t(key: string, params?: Record<string, string | number>): string {
     const dict = DICTS[this.lang()] ?? PT_BR;
     let text = dict[key] ?? PT_BR[key] ?? key;

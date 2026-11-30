@@ -93,10 +93,10 @@ export class AtlasComponent {
   }
 
   protected date(ts: number): string {
-    return new Date(ts).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    return new Date(ts).toLocaleDateString(this.i18n.locale(), { day: '2-digit', month: '2-digit' });
   }
 
   protected clear(): void {
-    if (confirm('Apagar todo o histórico de passadas?')) this.tracker.clear();
+    if (confirm(this.i18n.t('atlas.clearConfirm'))) this.tracker.clear();
   }
 }

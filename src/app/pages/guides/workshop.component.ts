@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DataService } from '../../core/data.service';
 import { GuideIconsService } from '../../core/guides/guide-icons.service';
-import { TPipe } from '../../core/i18n/i18n';
+import { I18n, TPipe } from '../../core/i18n/i18n';
 import { IconComponent } from '../../shared/icon.component';
 
 type Kind = 'prefix' | 'suffix';
@@ -283,6 +283,7 @@ const ORBS: Orb[] = [
 export class WorkshopComponent {
   protected icons = inject(GuideIconsService);
   private game = inject(DataService);
+  private i18n = inject(I18n);
   protected readonly orbs = ORBS;
 
   protected orbName(o: { name: string; short: string }): string {
@@ -318,21 +319,21 @@ export class WorkshopComponent {
     const n = this.mods().length;
     switch (id) {
       case 'transmute':
-        return rar === 'normal' ? '' : 'Só funciona em item Normal.';
+        return rar === 'normal' ? '' : this.i18n.t('ws.why.normal');
       case 'augment':
-        return rar !== 'magic' ? 'Só funciona em item Mágico.' : n >= 2 ? 'O mágico já tem 2 modificadores.' : '';
+        return rar !== 'magic' ? this.i18n.t('ws.why.magic') : n >= 2 ? this.i18n.t('ws.why.magicFull') : '';
       case 'regal':
-        return rar === 'magic' ? '' : 'Só funciona em item Mágico.';
+        return rar === 'magic' ? '' : this.i18n.t('ws.why.magic');
       case 'alchemy':
-        return rar === 'rare' ? 'Só funciona em item Normal ou Mágico.' : '';
+        return rar === 'rare' ? this.i18n.t('ws.why.normalOrMagic') : '';
       case 'exalt':
-        return rar !== 'rare' ? 'Só funciona em item Raro.' : n >= 6 ? 'O raro já tem 6 modificadores.' : '';
+        return rar !== 'rare' ? this.i18n.t('ws.why.rare') : n >= 6 ? this.i18n.t('ws.why.rareFull') : '';
       case 'chaos':
-        return rar === 'rare' ? '' : 'Só funciona em item Raro.';
+        return rar === 'rare' ? '' : this.i18n.t('ws.why.rare');
       case 'annul':
-        return rar === 'normal' || n === 0 ? 'O item não tem modificadores.' : '';
+        return rar === 'normal' || n === 0 ? this.i18n.t('ws.why.noMods') : '';
       case 'divine':
-        return n === 0 ? 'O item não tem modificadores.' : '';
+        return n === 0 ? this.i18n.t('ws.why.noMods') : '';
     }
     return '';
   }
@@ -358,47 +359,47 @@ export class WorkshopComponent {
       case 'transmute':
         rar = 'magic';
         list = this.addOne([], 'magic') ?? [];
-        msg = 'Transmutation: o item virou Mágico com 1 modificador.';
+        msg = this.i18n.t('ws.msg.transmute');
         break;
       case 'augment':
         list = this.addOne(list, 'magic') ?? list;
-        msg = 'Augmentation: um novo modificador foi adicionado ao mágico.';
+        msg = this.i18n.t('ws.msg.augment');
         break;
       case 'regal':
         rar = 'rare';
         list = this.addOne(list, 'rare') ?? list;
-        msg = 'Regal: o item virou Raro, mantendo os modificadores e ganhando 1.';
+        msg = this.i18n.t('ws.msg.regal');
         break;
       case 'alchemy': {
         rar = 'rare';
         let out: Mod[] = [];
         for (let i = 0; i < 4; i++) out = this.addOne(out, 'rare') ?? out;
         list = out;
-        msg = 'Alchemy: o item virou Raro com 4 modificadores novos (os antigos se foram).';
+        msg = this.i18n.t('ws.msg.alchemy');
         break;
       }
       case 'exalt':
         list = this.addOne(list, 'rare') ?? list;
-        msg = 'Exalted: um modificador aleatório foi adicionado ao raro.';
+        msg = this.i18n.t('ws.msg.exalt');
         break;
       case 'chaos': {
         const i = Math.floor(Math.random() * list.length);
         const removed = list[i];
         list.splice(i, 1);
         list = this.addOne(list, 'rare') ?? [...list, removed];
-        msg = `Chaos: um modificador foi removido e outro foi adicionado.`;
+        msg = this.i18n.t('ws.msg.chaos');
         break;
       }
       case 'annul': {
         const i = Math.floor(Math.random() * list.length);
         const removed = list[i];
         list.splice(i, 1);
-        msg = `Annulment: "${removed.text}" foi removido.`;
+        msg = this.i18n.t('ws.msg.annul', { text: removed.text });
         break;
       }
       case 'divine': {
         list = list.map((m) => ({ ...m, text: POOL.find((p) => p.key === m.key)?.make() ?? m.text }));
-        msg = 'Divine: os valores dos modificadores foram rerrolados.';
+        msg = this.i18n.t('ws.msg.divine');
         break;
       }
     }

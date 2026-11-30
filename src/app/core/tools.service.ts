@@ -1,4 +1,7 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { ALARM_PRESETS, swapName } from './default-names';
+import { I18n } from './i18n/i18n';
+import type { UiLang } from './models';
 
 export type AlarmState = 'running' | 'paused' | 'ringing';
 
@@ -51,14 +54,25 @@ const DEFAULT_PRESETS: AlarmPreset[] = [
   { id: 'p4', label: 'Hora de descansar', secs: 7200, icon: 'moon' },
 ];
 
-/** Modelos de nota pensados para o PoE. */
-export const NOTE_TEMPLATES: { id: string; icon: string; title: string; text: string; tasks: string[] }[] = [
-  { id: 'league', icon: 'target', title: 'Objetivos da liga', text: '', tasks: ['Completar a campanha', 'Comprar uma arma melhor', 'Completar os mapas Tier 15', 'Juntar 50 Divine Orbs'] },
-  { id: 'build', icon: 'shield', title: 'Upgrades da build', text: '', tasks: ['Resistências no máximo', 'Mais vida', 'Melhorar a arma'] },
-  { id: 'farm', icon: 'map', title: 'Estratégia de farm', text: 'Mapa, mecânica e o que vale guardar.', tasks: [] },
-  { id: 'craft', icon: 'hammer', title: 'Etapas de crafting', text: '', tasks: ['Comprar a base', 'Primeiro passo', 'Segundo passo'] },
-  { id: 'blank', icon: 'edit', title: '', text: '', tasks: [] },
-];
+export interface NoteTemplate {
+  id: string;
+  icon: string;
+  title: string;
+  text: string;
+  tasks: string[];
+}
+
+/** Modelos de nota pensados para o PoE, no idioma da interface. */
+export function noteTemplates(lang: UiLang): NoteTemplate[] {
+  const en = lang === 'en';
+  return [
+    { id: 'league', icon: 'target', title: en ? 'League goals' : 'Objetivos da liga', text: '', tasks: en ? ['Finish the campaign', 'Buy a better weapon', 'Complete Tier 15 maps', 'Gather 50 Divine Orbs'] : ['Completar a campanha', 'Comprar uma arma melhor', 'Completar os mapas Tier 15', 'Juntar 50 Divine Orbs'] },
+    { id: 'build', icon: 'shield', title: en ? 'Build upgrades' : 'Upgrades da build', text: '', tasks: en ? ['Capped resistances', 'More life', 'Upgrade the weapon'] : ['Resistências no máximo', 'Mais vida', 'Melhorar a arma'] },
+    { id: 'farm', icon: 'map', title: en ? 'Farm strategy' : 'Estratégia de farm', text: en ? 'Map, mechanic and what is worth keeping.' : 'Mapa, mecânica e o que vale guardar.', tasks: [] },
+    { id: 'craft', icon: 'hammer', title: en ? 'Crafting steps' : 'Etapas de crafting', text: '', tasks: en ? ['Buy the base', 'First step', 'Second step'] : ['Comprar a base', 'Primeiro passo', 'Segundo passo'] },
+    { id: 'blank', icon: 'edit', title: '', text: '', tasks: [] },
+  ];
+}
 
 interface Persisted {
   alarms: Alarm[];
@@ -132,6 +146,8 @@ export class ToolsService {
 
   private ringTimer: ReturnType<typeof setInterval> | null = null;
   private ctx: AudioContext | null = null;
+
+  private readonly i18n = inject(I18n);
 
   constructor() {
     setInterval(() => {
@@ -223,9 +239,14 @@ export class ToolsService {
     this.presets.update((l) => l.filter((p) => p.id !== id));
   }
 
+  /** Nome do alarme pronto no idioma da interface (se o jogador não renomeou). */
+  presetLabel(p: AlarmPreset): string {
+    return swapName(p.label, ALARM_PRESETS[p.id], this.i18n.lang());
+  }
+
   startPreset(id: string): void {
     const p = this.presets().find((x) => x.id === id);
-    if (p) this.addAlarm(p.secs * 1000, p.label);
+    if (p) this.addAlarm(p.secs * 1000, this.presetLabel(p));
   }
 
   /* ---------------- cronômetro ---------------- */

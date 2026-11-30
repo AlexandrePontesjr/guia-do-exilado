@@ -23,10 +23,26 @@ export interface CampaignBonus {
 export class DataService {
   readonly areas = signal<AreaInfo[]>([]);
   readonly gems = signal<GemInfo[]>([]);
-  readonly guide = signal<GuideFile | null>(null);
+  private readonly guidePt = signal<GuideFile | null>(null);
+  /** Inglês dos passos (por id): título e notas. Vazio até carregar. */
+  private readonly guideEn = signal<Record<string, { title?: string; notes?: string[] }>>({});
+  /** Guia da campanha no idioma da interface (o texto-base é em português; o inglês vem de data/en/guide.json). */
+  readonly guide = computed<GuideFile | null>(() => {
+    const g = this.guidePt();
+    const en = this.guideEn();
+    if (!g || this.cfg.config().ui?.lang !== 'en' || !Object.keys(en).length) return g;
+    return { ...g, acts: g.acts.map((a) => ({ ...a, steps: a.steps.map((s) => (en[s.id] ? { ...s, title: en[s.id].title ?? s.title, notes: en[s.id].notes ?? s.notes } : s)) })) };
+  });
   readonly mapMods = signal<MapModDef[]>([]);
   /** Bônus permanentes da campanha (guia da comunidade conferido com o poe2db). */
-  readonly bonuses = signal<CampaignBonus[]>([]);
+  private readonly bonusesPt = signal<CampaignBonus[]>([]);
+  private readonly bonusesEn = signal<Partial<CampaignBonus>[]>([]);
+  readonly bonuses = computed<CampaignBonus[]>(() => {
+    const pt = this.bonusesPt();
+    const en = this.bonusesEn();
+    if (this.cfg.config().ui?.lang !== 'en' || en.length !== pt.length) return pt;
+    return pt.map((b, i) => ({ ...b, ...en[i] }));
+  });
   /** Nomes em português (poe2db): classes, bases, únicos e áreas, indexados pelo nome em inglês. */
   readonly namesPt = signal<{ classes: Record<string, string>; bases: Record<string, string>; uniques: Record<string, string>; areas: Record<string, string>; items: Record<string, string>; monsters: Record<string, string> }>({ classes: {}, bases: {}, uniques: {}, areas: {}, items: {}, monsters: {} });
   private cfg = inject(ConfigService);
@@ -60,13 +76,21 @@ export class DataService {
     ]);
     try {
       const b = await fetch('data/campaign-bonuses.json').then((r) => r.json());
-      this.bonuses.set(b.bonuses ?? []);
+      this.bonusesPt.set(b.bonuses ?? []);
     } catch {
       /* sem a lista: aba Recompensas fica vazia */
     }
+    // Inglês da campanha (a interface em inglês usa estes textos; sem o arquivo, segue em português).
+    try {
+      const [g, b] = await Promise.all([fetch('data/en/guide.json').then((r) => r.json()), fetch('data/en/campaign-bonuses.json').then((r) => r.json())]);
+      this.guideEn.set(g);
+      this.bonusesEn.set(b);
+    } catch {
+      /* sem tradução: segue em português */
+    }
     this.areas.set(areas.areas);
     this.gems.set(gems.gems);
-    this.guide.set(guide);
+    this.guidePt.set(guide);
     this.loaded.set(true);
   }
 

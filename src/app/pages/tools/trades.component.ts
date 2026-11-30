@@ -341,7 +341,7 @@ export class TradesComponent {
   }
 
   protected date(ts: number): string {
-    return new Date(ts).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    return new Date(ts).toLocaleDateString(this.i18n.locale(), { day: '2-digit', month: '2-digit' });
   }
 
   protected add(): void {
@@ -356,6 +356,6 @@ export class TradesComponent {
   }
 
   protected clear(): void {
-    if (confirm('Apagar todo o diário de trocas?')) this.trades.set([]);
+    if (confirm(this.i18n.t('trades.clearConfirm'))) this.trades.set([]);
   }
 }

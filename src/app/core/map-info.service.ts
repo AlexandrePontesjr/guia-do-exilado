@@ -4,7 +4,6 @@ import { DataService } from './data.service';
 import type { ParsedItem } from './item-parser';
 import { MapInfo, parseMap } from './map-parser';
 import { MAP_MOD_DEFAULT_RANKS, MAP_MOD_LABELS, MAP_PROP_MODS } from './map-mods-pt';
-import { I18n } from './i18n/i18n';
 import { FindMode, MAP_PROPS, MapSearch, atLeastNum, buildMapSearch, buildMapTokens } from './map-regex';
 
 export const RANK_COUNT = 5;
@@ -26,7 +25,6 @@ export const STAR_COUNT = 3;
 export class MapInfoService {
   private cfg = inject(ConfigService);
   private data = inject(DataService);
-  private i18n = inject(I18n);
 
   /**
    * Rótulo do modificador no idioma do JOGO (Configurações → Idioma): em inglês, o texto oficial do jogo
@@ -197,7 +195,6 @@ export class MapInfoService {
    * mode: 'avoid' | 'find' | 'combine'.
    */
   search(mode: 'avoid' | 'find' | 'combine', avoidMin: number, findMode: FindMode): MapSearch {
-    const mi = this.cfg.config().mapInfo;
     // Mods antigos não rolam mais: ficam fora da busca (economiza os 250 caracteres).
     const mods = this.data.mapMods().filter((m) => m.id !== '000' && !m.legacy);
     const avoid = mods

@@ -41,7 +41,11 @@ Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:
 
 ## 4. Idioma e texto
 
-- Interface em **pt-BR** desde o início: todo texto visível vai em `src/app/core/i18n/pt-BR.ts`.
+- Interface em **pt-BR e English**: todo texto visível vai em `src/app/core/i18n/pt-BR.ts` **e** `en.ts` (mesma chave nos dois, mesmos `{parâmetros}`).
+  **Nada de texto fixo em português no código** (template, `confirm()`, mensagem de erro, nome de arquivo exportado): use `i18n.t()`. Datas e números: `i18n.locale()`.
+  No processo principal (bandeja, diálogos, erros do trade e do atualizador) use `tr('português', 'English')` de `electron/lang.cjs`.
+  Conteúdo escrito (guias, passos da campanha, builds): sempre as duas versões (ver `docs/funcionalidades/guias.md`). **Antes de entregar rode `npm run check:i18n`**: ele falha se faltar chave, guia, passo ou resumo em algum idioma.
+  Nomes que o app cria sozinho e ficam gravados na config (macros e buscas iniciais, alarmes prontos) estão em `core/default-names.ts` e são traduzidos ao trocar o idioma.
 - **Idioma do app × idioma do jogo** (Configurações → Idioma). O idioma do app (pt-BR ou English) vale para a interface: menus,
   botões e explicações. O **idioma do jogo** (padrão: inglês, porque a maioria joga assim) vale para **tudo o que é do jogo**:
   nomes de itens, currencies, gemas, modificadores de mapa e de item, áreas, chefes, classes, raridades e estados (Magic, Rare,

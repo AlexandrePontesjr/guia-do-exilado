@@ -18,6 +18,8 @@
         <div class="iname" [class]="rarityClass()">{{ p.title }}</div>
         @if (p.subtitle) {
           <div class="ibase">{{ p.subtitle }}</div>
+        } @else if (p.subtitleLevel) {
+          <div class="ibase">{{ 'price.gemLevelN' | t: { n: p.subtitleLevel } }}</div>
         }
       </div>
 
@@ -63,7 +65,7 @@
       <!-- ============== Filtros da busca de itens ============== -->
       @if (p.mode === 'search') {
         @if (p.reason) {
-          <p class="note">{{ p.reason }}</p>
+          <p class="note">{{ p.reason | t: { cls: p.reasonArg ?? '?' } }}</p>
         }
         <div class="catbar">
           @if (p.canToggleBase) {

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { bridge } from '../core/bridge';
 import { HelpService } from '../core/help.service';
@@ -32,6 +32,19 @@ export class ShellComponent {
   protected i18n = inject(I18n);
   protected help = inject(HelpService);
   private router = inject(Router);
+
+  /** Chave do texto do aviso vermelho (!) ao lado da ajuda; vazio = nenhum problema (o botão some). */
+  protected readonly problem = computed(() => {
+    const e = this.log.env();
+    if (e.gameElevated) return 'alert.admin';
+    if (e.hotkeyConflicts?.length) return 'alert.hotkeys';
+    if (e.gameMissing) return 'alert.nogame';
+    return '';
+  });
+
+  protected openProblem(): void {
+    void this.router.navigateByUrl('/configuracoes?s=hotkeys');
+  }
   /** Instanciado aqui para os alarmes seguirem contando (e tocando) mesmo sem abrir a aba. */
   private readonly tools = inject(ToolsService);
   /** Publica os alarmes e as notas fixas para os overlays por cima do jogo. */

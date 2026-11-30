@@ -83,6 +83,19 @@
   margin-top: -10px;
   -webkit-app-region: no-drag;
 }
+.tool.alert {
+  border-color: rgba(224, 68, 52, 0.7);
+  background: rgba(224, 68, 52, 0.18);
+  color: #ff6b5a;
+  font-family: var(--font-body);
+  font-size: var(--fs-md, 1rem);
+  font-weight: 800;
+  line-height: 1;
+  &:hover {
+    background: rgba(224, 68, 52, 0.32);
+    color: #ff8a7c;
+  }
+}
 .tool {
   display: grid;
   place-items: center;

@@ -64,7 +64,7 @@ export class MapsComponent {
 
   /* ---------------- perfis ativos ---------------- */
 
-  protected readonly buildOptions = computed<SelectOption[]>(() => this.maps.profileNames().map((n) => ({ value: n, label: n })));
+  protected readonly buildOptions = computed<SelectOption[]>(() => this.maps.profileNames().map((n) => ({ value: n, label: this.profileLabel(n) })));
   protected readonly farmOptions = computed<SelectOption[]>(() => this.maps.farmNames().map((n) => ({ value: n, label: n })));
   protected readonly presetOptions = computed<SelectOption[]>(() => [
     ...FARM_PRESETS.map((p) => ({ value: p.id, label: this.i18n.t('map.preset.' + p.id) })),
@@ -90,12 +90,12 @@ export class MapsComponent {
   protected readonly dangerList = computed(() =>
     this.all()
       .filter((m) => !m.prop && m.skulls > 0)
-      .sort((a, b) => b.skulls - a.skulls || a.label.localeCompare(b.label, 'pt-BR')),
+      .sort((a, b) => b.skulls - a.skulls || a.label.localeCompare(b.label, this.i18n.locale())),
   );
   protected readonly wantList = computed(() =>
     this.all()
       .filter((m) => m.interest > 0)
-      .sort((a, b) => b.interest - a.interest || a.label.localeCompare(b.label, 'pt-BR')),
+      .sort((a, b) => b.interest - a.interest || a.label.localeCompare(b.label, this.i18n.locale())),
   );
 
   /** Seletor "Adicionar": qual lista está recebendo e o texto da busca. */
@@ -108,7 +108,7 @@ export class MapsComponent {
     return this.all()
       .filter((m) => (kind === 'danger' ? !m.prop && m.skulls === 0 : m.interest === 0))
       .filter((m) => !q || m.label.toLowerCase().includes(q) || m.example.toLowerCase().includes(q))
-      .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'))
+      .sort((a, b) => a.label.localeCompare(b.label, this.i18n.locale()))
       .slice(0, 80);
   });
 
@@ -121,7 +121,7 @@ export class MapsComponent {
     const tab = this.tab();
     return this.all()
       .filter((m) => (tab === 'all' || m.type === tab) && (!q || m.label.toLowerCase().includes(q) || m.example.toLowerCase().includes(q)))
-      .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
+      .sort((a, b) => a.label.localeCompare(b.label, this.i18n.locale()));
   });
 
   protected range(n: number): number[] {
@@ -251,6 +251,11 @@ export class MapsComponent {
   /** Modo "Gerenciar" da aba Perfis (renomear e apagar) e o perfil sendo renomeado. */
   protected readonly manage = signal<'build' | 'farm' | null>(null);
   protected readonly renaming = signal<{ kind: 'build' | 'farm'; from: string } | null>(null);
+
+  /** O perfil padrão se chama 'Padrão' por dentro (é a chave); na tela aparece no idioma da interface. */
+  protected profileLabel(n: string): string {
+    return n === 'Padrão' ? this.i18n.t('map.profile.default') : n;
+  }
 
   protected names(kind: 'build' | 'farm'): string[] {
     return kind === 'build' ? this.maps.profileNames() : this.maps.farmNames();
