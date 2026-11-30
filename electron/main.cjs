@@ -18,6 +18,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { LogWatcher } = require('./log-watcher.cjs');
 const { setLang, tr } = require('./lang.cjs');
+const { splashHtml } = require('./splash.cjs');
 const { findClientLogs } = require('./poe-paths.cjs');
 const { setExtraTitle, foregroundHandle, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap } = require('./win32.cjs');
 const { JsonStore } = require('./store.cjs');
@@ -587,7 +588,7 @@ function createMainWindow() {
   // Zoom antigo guardado no perfil (de quando os overlays também eram file://): a janela principal fica em 100%.
   mainWin.webContents.on('did-finish-load', () => {
     mainWin?.webContents.setZoomFactor(appZoom());
-    setTimeout(closeSplash, 500); // dá tempo de ver o logo mesmo quando a interface carrega rápido
+    finishSplash();
   });
   mainWin.once('ready-to-show', () => {
     // Começa escondido, só com o ícone na bandeja (Configurações → Janela); aparece segurando ESC no jogo.
@@ -2031,31 +2032,55 @@ app.on('before-quit', () => {
 });
 
 /**
- * Tela de abertura pequena (logo) enquanto a janela principal carrega, para o jogador ver que o app abriu
- * (o app começa escondido na bandeja). Fecha quando a interface termina de carregar; trava de segurança em 15 s.
+ * Tela de abertura (electron/splash.cjs), numa janela transparente (só o estandarte e o brilho, sem fundo): assim que o app
+ * inicia mostra o estandarte parado; quando a interface termina de carregar, a rosa-dos-ventos gira, o nome aparece, e tudo esmaece antes de
+ * o app abrir. O app começa escondido na bandeja, então esta tela é o único sinal de que abriu. Trava de segurança: 15 s.
  */
 let splashWin = null;
+let splashAt = 0;
+let splashShown = false;
+let splashFinishWanted = false;
+const SPLASH_HOLD_MS = 600; // o estandarte parado fica pelo menos isto na tela antes de a animação do nome começar
+const SPLASH_PLAY_MS = 2200; // duração da animação do nome
 function showSplash() {
   if (process.env.GDE_SNAPSHOT_DIR) return;
   try {
-    let logo = '';
-    try {
-      logo = 'data:image/png;base64,' + fs.readFileSync(path.join(RENDERER_DIR, 'favicon.png')).toString('base64');
-    } catch {
-      /* sem logo: só o fundo */
-    }
     splashWin = new BrowserWindow({
-      width: 300, height: 170, frame: false, resizable: false, movable: false, skipTaskbar: true, alwaysOnTop: true,
-      show: false, backgroundColor: '#0c0b0a', center: true,
+      width: 520, height: 330, frame: false, transparent: true, resizable: false, movable: false, skipTaskbar: true, alwaysOnTop: true,
+      show: false, focusable: false, backgroundColor: '#00000000', center: true, hasShadow: false,
       webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false },
     });
-    const html = `<body style="margin:0;background:#0c0b0a;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;border:1px solid #3a2a1c;box-sizing:border-box;font:14px Georgia,serif;color:#c9a27a;overflow:hidden;-webkit-user-select:none">${logo ? `<img src="${logo}" width="72" height="72" style="margin-bottom:14px">` : ''}Guia do Exilado<span style="margin-top:6px;font-size:11px;opacity:.6">...</span></body>`;
-    splashWin.once('ready-to-show', () => splashWin && !splashWin.isDestroyed() && splashWin.showInactive());
-    void splashWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+    splashWin.once('ready-to-show', () => {
+      if (!splashWin || splashWin.isDestroyed()) return;
+      splashWin.showInactive();
+      splashShown = true;
+      splashAt = Date.now();
+      if (splashFinishWanted) finishSplash();
+    });
+    void splashWin.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(splashHtml()));
     setTimeout(closeSplash, 15000);
   } catch {
     splashWin = null;
   }
+}
+/** A interface carregou: toca a animação do nome, esmaece e fecha. */
+function finishSplash() {
+  if (!splashWin || splashWin.isDestroyed()) return;
+  if (!splashShown) {
+    splashFinishWanted = true; // a interface carregou antes de a tela aparecer: espera ela aparecer
+    return;
+  }
+  splashFinishWanted = false;
+  const wait = Math.max(0, SPLASH_HOLD_MS - (Date.now() - splashAt));
+  setTimeout(() => {
+    if (!splashWin || splashWin.isDestroyed()) return;
+    void splashWin.webContents.executeJavaScript("document.body.classList.add('go')").catch(() => undefined);
+    setTimeout(() => {
+      if (!splashWin || splashWin.isDestroyed()) return;
+      void splashWin.webContents.executeJavaScript("document.body.classList.add('out')").catch(() => undefined);
+      setTimeout(closeSplash, 340);
+    }, SPLASH_PLAY_MS);
+  }, wait);
 }
 function closeSplash() {
   if (splashWin && !splashWin.isDestroyed()) splashWin.destroy();

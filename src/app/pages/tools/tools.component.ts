@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { TPipe } from '../../core/i18n/i18n';
+import { CraftDataService } from '../../core/craft/craft-data.service';
 import { ToolsService } from '../../core/tools.service';
 import { IconComponent } from '../../shared/icon.component';
 import { ComingSoonComponent } from '../coming-soon/coming-soon.component';
 import { MacrosComponent } from '../macros/macros.component';
 import { AlarmsComponent } from './alarms.component';
+import { CraftComponent } from './craft/craft.component';
 import { NotesComponent } from './notes.component';
 import { TradesComponent } from './trades.component';
 
@@ -16,7 +18,7 @@ const TAB_IDS: Tab[] = ['macros', 'craft', 'profit', 'alarm', 'notes', 'trades']
 /** Aba Ferramentas: menu lateral (como em Configurações) com Macros, Craft, Profit Calculator, Alarmes, Notas e Trocas. Abre numa delas com ?tab=alarm etc. */
 @Component({
   selector: 'app-tools',
-  imports: [TPipe, IconComponent, AlarmsComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent],
+  imports: [TPipe, IconComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tools.component.html',
   styleUrl: './tools.component.scss',
@@ -36,6 +38,8 @@ export class ToolsComponent {
   ];
 
   constructor() {
+    // Ícones e preços do Craft começam a chegar assim que a aba Ferramentas abre (o Craft costuma ser a próxima aba).
+    inject(CraftDataService).loadPrices();
     inject(ActivatedRoute)
       .queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe((p) => {

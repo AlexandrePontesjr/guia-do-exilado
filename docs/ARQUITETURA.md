@@ -24,6 +24,8 @@ Angular é a dona do **estado do jogo** (guia, cronômetro, nível) e publica um
 | `main.cjs` | Janelas, bandeja, IPC, atalhos, ESC segurado, omnikey, macros, menu rápido de regex, espelho do OBS (posição dos overlays) |
 | `preload.cjs` | Ponte segura (`window.exilado`) entre o Angular e o processo principal |
 | `log-watcher.cjs` | Lê o final do `Client.txt` (área, nível, morte, login) a cada 500 ms |
+| `core/icons.service.ts` | Ícones do jogo guardados no app (`public/icons`, mapa `public/data/icons.json`, gerado por `npm run icons`): usados pelo Craft, Economia e guias; internet só como reserva |
+| `core/craft/` | Simulador de Craft: `craft-engine.ts` (regras puras: moedas, essências, presságios, pool e chances), `craft-types.ts`, `craft-data.service.ts` (dados por classe em `public/data/craft/`, ícones e preços do poe.ninja); tela em `pages/tools/craft/`. Dados gerados por `scripts/import-poe2db-craft.mjs`; teste: `npm run test:craft` |
 | `win32.cjs` | Janela em primeiro plano (somente leitura) e teclas (`keybd_event`) nas poucas ações permitidas. Reconhece o jogo em cascata (`matchGame`: classe+título, título do jogador `window.gameTitle`, só título, só classe; último recurso `matchByExe`, nome do executável com `PROCESS_QUERY_LIMITED_INFORMATION`, em cache) e devolve `via` (qual estratégia valeu) e `gameWindowExists()` (`FindWindowW` pela classe `POEWindowClass`, só para o aviso "jogo não encontrado") e `gameElevated` (jogo como administrador e o Guia não; `OpenProcessToken` + `TokenElevation`, em cache por processo) |
 | `poe-paths.cjs` | Acha o `Client.txt` (Steam, GGG, Epic) |
 | `store.cjs` | Config e estado em JSON no `userData` |

@@ -3,6 +3,7 @@
 Movido do `STATUS.md`. Notas completas de cada versão em `releases/`; detalhes técnicos de 0.4.10 a 0.5.4 em [releases/NOTAS_TECNICAS_0.4-0.5.md](releases/NOTAS_TECNICAS_0.4-0.5.md).
 
 - **Próxima** (sem número): ver [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md).
+- **0.6.0** (publicada, 30/11/2026): Simulador de Craft (BETA), app completo em português e inglês, tela de abertura transparente, ícones e imagens dentro do app, botão ! de problemas (administrador, atalho recusado, jogo não encontrado) e grande redução de memória. Notas em [releases/v0.6.0.md](releases/v0.6.0.md).
 - **0.5.5** (publicada, 30/11/2026): aba Builds, Central de ajuda e engrenagem, aba Guias redesenhada com 3 guias novos, Discord no rodapé, selo da live corrigido (Cloudflare), F6 mais rápido e revisão completa de segurança e das regras da GGG. Notas em [releases/v0.5.5.md](releases/v0.5.5.md).
 - **0.5.4** (publicada, 30/11/2026): auditoria GGG, detecção do jogo em cascata, aviso de atalho recusado, itens em português, F6 mais rápido. Notas em [releases/v0.5.4.md](releases/v0.5.4.md).
 - **0.5.3** (publicada, 29/11/2026): checagem de preço completa, Regex e Mapas redesenhados, overlays padronizados.

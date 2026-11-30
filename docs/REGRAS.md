@@ -57,6 +57,7 @@ Detalhes em [SEGURANCA.md](SEGURANCA.md). Resumo:
   `public/data/names-pt.json`, gerados por `scripts/import-poe2db-names.mjs` e `scripts/merge-names-extra.mjs` (currencies,
   essências, presságios, runas e núcleos d'alma, a partir de `scripts/names-pt-extra.txt`). Limite conhecido: os modificadores de
   mapa em português ainda são rótulos curtos nossos (em inglês usam o texto oficial); mods de item vêm do texto copiado do jogo.
+- **Ícones e imagens do jogo ficam dentro do app** (decisão do autor, 30/11/2026): moedas, essências, presságios, runas, ossos etc. em `public/icons/ninja` (`npm run icons`, mapa nome → arquivo em `public/data/icons.json`, lido pelo `IconsService`) e as imagens das bases do Craft em `public/icons/bases` (`npm run craft:data`). Para um ícone novo, **procure no `IconsService` antes de pedir à internet**; a internet só entra como reserva para item novo que ainda não foi baixado. Rode `npm run icons` ao trocar de liga/patch.
 - Arquivos sempre em **UTF-8 sem BOM**. No Windows PowerShell 5.1, não use `Get-Content`/`Set-Content`
   sem `-Encoding` para editar código: isso corrompe acentos.
 

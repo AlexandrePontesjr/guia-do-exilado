@@ -4,6 +4,7 @@ import { bridge } from '../../core/bridge';
 import { ConfigService } from '../../core/config.service';
 import { DataService } from '../../core/data.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
+import { IconsService } from '../../core/icons.service';
 import { IconComponent } from '../../shared/icon.component';
 import { SelectComponent, SelectOption } from '../../shared/select.component';
 
@@ -61,6 +62,7 @@ export class EconomyComponent implements OnInit {
   private cfg = inject(ConfigService);
   private game = inject(DataService);
   private i18n = inject(I18n);
+  private icons = inject(IconsService);
 
   protected readonly kinds = KINDS;
   protected readonly league = signal('');
@@ -237,6 +239,7 @@ export class EconomyComponent implements OnInit {
   }
 
   private async loadKind(kind: string): Promise<void> {
+    await this.icons.load();
     const r = await bridge.price.ninja(this.league(), kind);
     if (!r.ok) throw new Error(r.error);
     if (!r.data) return;
@@ -246,7 +249,7 @@ export class EconomyComponent implements OnInit {
       kind,
       id,
       name: l.name,
-      icon: l.image ? CDN + l.image : '',
+      icon: this.icons.get(l.name) || (l.image ? CDN + l.image : ''),
       div: l.value,
       ex: exRate ? l.value * exRate : null,
       change: l.change,

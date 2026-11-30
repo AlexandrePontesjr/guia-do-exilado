@@ -85,6 +85,10 @@ else
   });
 console.log(`campanha: ${Object.keys(guideEn).length} passos e ${bonusesEn.length} bônus em inglês`);
 
+/* 3b) craft: toda classe do índice tem nome nos dois idiomas */
+const craftIndex = JSON.parse(fs.readFileSync(path.join(root, 'public/data/craft/index.json'), 'utf8'));
+for (const c of craftIndex.classes) if (!pt.has('craft.class.' + c.slug) || !en.has('craft.class.' + c.slug)) fail(`craft: falta o nome da classe ${c.slug} (craft.class.${c.slug})`);
+
 /* 4) builds */
 for (const b of data('builds.json').builds) if (!b.summaryEn) fail(`build sem resumo em inglês: ${b.id}`);
 

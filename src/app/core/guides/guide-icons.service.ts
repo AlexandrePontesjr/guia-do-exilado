@@ -1,5 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { bridge } from '../bridge';
+import { IconsService } from '../icons.service';
 
 const CDN = 'https://web.poecdn.com';
 
@@ -11,15 +12,17 @@ const CDN = 'https://web.poecdn.com';
 export class GuideIconsService {
   private readonly map = signal<Record<string, string>>({});
   private started = false;
+  private readonly local = inject(IconsService);
 
   /** Ícone pelo nome em inglês (ou '' se não houver). */
   icon(name: string): string {
-    return this.map()[name.toLowerCase()] ?? '';
+    return this.local.get(name) || (this.map()[name.toLowerCase()] ?? '');
   }
 
   load(): void {
     if (this.started) return;
     this.started = true;
+    void this.local.load();
     void this.fetch();
   }
 

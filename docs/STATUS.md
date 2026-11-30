@@ -1,13 +1,13 @@
 # Estado do projeto
 
-Última atualização: 30/11/2026 · versão **0.5.5** (notas em [releases/v0.5.5.md](releases/v0.5.5.md)); última Release publicada: **v0.5.5**
+Última atualização: 30/11/2026 · versão **0.6.0** (notas em [releases/v0.6.0.md](releases/v0.6.0.md)); última Release publicada: **v0.6.0**
 
 Este arquivo é o ponto de partida para retomar o trabalho (inclusive num chat novo). **Mantenha-o curto (até ~70 linhas)**: o que
 não for "estado atual" tem lugar próprio, listado em "Onde está cada coisa".
 
 ## Para retomar rápido
 
-1. **A última Release é a v0.5.5** (portátil + instalador; tag `v0.5.5` no commit da versão). Código e docs estão em `main`. Próxima versão:
+1. **A última Release é a v0.6.0** (portátil + instalador; tag `v0.6.0` no commit da versão). Código e docs estão em `main`. Próxima versão:
    só quando o autor pedir. Este chat ficou para **caçar bugs** (relatos de jogadores); as melhorias são tratadas em outro chat.
 2. **Subir só quando o autor mandar.** Fluxo: varredura de privacidade → commit (identidade `zahduk`, termina com a linha
    `Co-Authored-By` pedida pelo ambiente) → `git push origin main` → `scripts/publish-release.ps1 -Tag vX.Y.Z -NotesFile docs/releases/vX.Y.Z.md`
@@ -22,10 +22,8 @@ não for "estado atual" tem lugar próprio, listado em "Onde está cada coisa".
 
 ## Em desenvolvimento (sem número)
 
-**App completo em inglês** (guias, campanha, builds, mensagens): ver [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md); regra nova em REGRAS 4 (`npm run check:i18n`). A issue #3 do GitHub (cliente do jogo em português) já tem tradutor de item desde a 0.5.4; falta o autor confirmar no jogo.
-
-Aba **Guias** redesenhada, 3 guias novos, rodapé com Discord, a aba **Builds** e a **Central de ajuda** (botão ? ao lado da engrenagem de Configurações) (catálogo de 10 builds de criadores, com a arte oficial das ascendências).
-Detalhes em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md); como criar um guia em [funcionalidades/guias.md](funcionalidades/guias.md); como cadastrar uma build em [funcionalidades/builds.md](funcionalidades/builds.md).
+Nada pendente: a 0.6.0 acabou de sair (Craft BETA, app em pt e en, abertura nova, ícones dentro do app, aviso !). Próximas notas vão para [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md).
+A issue #3 do GitHub (cliente do jogo em português) já tem tradutor de item desde a 0.5.4; falta o autor confirmar no jogo.
 
 ## Bugs em investigação
 
@@ -52,6 +50,9 @@ Detalhes em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md); co
 
 ## Próximos passos
 
+- **Simulador de Craft (Ferramentas → Craft, BETA, saiu na 0.6.0):** próximos passos no [funcionalidades/craft.md](funcionalidades/craft.md). Fase 1 (emulador): bancada com ícone da moeda no mouse, moedas (+Greater/Perfect), essências, presságios (Sinistral/Dextral, Whittling, Greater), pool com chances e gasto em poe.ninja. Como funciona e o que falta (Profanar/Revelar, Vaal, importar item, calculadora, simulador): [funcionalidades/craft.md](funcionalidades/craft.md); estudo do Craft of Exile 2: [ESTUDO_CRAFT.md](ESTUDO_CRAFT.md).
+- **Testes no jogo adiados pelo autor** (30/11/2026): tudo o que está em [TESTES_PENDENTES.md](TESTES_PENDENTES.md) (idioma do jogo automático, app em inglês, jogo não encontrado, administrador, pré-aquecimento das janelas, RAM no jogo) será feito depois.
+
 - **Checagem de preço, próximas fases:** marcar enchants/anoints ("Allocates ..." com preço dos óleos, como o EE2), histórico de preço, ligas privadas (login), atalho extra de wiki. (Editor de runas e texto do item em português já existem.) A primeira versão saiu na 0.5.3; estudo do Exiled Exchange 2 em [ESTUDO_PRICE_CHECK.md](ESTUDO_PRICE_CHECK.md) (referência clonada em `_referencia\Exiled-Exchange-2`, fora do projeto).
 - ~~Detectar jogo como administrador~~ (feito, sem versão: aviso em Configurações → Atalhos e `jogo como administrador` no `debug.log`); regex de vendedor/gemas em português (os padrões são do texto em inglês).
 - **Coleções de regex por build**: trocar a coleção muda as favoritas do F6 e da Campanha (ideia do wireframe; fora das versões atuais).
@@ -73,6 +74,7 @@ Detalhes em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md); co
 | Segurança, privacidade, regras da GGG | [SEGURANCA.md](SEGURANCA.md) · [PRIVACIDADE.md](PRIVACIDADE.md) · [POLITICAS_GGG.md](POLITICAS_GGG.md) |
 | O que existe em cada aba | [funcionalidades/visao-por-aba.md](funcionalidades/visao-por-aba.md) |
 | Checagem de preço · GuideEngine · Guias · Builds | [checagem-preco](funcionalidades/checagem-preco.md) · [guide-engine](funcionalidades/guide-engine.md) · [guias](funcionalidades/guias.md) · [builds](funcionalidades/builds.md) |
+| Simulador de Craft: como funciona · estudo do Craft of Exile 2 | [funcionalidades/craft.md](funcionalidades/craft.md) · [ESTUDO_CRAFT.md](ESTUDO_CRAFT.md) |
 | Limitações conhecidas · otimização (RAM/CPU, regras para não pesar) | [LIMITACOES.md](LIMITACOES.md) · [OTIMIZACAO.md](OTIMIZACAO.md) |
 | O que o autor ainda precisa testar no jogo | [TESTES_PENDENTES.md](TESTES_PENDENTES.md) |
 | Migração dos módulos do Exile-UI | [migracao-exile-ui.md](migracao-exile-ui.md) |
