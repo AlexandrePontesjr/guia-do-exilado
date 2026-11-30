@@ -2,14 +2,15 @@
 /**
  * Guia do Exilado — processo principal do Electron.
  *
- * Postura anti-cheat (ver docs/SEGURANCA.md):
+ * Postura anti-cheat (ver docs/SEGURANCA.md e docs/POLITICAS_GGG.md):
  *  - Só lê o Client.txt que o jogo grava em disco.
- *  - Consulta qual janela está em primeiro plano (classe/título), sem abrir o processo do jogo.
+ *  - Consulta qual janela está em primeiro plano (classe/título). Como ÚLTIMO recurso para reconhecer o jogo, consulta o nome
+ *    do executável da janela com PROCESS_QUERY_LIMITED_INFORMATION apenas (sem leitura nem escrita de memória; ver win32.cjs).
  *  - Nunca lê memória, nunca injeta código, nunca captura a tela.
- *  - Regex/strings são copiadas para a área de transferência; o jogador cola com Ctrl+V.
- *  - Item info lê a área de transferência (o jogador copia o item com Ctrl+Alt+C).
- *  - Única exceção: a omnikey (CapsLock por padrão, pode ser desligada), que transforma UMA tecla
- *    apertada pelo jogador em UM Ctrl+Alt+C (cópia do item, ação local do cliente), como o Exile-UI.
+ *  - A área de transferência só é lida por causa de uma ação do jogador no jogo (copiar um item), com o PoE2 em foco.
+ *  - Teclas enviadas ao jogo, sempre por UMA ação do jogador e só com o PoE2 em foco (lista completa em docs/SEGURANCA.md):
+ *    omnikey e checagem de preço (um Ctrl+Alt+C), chat macros/hideout (uma mensagem), menu rápido de regex (Ctrl+F e Ctrl+V
+ *    para colar a busca no campo, opcional) e o ESC repassado (um toque curto = um ESC).
  */
 const { app, BrowserWindow, ipcMain, clipboard, powerMonitor, shell, dialog, screen, globalShortcut, Tray, Menu, nativeImage, protocol, net } = require('electron');
 const { pathToFileURL } = require('url');
@@ -182,9 +183,15 @@ const RENDERER_DIR = path.join(__dirname, '..', 'dist', 'guia-do-exilado', 'brow
 
 function registerOverlayProtocol() {
   protocol.handle('gde', (req) => {
-    const rel = decodeURIComponent(new URL(req.url).pathname).replace(/^\/+/, '') || 'index.html';
+    let rel;
+    try {
+      rel = decodeURIComponent(new URL(req.url).pathname).replace(/^\/+/, '') || 'index.html';
+    } catch {
+      return new Response('', { status: 400 });
+    }
     const file = path.normalize(path.join(RENDERER_DIR, rel));
-    if (!file.startsWith(RENDERER_DIR)) return new Response('', { status: 404 });
+    // Com o separador no fim: uma pasta irmã de nome parecido ("browser-x") não passa no teste.
+    if (file !== RENDERER_DIR && !file.startsWith(RENDERER_DIR + path.sep)) return new Response('', { status: 404 });
     return net.fetch(pathToFileURL(file).toString());
   });
 }
@@ -1174,7 +1181,9 @@ async function clipboardTickInner() {
 function startClipboardWatch() {
   const enabled = config?.itemInfo?.enabled !== false || config?.price?.enabled !== false;
   if (enabled && !clipTimer) {
-    void readClipboardText().then((t) => (lastClip = t)); // ignora o que já estava copiado antes
+    // Não lê o conteúdo da área de transferência ao ligar (política da GGG: só por ação do jogador no jogo). O número de
+    // sequência do Windows basta para ignorar o que já estava copiado antes.
+    lastClip = '';
     lastSeq = clipboardSequence();
     dlog('item info ligado', { seq: lastSeq });
     clipTimer = setInterval(() => {
@@ -1260,7 +1269,8 @@ function closeMacroMenu() {
 
 /** Uma escolha do jogador = uma mensagem no chat (Enter, Ctrl+V, Enter). */
 async function sendChatCommand(command) {
-  const text = String(command || '').slice(0, 256);
+  // Uma tecla = uma mensagem: só a primeira linha vale (quebra de linha no texto enviaria mais de uma mensagem).
+  const text = String(command || '').split(/\r?\n/)[0].trim().slice(0, 256);
   if (!text || !foregroundInfo().poeFocused) return;
   suppressClipUntil = Date.now() + 2000;
   const previous = await readClipboardText();
@@ -1368,6 +1378,10 @@ function closeRegexMenu() {
   regexWin?.hide();
 }
 
+/** Esperas (ms) antes do Ctrl+F e entre o Ctrl+F e o Ctrl+V (testado pelo autor no jogo em 30/11/2026: 15 + 45 ficou ótimo). */
+const PASTE_WAIT_BEFORE_FIND = 15;
+const PASTE_WAIT_BEFORE_PASTE = 45;
+
 /** Uma escolha do jogador = a busca vai para a área de transferência e (opcional) para o campo de busca. */
 function pickRegex(id, variantIndex) {
   const item = regexItems().find((s) => s.id === String(id));
@@ -1385,11 +1399,12 @@ function pickRegex(id, variantIndex) {
   dlog('regex rapida', { id: item.id });
   // Com o PoE2 em primeiro plano: Ctrl+F (foca o campo de busca) e Ctrl+V (cola a busca).
   if (q.autoPaste !== false && foregroundInfo().poeFocused) {
-    // Esperas mínimas: 30 ms para a tecla da escolha soltar; 70 ms para o jogo focar o campo antes de colar.
+    // Esperas: a 1ª deixa a tecla da escolha soltar; a 2ª dá tempo ao jogo de focar o campo antes de colar.
+    // Só mudam o tempo, não a quantidade de teclas: uma escolha do jogador = Ctrl+F e Ctrl+V, como antes.
     setTimeout(() => {
       sendCtrlTap(0x46);
-      setTimeout(() => sendCtrlTap(0x56), 70);
-    }, 30);
+      setTimeout(() => sendCtrlTap(0x56), PASTE_WAIT_BEFORE_PASTE);
+    }, PASTE_WAIT_BEFORE_FIND);
   }
 }
 
@@ -1583,6 +1598,11 @@ function registerIpc() {
     const prev = config;
     // Só aceita objeto simples (um null ou texto vindo de um bug da tela não pode apagar os ajustes).
     if (!next || typeof next !== 'object' || Array.isArray(next)) return false;
+    // A posição do HUD é gravada aqui (ao soltar o arrasto) e a tela não recebe essa mudança: sem isto, o próximo ajuste feito
+    // na tela devolvia a posição antiga e o HUD voltava ao lugar anterior na próxima abertura.
+    if (prev?.hud?.pos && next.hud && typeof next.hud === 'object') {
+      next.hud = { ...next.hud, pos: prev.hud.pos, posH: prev.hud.posH, posV: prev.hud.posV };
+    }
     config = next;
     configStore.write(config);
     if (prev?.log?.file !== config?.log?.file || prev?.log?.character !== config?.log?.character) startWatcher();

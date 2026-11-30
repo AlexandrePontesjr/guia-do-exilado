@@ -81,6 +81,12 @@ entrada de área, arena, gemas, anel, runa, frascos...) são arte do **Path of E
 usados como referência visual nesta ferramenta de fã gratuita, como no Exile-UI (de onde foram copiados).
 Os demais ícones (ouro, livro, pontos de passiva etc.) foram desenhados para este projeto.
 
+## Arte das ascendências (aba Builds)
+
+As ilustrações em `public/builds/` (Deadeye, Gemling Legionnaire, Tactician, Martial Artist, Disciple of Varashta, Lich, Abyssal Lich e Oracle)
+são arte oficial do **Path of Exile 2 © Grinding Gear Games** (as "BaseClassIllustrations" das ascendências, baixadas do CDN do PoE2DB em
+30/11/2026), usadas nesta ferramenta de fã gratuita e sem fins comerciais.
+
 ## Missões e recompensas
 
 `public/data/quests.json` (missões e recompensas oficiais) foi gerado por

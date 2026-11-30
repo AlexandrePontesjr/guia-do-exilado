@@ -1,43 +1,104 @@
 <div class="guides-body">
   @if (!guide()) {
     <!-- ===================== Biblioteca ===================== -->
+    <div class="search">
+      <app-icon name="search" [size]="20" />
+      <input type="search" [value]="query()" (input)="query.set($any($event.target).value)" [placeholder]="'guides.search' | t" />
+    </div>
+
+    <div class="filters">
+      <div class="cats">
+        <button [class.on]="cat() === 'all'" (click)="cat.set('all')">{{ 'guides.cat.all' | t }}</button>
+        @for (c of categories; track c) {
+          <button [class.on]="cat() === c" (click)="cat.set(c)">{{ 'guides.cat.' + c | t }}</button>
+        }
+      </div>
+      <div class="levels" [attr.aria-label]="'guides.levelHelp' | t">
+        @for (l of levels; track l) {
+          <button [class]="'lv ' + l" [class.on]="level() === l" (click)="setLevel(l)" [title]="'guides.lvl.' + l + '.d' | t">
+            <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            {{ 'guides.lvl.' + l | t }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="mine">
+      <button [class.on]="view() === 'fav'" (click)="setView('fav')"><app-icon name="star" [size]="16" /> {{ 'guides.view.fav' | t }} <em>{{ count('fav') }}</em></button>
+      <button [class.on]="view() === 'later'" (click)="setView('later')"><app-icon name="bookmark" [size]="16" /> {{ 'guides.view.later' | t }} <em>{{ count('later') }}</em></button>
+      <button [class.on]="view() === 'recent'" (click)="setView('recent')"><app-icon name="timer" [size]="16" /> {{ 'guides.view.recent' | t }} <em>{{ count('recent') }}</em></button>
+      @if (hasFilter()) {
+        <button class="clear" (click)="clearFilters()">{{ 'guides.clear' | t }}</button>
+      }
+    </div>
+
     <div class="lib">
-      @for (g of guides; track g.id) {
-        <button class="g-card" (click)="open(g)">
+      @for (g of filtered(); track g.id) {
+        <div class="g-card" role="button" tabindex="0" (click)="open(g)" (keydown.enter)="$event.target === $event.currentTarget && open(g)">
           <div class="g-art" aria-hidden="true">
             @if (g.cover) {
               <img [src]="g.cover" alt="" />
             } @else {
-              <app-icon name="hammer" [size]="84" [stroke]="1.1" />
+              <app-icon name="hammer" [size]="64" [stroke]="1.1" />
             }
+            <span class="g-actions">
+              <button type="button" [class.on]="isLater(g.id)" [title]="(isLater(g.id) ? 'guides.delLater' : 'guides.addLater') | t" (click)="toggle('later', g.id, $event)"><app-icon name="bookmark" [size]="17" /></button>
+              <button type="button" [class.on]="isFav(g.id)" [title]="(isFav(g.id) ? 'guides.delFav' : 'guides.addFav') | t" (click)="toggle('fav', g.id, $event)"><app-icon name="star" [size]="17" /></button>
+            </span>
           </div>
           <div class="g-info">
-            <span class="g-cat">{{ g.category }} · {{ g.level }}</span>
+            <span class="g-cat">{{ 'guides.cat.' + g.category | t }} · <b [class]="'lvl ' + g.level">{{ 'guides.lvl.' + g.level | t }}</b></span>
             <h2>{{ g.title }}</h2>
             <p>{{ g.desc }}</p>
             <div class="g-foot">
-              <span class="min"><app-icon name="timer" [size]="17" /> {{ g.readMin }} {{ 'guides.readMin' | t }}</span>
-              <span class="read">{{ 'guides.read' | t }} →</span>
+              <span class="min"><app-icon name="timer" [size]="15" /> {{ g.readMin }} min</span>
+              <span class="read">
+                @if (isDone(g.id)) {
+                  {{ 'guides.done' | t }} ✓
+                } @else if (started(g.id)) {
+                  {{ 'guides.continue' | t }} →
+                } @else {
+                  {{ 'guides.read' | t }} →
+                }
+              </span>
             </div>
           </div>
-        </button>
+        </div>
+      } @empty {
+        <p class="empty">{{ 'guides.empty' | t }}</p>
       }
     </div>
 
-    <p class="lib-note"><app-icon name="book" [size]="20" /> {{ 'guides.more' | t }}</p>
+    <p class="lib-note">{{ 'guides.count' | t: { n: filtered().length } }}</p>
   } @else {
     <!-- ===================== Leitor ===================== -->
     @let g = guide()!;
-    <button class="back" (click)="back()"><app-icon name="arrowLeft" [size]="16" /> {{ 'guides.library' | t }}</button>
-    <h1 class="g-title">{{ g.title }}</h1>
+    <div class="rtop">
+      <button class="back" (click)="back()"><app-icon name="arrowLeft" [size]="16" /> {{ 'guides.back' | t }}</button>
+      <span class="crumb">{{ 'guides.cat.' + g.category | t }} / {{ g.title }}</span>
+    </div>
 
     <div class="reader">
       <nav class="toc">
-        <span class="cap">{{ 'guides.contents' | t }}</span>
+        <span class="cap">{{ 'guides.inGuide' | t }}</span>
         @for (c of g.chapters; track c.id; let i = $index) {
           <button [class.on]="chapter() === i" (click)="go(i)"><i>{{ num(i) }}</i> {{ c.title }}</button>
         }
       </nav>
+
+      <div class="rmain">
+        @if (g.cover) {
+          <div class="hero"><img [src]="g.cover" alt="" /></div>
+        }
+        <div class="meta">
+          <span class="g-cat">{{ 'guides.cat.' + g.category | t }} · <b [class]="'lvl ' + g.level">{{ 'guides.lvl.' + g.level | t }}</b></span>
+          <span class="meta-actions">
+            <button [class.on]="isLater(g.id)" (click)="toggle('later', g.id)"><app-icon name="bookmark" [size]="16" /> {{ (isLater(g.id) ? 'guides.delLater' : 'guides.addLater') | t }}</button>
+            <button [class.on]="isFav(g.id)" (click)="toggle('fav', g.id)"><app-icon name="star" [size]="16" /> {{ (isFav(g.id) ? 'guides.delFav' : 'guides.addFav') | t }}</button>
+          </span>
+        </div>
+        <h1 class="g-title">{{ g.title }}</h1>
+        <p class="rmin"><app-icon name="timer" [size]="15" /> {{ g.readMin }} {{ 'guides.readMin' | t }} · {{ 'guides.chap' | t: { n: chapter() + 1, total: g.chapters.length } }}</p>
 
       <article class="chap">
         @if (current(); as c) {
@@ -53,9 +114,7 @@
                   @for (s of segs(b.text); track $index) {
                     @if (s.b) {
                       <b>{{ s.t }}</b>
-                    } @else {
-                      {{ s.t }}
-                    }
+                    } @else {<span>{{ s.t }}</span>}
                   }
                 </p>
               }
@@ -84,9 +143,7 @@
                           @for (s of segs(it.desc); track $index) {
                             @if (s.b) {
                               <strong>{{ s.t }}</strong>
-                            } @else {
-                              {{ s.t }}
-                            }
+                            } @else {<span>{{ s.t }}</span>}
                           }
                         </p>
                       </div>
@@ -132,9 +189,7 @@
                   @for (s of segs(b.note); track $index) {
                     @if (s.b) {
                       <b>{{ s.t }}</b>
-                    } @else {
-                      {{ s.t }}
-                    }
+                    } @else {<span>{{ s.t }}</span>}
                   }
                 </p>
               }
@@ -143,14 +198,12 @@
                   @for (s of segs(b.text); track $index) {
                     @if (s.b) {
                       <b>{{ s.t }}</b>
-                    } @else {
-                      {{ s.t }}
-                    }
+                    } @else {<span>{{ s.t }}</span>}
                   }
                 </div>
               }
               @case ('table') {
-                <div class="gtable">
+                <div class="gtable" [style.--cols]="cols(b.head.length, b.rows)">
                   <div class="tr head">
                     @for (h of b.head; track h) {
                       <span>{{ h }}</span>
@@ -171,7 +224,22 @@
               @case ('image') {
                 <figure class="gimg">
                   <img [src]="b.src" [alt]="b.alt" loading="lazy" />
+                  @if (b.caption) {
+                    <figcaption>{{ b.caption }}</figcaption>
+                  }
                 </figure>
+              }
+              @case ('code') {
+                <div class="code">
+                  <span class="code-label">{{ b.label }}</span>
+                  <div class="code-row">
+                    <code>{{ b.pattern }}</code>
+                    <button (click)="copy(b.pattern)"><app-icon [name]="copiedPattern() === b.pattern ? 'check' : 'copy'" [size]="16" /> {{ (copiedPattern() === b.pattern ? 'guides.copied' : 'guides.copy') | t }}</button>
+                  </div>
+                  @if (b.note) {
+                    <small>{{ b.note }}</small>
+                  }
+                </div>
               }
               @case ('workshop') {
                 <app-workshop />
@@ -192,6 +260,7 @@
           </footer>
         }
       </article>
+      </div>
     </div>
   }
 </div>

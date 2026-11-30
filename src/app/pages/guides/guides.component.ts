@@ -1,24 +1,59 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { bridge } from '../../core/bridge';
 import { DataService } from '../../core/data.service';
-import { CRAFT_BASICO, GUIDES } from '../../core/guides/craft-basico';
 import { GuideIconsService } from '../../core/guides/guide-icons.service';
-import type { Guide } from '../../core/guides/guide-types';
+import { GUIDE_CATEGORIES, GUIDE_LEVELS, type Guide, type GuideBlock, type GuideCategory, type GuideLevel } from '../../core/guides/guide-types';
+import { GUIDES } from '../../core/guides/guides-index';
 import { TPipe } from '../../core/i18n/i18n';
 import { IconComponent } from '../../shared/icon.component';
 import { DecisionTreeComponent } from './decision-tree.component';
 import { WorkshopComponent } from './workshop.component';
 
 const KEY = 'gde.guides.v1';
+const KEY2 = 'gde.guides.v2';
 
 interface Seg {
   t: string;
   b: boolean;
 }
 
+/** Dados do leitor guardados no aparelho (favoritos, ler mais tarde, histórico, lidos). */
+interface Saved {
+  fav: string[];
+  later: string[];
+  recent: string[];
+  done: string[];
+}
+
+type View = 'all' | 'fav' | 'later' | 'recent';
+
+/** Minúsculas e sem acentos, para a busca. */
+const norm = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+function blockText(b: GuideBlock): string {
+  switch (b.t) {
+    case 'p':
+    case 'callout':
+      return b.text;
+    case 'rarity':
+    case 'cur':
+      return b.items.map((i) => i.name + ' ' + i.desc).join(' ');
+    case 'flow':
+      return b.note + ' ' + b.curName;
+    case 'table':
+      return [...b.head, ...b.rows.flat()].join(' ');
+    case 'code':
+      return b.label + ' ' + b.pattern + ' ' + (b.note ?? '');
+    case 'image':
+      return b.alt + ' ' + (b.caption ?? '');
+    default:
+      return '';
+  }
+}
+
 /**
- * Aba Guias: biblioteca de guias e leitor com capítulos. O conteúdo vive em core/guides (texto original,
- * conferido nas páginas do PoE2DB). Ícones das currencies vêm do poe.ninja; sem rede, o guia funciona sem eles.
+ * Aba Guias: biblioteca (busca, categorias, dificuldade, favoritos, ler mais tarde, histórico) e leitor com
+ * capítulos. O conteúdo vive em core/guides. Ícones das currencies vêm do poe.ninja; sem rede, o guia funciona sem eles.
  */
 @Component({
   selector: 'app-guides',
@@ -31,14 +66,53 @@ export class GuidesComponent {
   protected icons = inject(GuideIconsService);
   private game = inject(DataService);
 
-  protected readonly guides = GUIDES;
+  protected readonly categories = GUIDE_CATEGORIES;
+  protected readonly levels = GUIDE_LEVELS;
+
   /** Guia aberto (null = biblioteca). */
   protected readonly openId = signal<string | null>(null);
   protected readonly chapter = signal(0);
-  private progress: Record<string, number> = this.load();
+
+  // Filtros da biblioteca
+  protected readonly query = signal('');
+  protected readonly cat = signal<GuideCategory | 'all'>('all');
+  protected readonly level = signal<GuideLevel | null>(null);
+  protected readonly view = signal<View>('all');
+
+  private progress: Record<string, number> = this.loadProgress();
+  protected readonly saved = signal<Saved>(this.loadSaved());
+  protected readonly copiedPattern = signal('');
 
   protected readonly guide = computed<Guide | null>(() => GUIDES.find((g) => g.id === this.openId()) ?? null);
   protected readonly current = computed(() => this.guide()?.chapters[this.chapter()] ?? null);
+
+  /** Texto pesquisável de cada guia (título, descrição, capítulos e conteúdo), sem acentos. */
+  private readonly index = new Map<string, string>(
+    GUIDES.map((g) => [
+      g.id,
+      norm([g.title, g.desc, ...g.chapters.map((c) => [c.title, c.intro ?? '', ...c.blocks.map(blockText)].join(' '))].join(' ')),
+    ]),
+  );
+
+  protected readonly filtered = computed<Guide[]>(() => {
+    const words = norm(this.query().trim()).split(/\s+/).filter(Boolean);
+    const cat = this.cat();
+    const lvl = this.level();
+    const view = this.view();
+    const s = this.saved();
+    const list = GUIDES.filter((g) => {
+      if (cat !== 'all' && g.category !== cat) return false;
+      if (lvl && g.level !== lvl) return false;
+      if (view === 'fav' && !s.fav.includes(g.id)) return false;
+      if (view === 'later' && !s.later.includes(g.id)) return false;
+      if (view === 'recent' && !s.recent.includes(g.id)) return false;
+      const text = this.index.get(g.id) ?? '';
+      return words.every((w) => text.includes(w));
+    });
+    return view === 'recent' ? [...list].sort((a, b) => s.recent.indexOf(a.id) - s.recent.indexOf(b.id)) : list;
+  });
+
+  protected readonly hasFilter = computed(() => !!this.query().trim() || this.cat() !== 'all' || !!this.level() || this.view() !== 'all');
 
   constructor() {
     this.icons.load();
@@ -53,9 +127,17 @@ export class GuidesComponent {
         }
       }
     });
+    effect(() => {
+      const v = this.saved();
+      try {
+        localStorage.setItem(KEY2, JSON.stringify(v));
+      } catch {
+        /* sem espaço */
+      }
+    });
   }
 
-  private load(): Record<string, number> {
+  private loadProgress(): Record<string, number> {
     try {
       return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, number>;
     } catch {
@@ -63,9 +145,20 @@ export class GuidesComponent {
     }
   }
 
+  private loadSaved(): Saved {
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY2) ?? '{}') as Partial<Saved>;
+      const arr = (x: unknown): string[] => (Array.isArray(x) ? x.filter((i): i is string => typeof i === 'string') : []);
+      return { fav: arr(v.fav), later: arr(v.later), recent: arr(v.recent), done: arr(v.done) };
+    } catch {
+      return { fav: [], later: [], recent: [], done: [] };
+    }
+  }
+
   protected open(g: Guide): void {
     this.openId.set(g.id);
     this.chapter.set(Math.min(this.progress[g.id] ?? 0, g.chapters.length - 1));
+    this.saved.update((s) => ({ ...s, recent: [g.id, ...s.recent.filter((i) => i !== g.id)].slice(0, 20) }));
   }
 
   protected back(): void {
@@ -74,7 +167,11 @@ export class GuidesComponent {
 
   protected go(i: number): void {
     this.chapter.set(i);
-    document.querySelector('.guides-body')?.scrollTo({ top: 0 });
+    document.querySelector('.guides-body')?.closest('.content')?.scrollTo({ top: 0 });
+    const g = this.guide();
+    if (g && i === g.chapters.length - 1) {
+      this.saved.update((s) => (s.done.includes(g.id) ? s : { ...s, done: [...s.done, g.id] }));
+    }
   }
 
   protected next(): void {
@@ -86,9 +183,67 @@ export class GuidesComponent {
     if (this.chapter() > 0) this.go(this.chapter() - 1);
   }
 
+  protected isFav(id: string): boolean {
+    return this.saved().fav.includes(id);
+  }
+
+  protected isLater(id: string): boolean {
+    return this.saved().later.includes(id);
+  }
+
+  protected toggle(list: 'fav' | 'later', id: string, ev?: Event): void {
+    ev?.stopPropagation();
+    this.saved.update((s) => ({ ...s, [list]: s[list].includes(id) ? s[list].filter((i) => i !== id) : [...s[list], id] }));
+  }
+
+  protected count(view: View): number {
+    const s = this.saved();
+    return view === 'fav' ? s.fav.length : view === 'later' ? s.later.length : s.recent.length;
+  }
+
+  protected clearFilters(): void {
+    this.query.set('');
+    this.cat.set('all');
+    this.level.set(null);
+    this.view.set('all');
+  }
+
+  protected setView(v: View): void {
+    this.view.set(this.view() === v ? 'all' : v);
+  }
+
+  protected setLevel(l: GuideLevel): void {
+    this.level.set(this.level() === l ? null : l);
+  }
+
+  /** Há capítulo salvo além do primeiro (selo "Continuar"). */
+  protected started(id: string): boolean {
+    return (this.progress[id] ?? 0) > 0 && !this.isDone(id);
+  }
+
+  protected isDone(id: string): boolean {
+    return this.saved().done.includes(id);
+  }
+
+  protected async copy(pattern: string): Promise<void> {
+    await bridge.clipboard.write(pattern);
+    this.copiedPattern.set(pattern);
+    setTimeout(() => this.copiedPattern.set(''), 1600);
+  }
+
   /** Divide "texto **negrito** texto" em pedaços, sem usar innerHTML. */
   protected segs(text: string): Seg[] {
     return this.game.localize(text).split('**').map((t, i) => ({ t, b: i % 2 === 1 }));
+  }
+
+  /**
+   * Colunas da tabela. Com 2 colunas, a proporção segue o tamanho do texto (explicações longas ganham espaço);
+   * com mais, a primeira é estreita (ex.: nível).
+   */
+  protected cols(n: number, rows: string[][]): string {
+    if (n > 2) return `minmax(3.5rem, 0.45fr) repeat(${n - 1}, minmax(0, 1fr))`;
+    const avg = (i: number): number => (rows.reduce((sum, r) => sum + (r[i]?.length ?? 0), 0) || 1) / (rows.length || 1);
+    return avg(1) > avg(0) * 2 ? '1fr 2.4fr' : '1.6fr 1fr';
   }
 
   protected num(i: number): string {
@@ -113,6 +268,4 @@ export class GuidesComponent {
   protected openLink(url: string): void {
     void bridge.files.openExternal(url);
   }
-
-  protected readonly first = CRAFT_BASICO;
 }

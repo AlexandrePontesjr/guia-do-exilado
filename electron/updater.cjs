@@ -5,8 +5,8 @@
  *
  * - Versão instalada (NSIS): baixa o instalador, roda em modo silencioso (/S) e reabre o app.
  * - Versão portátil: baixa o novo portátil para a mesma pasta e o abre.
- * Só baixa arquivos de releases deste repositório (github.com), confere o tamanho e,
- * quando o GitHub informa, o SHA-256.
+ * Só baixa arquivos de releases deste repositório (github.com), confere o tamanho e o SHA-256
+ * informado pelo GitHub (sem SHA-256 a atualização é recusada).
  */
 const { app } = require('electron');
 const fs = require('node:fs');
@@ -116,8 +116,16 @@ class Updater {
       await new Promise((r) => out.end(r));
     }
     if (asset.size && done !== asset.size) throw new Error('Download incompleto');
+    // O SHA-256 informado pelo GitHub é obrigatório: sem ele não há como saber se o EXE baixado é o que foi publicado.
     const digest = String(asset.digest || '');
-    if (digest.startsWith('sha256:') && digest.slice(7) !== hash.digest('hex')) throw new Error('Arquivo corrompido (SHA-256 diferente)');
+    if (!digest.startsWith('sha256:')) {
+      fs.rmSync(tmp, { force: true });
+      throw new Error('A Release não informa o SHA-256 do arquivo; atualização recusada por segurança.');
+    }
+    if (digest.slice(7).toLowerCase() !== hash.digest('hex')) {
+      fs.rmSync(tmp, { force: true });
+      throw new Error('Arquivo corrompido (SHA-256 diferente)');
+    }
     fs.renameSync(tmp, dest);
   }
 

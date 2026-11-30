@@ -8,8 +8,8 @@ import type { Guide } from './guide-types';
 export const CRAFT_BASICO: Guide = {
   id: 'craft-basico',
   title: 'Craft básico',
-  category: 'Crafting',
-  level: 'Iniciante',
+  category: 'crafting',
+  level: 'iniciante',
   readMin: 6,
   cover: 'guides/craft-basico.webp',
   desc: 'Aprenda a transformar uma base comum em um equipamento útil e saiba quando vale a pena investir suas currencies.',
@@ -192,5 +192,3 @@ export const CRAFT_BASICO: Guide = {
     },
   ],
 };
-
-export const GUIDES: Guide[] = [CRAFT_BASICO];

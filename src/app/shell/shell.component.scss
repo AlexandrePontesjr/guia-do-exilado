@@ -73,6 +73,53 @@
   -webkit-app-region: no-drag;
 }
 
+/* Botões de ajuda e configurações, logo à esquerda dos botões nativos da janela */
+.tools {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  margin-top: -10px;
+  -webkit-app-region: no-drag;
+}
+.tool {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+  &:hover {
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text);
+  }
+  &.active {
+    border-color: var(--copper-dim);
+    background: rgba(194, 122, 67, 0.22);
+    color: #f4ebde;
+  }
+}
+
+/* Janelas estreitas: com o item Builds o menu tem 8 abas, então fica mais compacto para caber sem rolar para o lado */
+@media (max-width: 1180px) {
+  .topbar {
+    gap: 14px;
+    padding-left: 22px;
+  }
+  .nav-item {
+    padding-left: 5px;
+    padding-right: 5px;
+    letter-spacing: 0.03em;
+  }
+}
+
 .nav-item {
   position: relative;
   padding: 14px clamp(6px, 0.75vw, 12px) 16px;
@@ -118,6 +165,7 @@
 
 /* Rodapé: estado do log, personagem, cronômetro, atualização e assinatura */
 .statusbar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 22px;

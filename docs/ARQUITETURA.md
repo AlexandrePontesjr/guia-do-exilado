@@ -85,7 +85,7 @@ Avança pelo `areaId` do log: ao entrar na área de destino do passo, vai para o
 - personagem em outro ponto da campanha: pula para o ato/passo dele (depois de um login ou ao abrir o app);
 - passos puláveis são resincronizados olhando poucas etapas à frente, ignorando cidades e a área do próprio passo.
 
-Há um teste de simulação (motor real com serviços falsos) descrito em [STATUS.md](STATUS.md).
+Há um teste de simulação (motor real com serviços falsos) descrito em [funcionalidades/guide-engine.md](funcionalidades/guide-engine.md).
 
 ### Config (`core/config.service.ts`)
 

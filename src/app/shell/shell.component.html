@@ -12,6 +12,16 @@
       <a [routerLink]="item.path" routerLinkActive="active" class="nav-item">{{ item.label | t }}</a>
     }
   </nav>
+
+  <!-- Ajuda e Configurações: ficam ao lado dos botões da janela (minimizar, maximizar, fechar) -->
+  <div class="tools">
+    <button type="button" class="tool" [class.active]="help.open()" (click)="help.toggle()" [title]="'help.btn' | t" [attr.aria-label]="'help.btn' | t">
+      <app-icon name="help" [size]="20" />
+    </button>
+    <a class="tool" routerLink="/configuracoes" routerLinkActive="active" [title]="'nav.settings' | t" [attr.aria-label]="'nav.settings' | t">
+      <app-icon name="gear" [size]="20" />
+    </a>
+  </div>
 </header>
 
 <main class="content">
@@ -69,4 +79,5 @@
   <app-channel-badge />
 </footer>
 
+<app-help-dialog />
 <app-intro />

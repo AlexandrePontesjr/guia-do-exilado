@@ -28,8 +28,31 @@ transferência só **uma vez por tecla apertada** (a frase "uma ação por tecla
   decidido pelo autor seguindo o PoE Overlay (que faz o mesmo); sem direito de leitura/escrita de memória.
 - Pedidos automáticos na abertura (dados públicos do trade): aceitos pelo autor.
 - **Decisão do autor (2026-11-29): ícones e imagens da GGG e do PoE2 podem ser usados** (o app é gratuito, sem assinatura, pagamento
-  ou monetização; a regra da GGG é contra receita comercial com a propriedade intelectual). Os ícones de `public/icons/game/` e as
-  imagens de `web.poecdn.com` ficam. Continua valendo: manter o aviso de não afiliação e nunca monetizar.
+  ou monetização; a regra da GGG é contra receita comercial com a propriedade intelectual). Os ícones de `public/icons/game/`, as
+  imagens de `web.poecdn.com` e a arte oficial das ascendências em `public/builds/` (aba Builds) ficam. Continua valendo: manter o aviso de não afiliação e nunca monetizar.
+
+## Auditoria de 2026-11-30 (revisão completa do código)
+
+Revisão de todo o código do processo principal (`electron/`), dos serviços do app e dos arquivos novos, conferida contra as seções 2, 3, 5 e 6 abaixo.
+
+**Corrigido nesta auditoria**
+- A área de transferência era lida **uma vez ao ligar** o app, sem o PoE2 em foco. Agora só o número de sequência do Windows é consultado ao ligar; o conteúdo só é lido por ação do jogador no jogo.
+- Chat macros: o comando passa a ter **uma linha só** (uma tecla = uma mensagem, mesmo que o texto salvo tenha quebra de linha).
+- Atualizador: sem o SHA-256 informado pelo GitHub a atualização é **recusada** (antes seguia sem conferir).
+- Frase oficial de não afiliação em Configurações › Sobre (português e inglês), além do README e do NOTICE.
+
+**Em conformidade (conferido no código)**
+- Teclas enviadas ao jogo só em `pickRegex` (F6), omnikey, checagem de preço, chat macros/hideout e ESC repassado; todas disparadas por tecla ou clique do jogador e só com o PoE2 em foco; nenhuma por timer, log ou evento.
+- Sem leitura/escrita de memória, sem injeção, sem captura de tela, sem OCR. O único `capturePage` é o dos testes de visual (`GDE_SNAPSHOT_DIR`).
+- Sem login, sem chaves ou segredos no binário (os segredos da Twitch ficam no GitHub e na Cloudflare).
+- Rede: hosts em lista fechada, `X-Rate-Limit-*`/`Retry-After` respeitados (`trade.cjs`), cache e espera máxima de 1,5 s; o app não envia dado pessoal.
+
+**Pontos de atenção (decididos pelo autor; não violam o texto das regras, mas são os mais próximos do limite)**
+1. **`OpenProcess` com `PROCESS_QUERY_LIMITED_INFORMATION`** (só o nome do executável, último recurso de detecção do jogo): é o único lugar que abre um handle de processo (decisão de 29/11/2026). O checklist da seção 6 diz "não abre handle": esta é a exceção documentada. **Conferido no código-fonte em 30/11/2026:** o PoE Overlay Community Fork (MIT) reconhece o jogo pelo caminho do executável da janela ativa (`electron/game.ts` compara o nome com `pathofexile*.exe` e o título), obtido pela biblioteca `node-window-manager`, cuja função `getWindowProcess` (`lib/windows.cc`) faz `OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)` + `QueryFullProcessImageNameW` + `CloseHandle`, **a mesma chamada do Guia**. Diferença: lá isso é o método principal e roda a cada 500 ms; aqui é só o último recurso, com cache por janela. Isso mostra que ferramentas conhecidas fazem o mesmo, mas **não é uma aprovação da GGG**: o direito pedido não permite ler nem escrever memória (documentação da Microsoft).
+2. **F6 com colar automático envia Ctrl+F e Ctrl+V** por escolha. Lido por analogia com a regra de que uma mensagem de chat (Enter, Ctrl+V, Enter) conta como uma ação, é uma ação só (buscar um texto). Quem quiser a leitura mais estrita desliga "Colar na busca do vendedor" em Regex › Ajustes.
+3. **Endpoints internos do site de trade** (`/api/trade2/*`) e do poe.ninja: a seção 5 pede só endpoints documentados, mas o checklist aceita o site de trade "como o Exiled Exchange 2 faz". O User-Agent identifica o app, sem e-mail de contato (a regra do contato vale para a API OAuth, que o app não usa).
+4. **Pedidos automáticos de dados públicos** (listas de modificadores/itens/moedas, a cada 12 h, e ícones de moedas ao abrir os Guias), sem tecla do jogador. Aceito pelo autor em 29/11/2026.
+5. **Executável não assinado** (aviso do SmartScreen).
 
 ## 1. Tipos de aplicação (developer/docs)
 

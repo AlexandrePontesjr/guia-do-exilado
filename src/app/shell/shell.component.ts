@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { bridge } from '../core/bridge';
+import { HelpService } from '../core/help.service';
 import { HudSyncService } from '../core/hud-sync.service';
 import { I18n, TPipe } from '../core/i18n/i18n';
 import { LevelService } from '../core/level.service';
@@ -13,11 +14,12 @@ import { WidgetSyncService } from '../core/widget-sync.service';
 import { IconComponent } from '../shared/icon.component';
 import { EmblemComponent } from '../shared/emblem.component';
 import { ChannelBadgeComponent } from '../shared/channel-badge.component';
+import { HelpDialogComponent } from '../shared/help-dialog.component';
 import { IntroComponent } from '../shared/intro.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, EmblemComponent, ChannelBadgeComponent, IntroComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, EmblemComponent, ChannelBadgeComponent, IntroComponent, HelpDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
@@ -28,6 +30,7 @@ export class ShellComponent {
   protected level = inject(LevelService);
   protected updates = inject(UpdateService);
   protected i18n = inject(I18n);
+  protected help = inject(HelpService);
   private router = inject(Router);
   /** Instanciado aqui para os alarmes seguirem contando (e tocando) mesmo sem abrir a aba. */
   private readonly tools = inject(ToolsService);
@@ -41,9 +44,9 @@ export class ShellComponent {
     { path: '/regex', icon: 'search', label: 'nav.regex' },
     { path: '/mapas', icon: 'compass', label: 'nav.maps' },
     { path: '/guias', icon: 'book', label: 'nav.guides' },
+    { path: '/builds', icon: 'swords', label: 'nav.builds' },
     { path: '/economia', icon: 'coins', label: 'nav.economy' },
     { path: '/ferramentas', icon: 'sliders', label: 'nav.tools' },
-    { path: '/configuracoes', icon: 'gear', label: 'nav.settings' },
   ];
 
   constructor() {

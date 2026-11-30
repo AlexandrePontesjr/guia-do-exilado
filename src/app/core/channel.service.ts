@@ -4,6 +4,9 @@ import { bridge, type ChannelStatus } from './bridge';
 /** Canais públicos do autor (Zahduk). */
 export const TWITCH_URL = 'https://www.twitch.tv/zahduk';
 export const YOUTUBE_URL = 'https://www.youtube.com/@zahduk';
+export const DISCORD_URL = 'https://discord.gg/aby2dDHtgt';
+export const GITHUB_URL = 'https://github.com/zahduk/guia-do-exilado';
+export const DOCS_URL = 'https://github.com/zahduk/guia-do-exilado/tree/main/docs';
 
 /** Estado da live para o selo do rodapé; o processo principal só lê um JSON público do GitHub. */
 @Injectable({ providedIn: 'root' })

@@ -198,6 +198,13 @@ const SHIM = `(function () {
   window.exilado = new Proxy({}, { get: function (t, k) { return api[k] || deep(); } });
 })();`;
 
+/** Envia um arquivo; se a leitura falhar no meio, encerra a conexão em vez de deixar o erro sem tratamento. */
+function pipeFile(file, res) {
+  const stream = fs.createReadStream(file);
+  stream.on('error', () => res.destroy());
+  stream.pipe(res);
+}
+
 class ObsServer {
   /**
    * @param {() => object} getConfig configuração atual do app
@@ -314,9 +321,14 @@ class ObsServer {
   serveApp(res, pathname, key) {
     const root = this.rendererDir;
     if (!root) return void res.writeHead(404).end();
-    const rel = decodeURIComponent(pathname.replace(/^\/app\/?/, '')) || 'index.html';
+    let rel;
+    try {
+      rel = decodeURIComponent(pathname.replace(/^\/app\/?/, '')) || 'index.html';
+    } catch {
+      return void res.writeHead(400).end(); // endereço com % inválido: não derruba o app
+    }
     const file = path.normalize(path.join(root, rel));
-    if (!file.startsWith(root) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return void res.writeHead(404).end();
+    if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return void res.writeHead(404).end();
     const ext = path.extname(file).toLowerCase();
     const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon' };
     if (rel === 'index.html') {
@@ -325,10 +337,25 @@ class ObsServer {
       return void res.writeHead(200, { 'Content-Type': types['.html'] }).end(html);
     }
     res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream' });
-    fs.createReadStream(file).pipe(res);
+    pipeFile(file, res);
   }
 
+  /** Qualquer erro numa conexão (endereço estranho, arquivo que sumiu) vira uma resposta de erro, nunca uma falha do app. */
   handle(req, res) {
+    try {
+      this.handleInner(req, res);
+    } catch (err) {
+      this.log?.('obs-server', { error: String(err?.message || err).slice(0, 120) });
+      try {
+        if (!res.headersSent) res.writeHead(400);
+        res.end();
+      } catch {
+        /* conexão já fechada */
+      }
+    }
+  }
+
+  handleInner(req, res) {
     const host = String(req.headers.host || '');
     const okHost = host === `127.0.0.1:${this.port}` || host === `localhost:${this.port}`;
     if (!okHost || (req.method !== 'GET' && req.method !== 'HEAD')) {
@@ -353,7 +380,7 @@ class ObsServer {
     if (url.pathname === '/obs-api/rrweb.js' || url.pathname === '/obs-api/rrweb.css') {
       const js = url.pathname.endsWith('.js');
       res.writeHead(200, { 'Content-Type': js ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8' });
-      fs.createReadStream(path.join(__dirname, 'vendor', js ? 'rrweb.min.js' : 'rrweb.css')).pipe(res);
+      pipeFile(path.join(__dirname, 'vendor', js ? 'rrweb.min.js' : 'rrweb.css'), res);
       return;
     }
     if (url.pathname === '/obs-api/config') {

@@ -19,6 +19,7 @@ export const routes: Routes = [
       { path: 'atos', redirectTo: 'campanha' },
       { path: 'mapas', loadComponent: () => import('./pages/maps/maps.component').then((m) => m.MapsComponent) },
       { path: 'guias', loadComponent: () => import('./pages/guides/guides.component').then((m) => m.GuidesComponent) },
+      { path: 'builds', loadComponent: () => import('./pages/builds/builds.component').then((m) => m.BuildsComponent) },
       { path: 'economia', loadComponent: () => import('./pages/economy/economy.component').then((m) => m.EconomyComponent) },
       // Profit Calculator, Craft e Macros agora ficam dentro de Ferramentas.
       { path: 'profit', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=profit') },

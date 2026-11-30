@@ -3,10 +3,13 @@
  * Detecção da janela em primeiro plano (somente leitura).
  *
  * Segurança / anti-cheat:
- *  - Usa apenas GetForegroundWindow + GetClassNameW + GetWindowTextW (user32).
- *  - NÃO abre handle do processo do jogo, NÃO lê memória, NÃO injeta nada.
- *    É o mesmo tipo de consulta que qualquer barra de tarefas ou gravador de tela faz.
- *  - A única entrada de teclado é a omnikey opcional (ver sendAdvancedCopy).
+ *  - Para saber se o jogo está em foco usa GetForegroundWindow + GetClassNameW + GetWindowTextW (user32): o mesmo tipo de
+ *    consulta que qualquer barra de tarefas ou gravador de tela faz.
+ *  - ÚNICA exceção (último recurso, só quando classe e título não reconhecem o jogo): consulta o nome do executável da janela
+ *    em primeiro plano com OpenProcess + PROCESS_QUERY_LIMITED_INFORMATION (o direito do Gerenciador de Tarefas; decisão do autor
+ *    em 29/11/2026, como o PoE Overlay). Sem leitura nem escrita de memória, sem injeção; o handle é fechado na hora.
+ *  - Teclas enviadas (keybd_event), todas por UMA ação do jogador e só com o PoE2 em foco: omnikey e checagem de preço
+ *    (Ctrl+Alt+C), chat macros/hideout (Enter, Ctrl+V, Enter), menu rápido de regex (Ctrl+F e Ctrl+V) e o ESC repassado.
  */
 
 let api = null;

@@ -1,16 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { ChannelService, TWITCH_URL, YOUTUBE_URL } from '../core/channel.service';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { ChannelService, DISCORD_URL, TWITCH_URL, YOUTUBE_URL } from '../core/channel.service';
+import { DISCORD_PATH, TWITCH_PATH, YOUTUBE_PATH } from '../core/brand-paths';
 import { I18n, TPipe } from '../core/i18n/i18n';
 
-/** Logos de marca (simple-icons, CC0). */
-const TWITCH_PATH =
-  'M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z';
-const YOUTUBE_PATH =
-  'M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z';
-
 /**
- * Selo do canal no rodapé: ao vivo na Twitch (ponto pulsando, jogo da live) ou, quando offline,
- * o canal do YouTube com um atalho pequeno para a Twitch.
+ * Selo do canal no rodapé. Offline: Discord com frases que rolam para cima, à direita junto do YouTube e da Twitch,
+ * que ficam como ícones. Ao vivo na Twitch: o Discord vira só o ícone e a Twitch mostra "Ao vivo · Vem assistir!".
  */
 @Component({
   selector: 'app-channel-badge',
@@ -22,10 +17,25 @@ const YOUTUBE_PATH =
 export class ChannelBadgeComponent {
   protected ch = inject(ChannelService);
   private i18n = inject(I18n);
+  protected readonly discordPath = DISCORD_PATH;
+  protected readonly discordUrl = DISCORD_URL;
+  protected readonly phrases = ['channel.dc1', 'channel.dc2', 'channel.dc3', 'channel.dc4'];
+  /** Frase mostrada agora e a anterior (a que sai rolando para cima). */
+  protected readonly idx = signal(0);
+  protected readonly prevIdx = computed(() => (this.idx() + this.phrases.length - 1) % this.phrases.length);
   protected readonly twitchPath = TWITCH_PATH;
   protected readonly youtubePath = YOUTUBE_PATH;
   protected readonly twitchUrl = TWITCH_URL;
   protected readonly youtubeUrl = YOUTUBE_URL;
+
+  constructor() {
+    // As frases só rolam com a live offline; ao vivo o temporizador nem existe.
+    effect((onCleanup) => {
+      if (this.ch.status()?.live) return;
+      const id = setInterval(() => this.idx.update((i) => (i + 1) % this.phrases.length), 3600);
+      onCleanup(() => clearInterval(id));
+    });
+  }
 
   protected readonly tip = computed(() => {
     const s = this.ch.status();

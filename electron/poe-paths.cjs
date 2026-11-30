@@ -44,7 +44,14 @@ function steamLibraries() {
   return [...new Set(roots)];
 }
 
+/**
+ * A lista de pastas é calculada uma vez e guardada por 10 minutos: montar a lista olha todas as letras de unidade, e uma
+ * unidade de rede desconectada pode travar o app por vários segundos a cada chamada (o modo automático chama de 15 em 15 s).
+ */
+let foldersCache = { at: 0, list: [] };
+
 function gameFolders() {
+  if (foldersCache.list.length && Date.now() - foldersCache.at < 10 * 60 * 1000) return foldersCache.list;
   const folders = [];
   for (const lib of steamLibraries()) folders.push(path.join(lib, 'steamapps', 'common', 'Path of Exile 2'));
   for (const d of drives()) {
@@ -55,7 +62,8 @@ function gameFolders() {
     folders.push(path.join(d, 'Program Files', 'Epic Games', 'PathOfExile2'));
     folders.push(path.join(d, 'Epic Games', 'PathOfExile2'));
   }
-  return [...new Set(folders)];
+  foldersCache = { at: Date.now(), list: [...new Set(folders)] };
+  return foldersCache.list;
 }
 
 /** Retorna os candidatos encontrados, o mais recentemente modificado primeiro. */

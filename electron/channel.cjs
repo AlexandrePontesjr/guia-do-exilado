@@ -9,8 +9,19 @@
  */
 const { net } = require('electron');
 
-const STATUS_URL = 'https://raw.githubusercontent.com/zahduk/guia-do-exilado/status/twitch.json';
-const POLL_MS = 5 * 60 * 1000;
+/**
+ * Endereço do Cloudflare Worker do autor (cloudflare/twitch-status/): consulta a Twitch na hora e responde em cache
+ * por ~45 s. Publicado em 30/11/2026 (ver cloudflare/twitch-status/README.md). Vazio = só o GitHub.
+ */
+const WORKER_URL = 'https://guia-twitch-status.zahduk.workers.dev/';
+/** Reserva: arquivo público gravado pelo robô do GitHub Actions (atualiza de tempos em tempos, pode atrasar horas). */
+const GITHUB_URL = 'https://raw.githubusercontent.com/zahduk/guia-do-exilado/status/twitch.json';
+const STATUS_URLS = [WORKER_URL, GITHUB_URL].filter(Boolean);
+/**
+ * Com o Worker, consulta a cada 3 minutos (o plano grátis da Cloudflare tem 100 mil pedidos por dia: 3 min por usuário
+ * dá ~480/dia, o que aguenta centenas de pessoas; se acabar, o app cai no arquivo do GitHub). Só com o GitHub: 5 min.
+ */
+const POLL_MS = WORKER_URL ? 3 * 60 * 1000 : 5 * 60 * 1000;
 /** Status mais velho que isso é ignorado (o robô parou ou o GitHub atrasou). */
 const MAX_AGE_MS = 40 * 60 * 1000;
 
@@ -51,12 +62,25 @@ class ChannelWatcher {
   async check() {
     if (!this.enabled() || process.env.GDE_FAKE_LIVE) return this.status;
     try {
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), 10000);
-      const res = await net.fetch(STATUS_URL, { signal: ctl.signal, headers: { 'Cache-Control': 'no-cache' } });
-      clearTimeout(t);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const raw = JSON.parse((await res.text()).slice(0, 4000));
+      let raw = null;
+      let lastError = null;
+      for (const url of STATUS_URLS) {
+        const ctl = new AbortController();
+        const t = setTimeout(() => ctl.abort(), 10000);
+        try {
+          const res = await net.fetch(url, { signal: ctl.signal, headers: { 'Cache-Control': 'no-cache' } });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const parsed = JSON.parse((await res.text()).slice(0, 4000));
+          if (typeof parsed.live !== 'boolean') throw new Error('resposta sem "live"');
+          raw = parsed;
+          break;
+        } catch (err) {
+          lastError = err;
+        } finally {
+          clearTimeout(t);
+        }
+      }
+      if (!raw) throw lastError || new Error('sem endereço de status');
       const updated = Date.parse(raw.updated);
       const fresh = Number.isFinite(updated) && Date.now() - updated < MAX_AGE_MS;
       this.set({
