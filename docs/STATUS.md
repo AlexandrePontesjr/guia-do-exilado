@@ -1,6 +1,6 @@
 # Estado do projeto
 
-Última atualização: 29/11/2026 · versão **0.5.3** (notas em [releases/v0.5.3.md](releases/v0.5.3.md)); última Release publicada: **v0.5.3**
+Última atualização: 30/11/2026 · versão **0.5.4** (notas em [releases/v0.5.4.md](releases/v0.5.4.md)); última Release publicada: **v0.5.4**
 
 > 0.4.10: o painel da Campanha usa `public/art/ato-N.webp` (1–4 e interlúdios 5–7; o endgame, ato 8 só nos dados, reaproveita o ato-7). Guia para gerar
 > as imagens em [ARTE_PROMPTS.md](ARTE_PROMPTS.md); regras da GGG resumidas em [POLITICAS_GGG.md](POLITICAS_GGG.md). A arte dos interlúdios
@@ -48,7 +48,7 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
    `Co-Authored-By` pedida pelo ambiente) → `git push origin main` → `scripts/publish-release.ps1 -Tag vX.Y.Z -NotesFile docs/releases/vX.Y.Z.md`
    (envia o portátil e o instalador; o script envia uma cópia, então funciona mesmo com o EXE aberto). Detalhes em [REGRAS](REGRAS.md).
 3. **EXE de teste**: `npm run dist:teste` gera em `release-teste/` sem mexer na versão. **Não suba o número da versão a cada teste**:
-   só quando o autor pedir uma versão. A última Release publicada é a **v0.5.3**.
+   só quando o autor pedir uma versão. A última Release publicada é a **v0.5.4**.
 4. **Testar sem tocar na config real**: `GDE_USER_DATA=<pasta> GDE_SNAPSHOT_DIR=<pasta> GDE_SNAPSHOT_ROUTES=campanha,regex npx electron .`
    captura as janelas em PNG (ver [ARQUITETURA](ARQUITETURA.md)). Há também uma simulação do `GuideEngine` (serviços falsos) usada
    para validar respawn, troca de personagem e sincronização; os cenários estão descritos em "Guia" abaixo.
