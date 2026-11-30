@@ -51,6 +51,8 @@ export interface ExiladoPriceApi {
   blur(): void;
   leagues(): Promise<PriceReply<{ list: { id: string; text: string }[]; suggested: string }>>;
   data(): Promise<PriceReply<{ stats: unknown[]; items: unknown[]; static: unknown[] }>>;
+  /** Modificadores do site em português (br), para traduzir itens de um cliente em português. */
+  statsPt(): Promise<PriceReply<{ stats: unknown[]; items: unknown[]; static: unknown[] }>>;
   search(league: string, query: unknown): Promise<PriceReply<{ id: string; result: string[]; total: number; inexact: boolean }>>;
   fetch(ids: string[], queryId: string): Promise<PriceReply<unknown[]>>;
   exchange(league: string, query: unknown): Promise<PriceReply<{ id: string; total: number; result: unknown[] }>>;
@@ -197,6 +199,7 @@ function browserFallback(): ExiladoBridge {
       blur: () => {},
       leagues: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
       data: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+      statsPt: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
       search: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
       fetch: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
       exchange: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),

@@ -17,7 +17,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { LogWatcher } = require('./log-watcher.cjs');
 const { findClientLogs } = require('./poe-paths.cjs');
-const { foregroundHandle, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap } = require('./win32.cjs');
+const { setExtraTitle, foregroundHandle, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap } = require('./win32.cjs');
 const { JsonStore } = require('./store.cjs');
 const { Updater } = require('./updater.cjs');
 const { ChannelWatcher } = require('./channel.cjs');
@@ -135,6 +135,19 @@ function dlog(...args) {
     /* ignora */
   }
 }
+/** Atalhos que o Windows recusou (outro programa já usa a combinação): mostrados em Configurações. */
+let hotkeyConflicts = new Set();
+function tryRegister(accel, fn) {
+  try {
+    // register() devolve false (sem erro) quando outro programa já usa a combinação.
+    if (globalShortcut.register(accel, fn)) return true;
+    dlog('atalho NÃO registrado (outro programa usa a tecla?)', { key: accel });
+  } catch (err) {
+    dlog('atalho falhou', { key: accel, err: err.message });
+  }
+  hotkeyConflicts.add(accel);
+  return false;
+}
 const priceState = { visible: false, locked: false, engaged: false, holdMods: [], anchor: { x: 0, y: 0 }, shownAt: 0, height: 400, pending: null, lastKey: 0, prevFg: null, gameHwnd: null, guardUntil: 0 };
 let priceWatch = null;
 let pricePoll = null;
@@ -229,7 +242,9 @@ function syncHotkeys(fg = stableForeground()) {
   const want = !fg.available || fg.poeFocused || priceFocused;
   if (want !== hotkeysActive) {
     // Só a classe da janela (nunca o título, que pode ter dados pessoais): serve para achar quem tira o foco do jogo.
-    dlog('foco', { jogo: want, classe: fg.className || '(nenhuma)', nossa: BrowserWindow.getFocusedWindow() !== null });
+    dlog('foco', { jogo: want, via: fg.via || '', classe: fg.className || '(nenhuma)', nossa: BrowserWindow.getFocusedWindow() !== null });
+    // Reconhecido por uma estratégia tolerante: registra o título (do jogo, sem dado pessoal) para ajustar a detecção.
+    if (fg.via && fg.via !== 'classe+título') dlog('jogo reconhecido por estratégia alternativa', { via: fg.via, titulo: fg.title, classe: fg.className });
     hotkeysActive = want;
     registerHotkeys();
   }
@@ -275,6 +290,7 @@ function stableForeground() {
 }
 
 function pollEnv() {
+  setExtraTitle(config?.window?.gameTitle);
   const fg = stableForeground();
   lastFg = fg;
   if (fg.poeFocused && fg.available) {
@@ -296,9 +312,9 @@ function pollEnv() {
   }
   const ours = BrowserWindow.getFocusedWindow() !== null;
   const idleSec = powerMonitor.getSystemIdleTime();
-  const env = { focusDetection: fg.available, poeFocused: fg.poeFocused, appFocused: ours, idleSec };
+  const env = { focusDetection: fg.available, poeFocused: fg.poeFocused, appFocused: ours, idleSec, hotkeyConflicts: [...hotkeyConflicts] };
   // Só avisa a janela principal quando algo mudou (o AFK só importa por segundo inteiro).
-  const envKey = `${env.focusDetection}|${env.poeFocused}|${env.appFocused}|${Math.floor(idleSec)}`;
+  const envKey = `${env.focusDetection}|${env.poeFocused}|${env.appFocused}|${Math.floor(idleSec)}|${env.hotkeyConflicts.join(',')}`;
   if (envKey !== lastEnvSent) {
     lastEnvSent = envKey;
     send(mainWin, 'env:update', env);
@@ -832,7 +848,8 @@ function openCraftOfExile(text) {
 }
 
 function looksLikeItem(text) {
-  return /^Item Class: /m.test(text) && /^Rarity: /m.test(text);
+  // Inglês ("Item Class:" / "Rarity:") ou português ("Classe do Item:" / "Raridade:").
+  return (/^Item Class: /m.test(text) && /^Rarity: /m.test(text)) || (/^Classe do Item: /m.test(text) && /^Raridade: /m.test(text));
 }
 
 function placeItemWindow() {
@@ -1096,13 +1113,22 @@ async function clipboardTickInner() {
     lastSeq = seq;
     return;
   }
+  // Política da GGG (overlays): a área de transferência só é lida por causa de uma ação do jogador no jogo.
+  // Cópias feitas fora do PoE2 (navegador, gerenciador de senhas...) nunca são lidas, nem descartadas depois.
+  const mayRead = () => {
+    const fg = foregroundInfo();
+    const priceWanted = !!priceState.pending && Date.now() < priceState.pending.until;
+    return !fg.available || fg.poeFocused || priceWanted || Date.now() < forceShowUntil || !!process.env.GDE_SNAPSHOT_DIR;
+  };
   if (seq !== null) {
     if (seq !== lastSeq) {
       lastSeq = seq;
-      changed = true;
-      text = await readClipboardText();
+      if (mayRead()) {
+        changed = true;
+        text = await readClipboardText();
+      }
     }
-  } else {
+  } else if (mayRead()) {
     text = await readClipboardText();
     if (text !== lastClip) changed = true;
   }
@@ -1359,10 +1385,11 @@ function pickRegex(id, variantIndex) {
   dlog('regex rapida', { id: item.id });
   // Com o PoE2 em primeiro plano: Ctrl+F (foca o campo de busca) e Ctrl+V (cola a busca).
   if (q.autoPaste !== false && foregroundInfo().poeFocused) {
+    // Esperas mínimas: 30 ms para a tecla da escolha soltar; 70 ms para o jogo focar o campo antes de colar.
     setTimeout(() => {
       sendCtrlTap(0x46);
-      setTimeout(() => sendCtrlTap(0x56), 120);
-    }, 80);
+      setTimeout(() => sendCtrlTap(0x56), 70);
+    }, 30);
   }
 }
 
@@ -1375,15 +1402,11 @@ function registerHotkeys() {
   closeRegexMenu();
   globalShortcut.unregisterAll();
   if (!hotkeysActive) return;
+  hotkeyConflicts = new Set(); // só refeito ao registrar de verdade: o aviso continua visível quando o jogador abre o Guia
   const hk = config?.hotkeys || {};
   // Chat macros: só funcionam depois que o jogador escolhe uma tecla.
   const bindFn = (accel, fn) => {
-    if (!accel) return;
-    try {
-      globalShortcut.register(accel, fn);
-    } catch (err) {
-      dlog('atalho falhou', { key: accel, err: err.message });
-    }
+    if (accel) tryRegister(accel, fn);
   };
   bindFn(hk.hideout, () => void sendChatCommand('/hideout'));
   if (config?.window?.escMenu !== false) bindFn('Escape', onEscHotkey);
@@ -1395,44 +1418,31 @@ function registerHotkeys() {
     bindFn(hk.priceCheck, () => startPriceCheck(false));
   }
   const bind = (accel, cmd) => {
-    if (!accel) return;
-    try {
-      globalShortcut.register(accel, () => send(mainWin, 'hud:command', cmd));
-    } catch (err) {
-      console.warn('[hotkey] falhou', accel, err.message);
-    }
+    if (accel) tryRegister(accel, () => send(mainWin, 'hud:command', cmd));
   };
   bind(hk.prev, { type: 'prev' });
   bind(hk.next, { type: 'next' });
   bind(hk.pause, { type: 'pause' });
   const omnikey = hk.omnikey ?? 'Capslock';
   if (omnikey && config?.itemInfo?.omnikey !== false) {
-    try {
-      const ok = globalShortcut.register(omnikey, () => {
-        // Só age com o PoE2 em primeiro plano: uma tecla do jogador = um Ctrl+Alt+C.
-        const fg = foregroundInfo();
-        dlog('omnikey', { poeFocused: fg.poeFocused, cls: fg.className });
-        if (!fg.poeFocused) return;
-        forceShowUntil = Date.now() + 1500;
-        sendAdvancedCopy();
-      });
-      dlog('omnikey registrada', { key: omnikey, ok });
-    } catch (err) {
-      dlog('omnikey falhou', { key: omnikey, err: err.message });
-    }
+    const ok = tryRegister(omnikey, () => {
+      // Só age com o PoE2 em primeiro plano: uma tecla do jogador = um Ctrl+Alt+C.
+      const fg = foregroundInfo();
+      dlog('omnikey', { poeFocused: fg.poeFocused, cls: fg.className });
+      if (!fg.poeFocused) return;
+      forceShowUntil = Date.now() + 1500;
+      sendAdvancedCopy();
+    });
+    dlog('omnikey registrada', { key: omnikey, ok });
   }
   if (hk.toggleHud) {
-    try {
-      globalShortcut.register(hk.toggleHud, () => {
-        config.hud = { ...(config.hud || {}), enabled: config?.hud?.enabled === false };
-        configStore.write(config);
-        send(mainWin, 'config:changed', config);
-        lastEnvKey = '';
-        pollEnv();
-      });
-    } catch {
-      /* ignora */
-    }
+    tryRegister(hk.toggleHud, () => {
+      config.hud = { ...(config.hud || {}), enabled: config?.hud?.enabled === false };
+      configStore.write(config);
+      send(mainWin, 'config:changed', config);
+      lastEnvKey = '';
+      pollEnv();
+    });
   }
 }
 
@@ -1704,6 +1714,7 @@ function registerIpc() {
   };
   ipcMain.handle('price:leagues', priceCall(() => trade.leagues()));
   ipcMain.handle('price:data', priceCall(() => trade.data()));
+  ipcMain.handle('price:stats-pt', priceCall(() => trade.statsPt()));
   ipcMain.handle('price:search', priceCall((league, query) => trade.search(String(league), query)));
   ipcMain.handle('price:fetch', priceCall((ids, queryId) => trade.fetchListings(ids, String(queryId))));
   ipcMain.handle('price:exchange', priceCall((league, query) => trade.exchange(String(league), query)));
@@ -1837,7 +1848,7 @@ app.whenReady().then(() => {
   createPriceWindow();
   trade = new TradeClient(dlog);
   // Aquece o cache (dados do site e liga) para a primeira checagem ser rápida.
-  if (config?.price?.enabled !== false) setTimeout(() => void trade.warmUp(config?.price?.league || ''), 4000);
+  if (config?.price?.enabled !== false) setTimeout(() => void trade.warmUp(config?.price?.league || '', config?.ui?.gameNames === 'pt'), 4000);
   registerHotkeys();
 
   // Atualizador: confere a última Release do GitHub ao abrir e a cada 6 horas.

@@ -82,6 +82,7 @@ contextBridge.exposeInMainWorld('exilado', {
     blur: () => ipcRenderer.send('price:blur'),
     leagues: () => ipcRenderer.invoke('price:leagues'),
     data: () => ipcRenderer.invoke('price:data'),
+    statsPt: () => ipcRenderer.invoke('price:stats-pt'),
     search: (league, query) => ipcRenderer.invoke('price:search', league, query),
     fetch: (ids, queryId) => ipcRenderer.invoke('price:fetch', ids, queryId),
     exchange: (league, query) => ipcRenderer.invoke('price:exchange', league, query),

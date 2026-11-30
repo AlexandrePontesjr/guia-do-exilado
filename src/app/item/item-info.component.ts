@@ -2,6 +2,7 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestro
 import { bridge } from '../core/bridge';
 import { I18n, TPipe } from '../core/i18n/i18n';
 import { modifiersPage, parseItem } from '../core/item-parser';
+import { ItemLangService } from '../core/item-lang.service';
 import { ConfigService } from '../core/config.service';
 import { MapInfoService } from '../core/map-info.service';
 import { DataService } from '../core/data.service';
@@ -25,7 +26,8 @@ export class ItemInfoComponent implements AfterViewInit, OnDestroy {
   private host = inject(ElementRef<HTMLElement>);
   private i18n = inject(I18n);
   private readonly raw = signal('');
-  protected readonly item = computed(() => parseItem(this.raw()));
+  private lang = inject(ItemLangService);
+  protected readonly item = computed(() => parseItem(this.lang.translate(this.raw())));
   private unsub: (() => void) | null = null;
   private ro: ResizeObserver | null = null;
 
@@ -138,6 +140,8 @@ export class ItemInfoComponent implements AfterViewInit, OnDestroy {
     this.unsub = bridge.item.onShow((text) => {
       this.expanded.set(this.cfg.config().mapInfo.compact === false);
       this.raw.set(text);
+      // Item de um cliente em português: carrega os dicionários e lê de novo quando chegarem.
+      if (this.lang.isPt(text)) void this.lang.load();
     });
   }
 
@@ -182,7 +186,7 @@ export class ItemInfoComponent implements AfterViewInit, OnDestroy {
     if (id === 'wiki' && main) void bridge.files.openExternal(wiki(main));
     else if (id === 'db' && main) void bridge.files.openExternal(db(main));
     else if (id === 'mods') void bridge.files.openExternal(db(modifiersPage(it)) + '#ModifiersCalc');
-    else if (id === 'craft') void bridge.item.craftOfExile(this.raw());
+    else if (id === 'craft') void bridge.item.craftOfExile(this.lang.translate(this.raw())); // o Craft of Exile importa o texto em inglês
     bridge.item.hide();
   }
 }

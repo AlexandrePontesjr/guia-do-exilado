@@ -4,6 +4,7 @@ import { bridge } from '../core/bridge';
 import { ConfigService } from '../core/config.service';
 import { TPipe, I18n } from '../core/i18n/i18n';
 import { parseItem, type ParsedItem } from '../core/item-parser';
+import { ItemLangService } from '../core/item-lang.service';
 import { CURRENCY_OPTIONS, LISTED_OPTIONS, applyQuality, buildPlan, withRange, type ItemFilterState, type Listing, type ListedOption, type NumFilter, type PricePlan, type StatFilter } from '../core/price/price-build';
 import { PriceDataService, type Augment } from '../core/price/price-data.service';
 import { PriceService, type ListingRow } from '../core/price/price.service';
@@ -38,6 +39,7 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
   private i18n = inject(I18n);
   private data = inject(PriceDataService);
   protected svc = inject(PriceService);
+  private itemLang = inject(ItemLangService);
 
   protected readonly item = signal<ParsedItem | null>(null);
   protected readonly plan = signal<PricePlan | null>(null);
@@ -246,7 +248,17 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     this.augQuery.set('');
     bridge.price.tip(null, 0);
     this.svc.reset();
-    const parsed = parseItem(text);
+    // Cliente em português: traduz o texto do item para o formato em inglês antes de ler.
+    if (this.itemLang.isPt(text)) {
+      this.preparing.set(true); // a primeira vez baixa as listas em português (alguns segundos)
+      const lerr = await this.itemLang.load();
+      this.preparing.set(false);
+      if (lerr) {
+        this.problem.set(lerr);
+        return;
+      }
+    }
+    const parsed = parseItem(this.itemLang.translate(text));
     this.item.set(parsed);
     if (!parsed) {
       this.problem.set(this.i18n.t('price.notItem'));

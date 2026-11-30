@@ -13,7 +13,9 @@ const path = require('node:path');
 const GGG = 'https://www.pathofexile.com';
 const NINJA = 'https://poe.ninja';
 /** Só estes hosts são acessados. */
-const ALLOWED_HOSTS = new Set(['www.pathofexile.com', 'poe.ninja']);
+const ALLOWED_HOSTS = new Set(['www.pathofexile.com', 'br.pathofexile.com', 'poe.ninja']);
+/** Site de trade em português: só a lista de modificadores, para traduzir itens copiados num cliente em português. */
+const GGG_PT = 'https://br.pathofexile.com';
 const MAX_WAIT_MS = 1500;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const NINJA_TTL_MS = 30 * 60 * 1000;
@@ -179,7 +181,9 @@ class TradeClient {
   }
 
   /** Carrega dados, liga e preços de câmbio antes do primeiro uso (falhas aqui não importam). */
-  async warmUp(league) {
+  async warmUp(league, pt = false) {
+    // Quem usa o jogo em português: já deixa a tradução pronta (o primeiro pedido ao site br leva alguns segundos).
+    if (pt) void this.statsPt().catch(() => null);
     const [, l] = await Promise.allSettled([this.data(), this.leagues()]);
     const id = league || (l.status === 'fulfilled' ? l.value.suggested : '');
     if (id) await this.ninja(id, 'Currency').catch(() => null);
@@ -205,6 +209,29 @@ class TradeClient {
       /* só não guarda em disco */
     }
     return this.remember('data', data);
+  }
+
+  /** Modificadores no site em português (br): ligam o texto em português ao id, igual nos dois idiomas. Guardado em disco por 12 h. */
+  async statsPt() {
+    const mem = this.cached('data-pt', DATA_TTL_MS);
+    if (mem) return mem;
+    const file = path.join(this.dataDir, 'trade-data-pt.json');
+    try {
+      const st = fs.statSync(file);
+      if (Date.now() - st.mtimeMs < DATA_TTL_MS) return this.remember('data-pt', JSON.parse(fs.readFileSync(file, 'utf8')));
+    } catch {
+      /* sem cache em disco */
+    }
+    // Modificadores, itens e moedas em português: mesmas listas e mesma ordem do site em inglês (ids iguais).
+    const [stats, items, stat] = await Promise.all([this.http(`${GGG_PT}/api/trade2/data/stats`), this.http(`${GGG_PT}/api/trade2/data/items`), this.http(`${GGG_PT}/api/trade2/data/static`)]);
+    const data = { stats: stats.result, items: items.result, static: stat.result };
+    try {
+      fs.mkdirSync(this.dataDir, { recursive: true });
+      fs.writeFileSync(file, JSON.stringify(data));
+    } catch {
+      /* só não guarda em disco */
+    }
+    return this.remember('data-pt', data);
   }
 
   async search(league, query) {

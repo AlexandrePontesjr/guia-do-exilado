@@ -115,7 +115,7 @@ export interface AppConfig {
   macros: { items: ChatMacro[] };
   updates: { autoCheck: boolean };
   ui: { lang: UiLang; gameNames: GameNamesMode; /** Tamanho do texto do app principal (1 = original; padrão 1,1). */ appScale?: number; };
-  window: { escMenu: boolean; startMinimized: boolean; disableGpu?: boolean };
+  window: { escMenu: boolean; startMinimized: boolean; disableGpu?: boolean; gameTitle?: string };
   /** Fonte de Navegador do OBS: espelho das janelas do app (HUD, popups e app aberto com ESC), servidor local com chave. */
   obs?: { enabled: boolean; port: number; key: string };
   itemInfo: { enabled: boolean; omnikey: boolean };
@@ -188,6 +188,8 @@ export interface EnvInfo {
   poeFocused: boolean;
   appFocused: boolean;
   idleSec: number;
+  /** Atalhos que o Windows recusou porque outro programa já usa a combinação. */
+  hotkeyConflicts?: string[];
 }
 
 /** Item de recompensa já interpretado, pronto para exibir. */

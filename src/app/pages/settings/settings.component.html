@@ -105,6 +105,16 @@
             <input class="text" [ngModel]="c().log.character" (change)="setCharacter($any($event.target).value)" [placeholder]="'set.character.ph' | t" />
           </div>
         </div>
+
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.gameTitle' | t }}</span>
+            <span class="d">{{ 'set.gameTitle.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <input class="text" [ngModel]="c().window.gameTitle ?? ''" (change)="setGameTitle($any($event.target).value)" [placeholder]="'set.gameTitle.ph' | t" />
+          </div>
+        </div>
       }
 
       <!-- ===================== Atalhos ===================== -->
@@ -113,6 +123,17 @@
           <h2>{{ 'set.nav.hotkeys' | t }}</h2>
           <p>{{ 'set.hotkeys.sub' | t }}</p>
         </header>
+
+        @if (conflicts().length) {
+          <div class="callout">
+            <app-icon name="info" [size]="20" />
+            <div>
+              <b>{{ 'set.hk.conflict' | t }}</b>
+              <p>{{ conflicts().join(', ') }}</p>
+              <p>{{ 'set.hk.conflict.d' | t }}</p>
+            </div>
+          </div>
+        }
 
         @for (g of hotkeyGroups; track g.id) {
           <h3 class="set-group">{{ 'set.hk.group.' + g.id | t }}</h3>

@@ -170,6 +170,13 @@ export class SettingsComponent {
     this.cfg.patch('log', { character: name.trim() });
   }
 
+  protected setGameTitle(text: string): void {
+    this.cfg.patch('window', { gameTitle: text.trim() });
+  }
+
+  /** Atalhos que o Windows recusou (outro programa usa a combinação). */
+  protected readonly conflicts = computed(() => this.log.env().hotkeyConflicts ?? []);
+
   protected patchBool(section: 'updates' | 'window' | 'hud' | 'itemInfo' | 'mapInfo' | 'price', key: string, ev: Event): void {
     this.cfg.patch(section, { [key]: (ev.target as HTMLInputElement).checked } as never);
   }

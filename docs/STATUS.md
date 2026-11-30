@@ -56,6 +56,10 @@ Outros documentos: [README](../README.md) (o que o app faz) · [ARQUITETURA](ARQ
 
 ## Falta o autor testar no jogo
 
+- **Auditoria 2026-11-29:** leitura da área de transferência só com o PoE2 em foco; detecção do jogo em cascata (classe+título,
+  título do jogador em Configurações → Jogo, só título, só classe, nome do executável); aviso de atalho recusado em Configurações →
+  Atalhos; menu F6 colando mais rápido (30 + 70 ms; se falhar às vezes, subir o segundo valor em `pickRegex`); item em português.
+
 - **Pós-0.5.2:** prévia do anúncio ao passar o mouse (posição ao lado da janela de preço, sem piscar), filtros novos de preço (soquetes, raridade, anunciado, moeda), grip/X dos overlays de alarme e notas no jogo, reabrir alarme, novas telas do Regex.
 - **Checagem de preço:** os dois atalhos (Ctrl+D fecha sozinho, Ctrl+Alt+D fixa), onde a janela abre (ao lado do painel do jogo), segurar Ctrl
   mantendo aberta, duplo clique nos campos de número (foco volta ao jogo no Enter), se o personagem ainda anda ao usar o atalho, se o
@@ -141,8 +145,15 @@ Modelo do Exiled Exchange 2 (estudo em [ESTUDO_PRICE_CHECK.md](ESTUDO_PRICE_CHEC
 - Atalhos globais não aceitam botões do mouse (limitação do Electron).
 - Item info ainda não mostra nível de item necessário por tier nem preço.
 - Map-info: modificadores novos do jogo aparecem como "não reconhecidos" até o `map-mods.json` ser atualizado.
-- O texto do item é lido no formato em inglês (cliente do jogo em inglês).
-- Tradução PT dos textos dos modificadores não existe (o poe2db os carrega por JavaScript).
+- **Cliente do jogo em português (novo, não publicado):** o texto do item copiado é traduzido para inglês antes de ser lido
+  (`src/app/core/item-lang.ts` + `item-lang.service.ts`). Rótulos vêm dos textos do cliente (EE2, MIT); modificadores, pelo id do site
+  (`br.pathofexile.com` ↔ `www`); nomes de itens/gemas/moedas pelas listas do trade alinhadas (99,7% de acerto contra o poe2db).
+  Testado só com itens montados a partir dos dados reais; **falta validar com cópias reais (Ctrl+Alt+C) de um cliente em português**
+  (cabeçalho `{ Modificador de Prefixo ... (Nível: N) }`, "(aumentado)", "Requisitos" são suposições). ~98% dos modificadores
+  traduzem exatos; textos iguais em português para dois ids diferentes (ex.: "Mapa contém" / "Área contém") podem cair no id errado.
+  Craft of Exile recebe o texto já em inglês.
+- **Regex (vendedor e gemas) só funciona com o cliente em inglês:** os padrões são trechos do texto em inglês. O `Client.txt` em
+  português (`is now level`, morte) também não foi verificado; a área (`Generating level`) não depende do idioma.
 - O guia da campanha e as recompensas permanentes só existem em português.
 - Os nomes das classes de item da Regex vêm da lista que o Exile-UI usa para o texto copiado do jogo; se algum padrão não casar no
   vendedor, ajustar em `src/app/core/vendor-regex.ts`.
