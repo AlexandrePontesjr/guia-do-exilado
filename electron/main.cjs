@@ -122,6 +122,11 @@ let lastEnvKey = '';
 // Estado do jogo visto pelo log: na tela de login/seleção de personagem ou dentro de uma área.
 const game = { atLogin: false, hasArea: false, campaign: false };
 let dragTimer = null;
+/**
+ * Passo do laço que arrasta os overlays (e do cursor no OBS). No Windows o relógio do Node anda em passos de ~15,6 ms:
+ * pedir 16 ms vira ~31 ms (cerca de 30 quadros por segundo); 8 ms dá ~64 (60 fps). Só mexe a janela quando o cursor muda de lugar.
+ */
+const DRAG_MS = 8;
 // Item info
 let clipTimer = null;
 let lastClip = '';
@@ -578,7 +583,7 @@ function createMainWindow() {
     backgroundColor: '#181613',
     title: 'Guia do Exilado',
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#0c0b0a', symbolColor: '#c9a27a', height: 40 },
+    titleBarOverlay: { color: '#00000000', symbolColor: '#c9a27a', height: 40 },
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -906,7 +911,7 @@ function registerWidgetIpc() {
       const z = overlayZoom();
       win.setBounds({ x, y, width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) });
       obsPushOverlay(kind);
-    }, 16);
+    }, DRAG_MS);
   });
   ipcMain.on('widget:drag-end', (_e, kind) => {
     if (!widgetDrag[kind]) return;
@@ -1070,6 +1075,7 @@ function createPriceWindow() {
   });
   priceWin.loadURL(overlayUrl('price', 'price'));
   priceWin.webContents.on('did-finish-load', () => applyZoom(priceWin));
+  priceWin.on('move', () => obsPushOverlay('price'));
   priceWin.on('closed', () => (priceWin = null));
 }
 
@@ -1097,6 +1103,7 @@ function createPriceTipWindow() {
   priceTipWin.setIgnoreMouseEvents(true);
   priceTipWin.loadURL(overlayUrl('price-tip', 'price'));
   priceTipWin.webContents.on('did-finish-load', () => applyZoom(priceTipWin));
+  priceTipWin.on('move', () => obsPushOverlay('pricetip'));
   priceTipWin.on('closed', () => (priceTipWin = null));
 }
 
@@ -1192,6 +1199,7 @@ function doShowPrice(text, locked) {
   send(priceWin, 'price:show', { text, locked: !!locked });
   placePriceWindow();
   priceWin.showInactive();
+  if (obs?.running) obsMirrorTick();
 }
 
 function hidePrice() {
@@ -1719,9 +1727,9 @@ function obsPushOverlay(name) {
   if (!obs?.running || !obs.hasClients) return;
   const ent = OBS_OVERLAYS.find((o) => o[0] === name);
   const win = ent && ent[1]();
-  if (!win || win.isDestroyed() || (name === 'main' && !obsAppView)) return;
+  if (!win || win.isDestroyed() || (name === 'main' && !obsAppView) || (REC_WINS.includes(name) && !obsRecGot[name])) return;
   const now = Date.now();
-  if (now - (obsPushAt[name] || 0) < 16) return;
+  if (now - (obsPushAt[name] || 0) < DRAG_MS) return;
   obsPushAt[name] = now;
   const d = screen.getPrimaryDisplay().bounds;
   const b = win.getBounds();
@@ -1749,7 +1757,7 @@ function obsCursorTick() {
   obs.publishCursor({ i: inside, x: fx, y: fy, d: down });
 }
 function obsCursor(on) {
-  if (on && !obsCursorTimer) obsCursorTimer = setInterval(obsCursorTick, 16);
+  if (on && !obsCursorTimer) obsCursorTimer = setInterval(obsCursorTick, DRAG_MS);
   else if (!on && obsCursorTimer) {
     clearInterval(obsCursorTimer);
     obsCursorTimer = null;
@@ -1765,7 +1773,29 @@ const OBS_OVERLAYS = [
   ['macros', () => macroWin, 5, 'macros'],
   ['regex', () => regexWin, 6, 'regex-quick'],
   ['main', () => mainWin, 2, 'app'],
+  // Checagem de preço e prévia do anúncio: janelas gravadas (rrweb), como o app aberto, porque têm estado próprio (busca, filtros).
+  ['price', () => priceWin, 7, 'app'],
+  ['pricetip', () => priceTipWin, 8, 'app'],
 ];
+/** Janelas gravadas (além do app): ligadas só enquanto visíveis e com o OBS conectado; "got" = já chegou o 1º quadro completo. */
+const REC_WINS = ['price', 'pricetip'];
+const obsRec = { price: false, pricetip: false };
+const obsRecGot = { price: false, pricetip: false };
+const recWin = (name) => (name === 'main' ? mainWin : name === 'price' ? priceWin : priceTipWin);
+function recName(wc) {
+  for (const n of ['main', ...REC_WINS]) {
+    const w = recWin(n);
+    if (w && !w.isDestroyed() && w.webContents === wc) return n;
+  }
+  return '';
+}
+function setObsRec(name, on) {
+  if (obsRec[name] === on) return;
+  obsRec[name] = on;
+  if (!on) obsRecGot[name] = false;
+  const w = recWin(name);
+  if (w && !w.isDestroyed()) send(w, 'obs:app-view', on);
+}
 
 function startObsMirror() {
   if (!obsTimer) obsTimer = setInterval(obsMirrorTick, 200);
@@ -1773,6 +1803,7 @@ function startObsMirror() {
 
 function stopObsMirror() {
   obsCursor(false);
+  for (const n of REC_WINS) setObsRec(n, false);
   if (obsAppView) {
     obsAppView = false;
     send(mainWin, 'obs:app-view', false);
@@ -1798,12 +1829,16 @@ function obsMirrorTick() {
     }
     for (const [name, get, z, route] of OBS_OVERLAYS) {
       const win = get();
-      if (!win || win.isDestroyed() || !win.isVisible() || win.isMinimized() || (name === 'main' && !overGame)) {
+      const shown = !!win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && !(name === 'main' && !overGame);
+      if (REC_WINS.includes(name)) setObsRec(name, shown && !!obs.hasClients);
+      if (!shown) {
         obs.hideLayer(name);
         obsPrev.delete(name);
         continue;
       }
       if (!obs.hasClients) continue;
+      // Só mostra depois do primeiro quadro novo (senão aparece por um instante a checagem anterior).
+      if (REC_WINS.includes(name) && !obsRecGot[name]) continue;
       const b = win.getBounds();
       const rect = { x: b.x - d.x, y: b.y - d.y, w: b.width, h: b.height };
       const zoom = win.webContents.getZoomFactor();
@@ -1936,7 +1971,7 @@ function registerIpc() {
       priceState.engaged = true;
       const w = priceWin.getBounds();
       priceWin.setBounds({ x: Math.round(x), y: Math.round(y), width: w.width, height: w.height });
-    }, 16);
+    }, DRAG_MS);
   });
   ipcMain.on('price:drag-end', () => endPriceDrag());
   ipcMain.on('price:pin', (_e, on) => {
@@ -2023,7 +2058,11 @@ function registerIpc() {
     send(hudWin, 'hud:state', snapshot);
   });
   ipcMain.on('obs:app-event', (_e, payload) => {
-    if (obs?.running && payload && typeof payload === 'object') obs.publishApp(String(payload.base || ''), payload.event);
+    if (!obs?.running || !payload || typeof payload !== 'object') return;
+    const name = recName(_e.sender);
+    if (!name || (name !== 'main' && !obsRec[name])) return;
+    if (name !== 'main' && payload.event?.type === 2) obsRecGot[name] = true;
+    obs.publishApp(name, String(payload.base || ''), payload.event);
   });
   ipcMain.handle('obs:status', () => ({ running: !!obs?.running, port: obs?.port || 0, error: obs?.error || '' }));
   ipcMain.on('hud:ready', () => {
@@ -2076,7 +2115,7 @@ function registerIpc() {
       // setBounds com tamanho fixo: setPosition em monitores com escala (125%, 150%) faz a janela crescer.
       hudWin.setBounds({ x, y, ...hudSize() });
       obsPushOverlay('hud');
-    }, 16);
+    }, DRAG_MS);
   });
   ipcMain.on('hud:drag-end', () => endHudDrag());
 }
@@ -2197,6 +2236,7 @@ app.whenReady().then(() => {
   // Cliente novo no OBS com o app aberto: pede um quadro completo da página (os eventos seguintes são só mudanças).
   obs.onConnect = () => {
     if (obsAppView) send(mainWin, 'obs:app-snapshot', null);
+    for (const n of REC_WINS) if (obsRec[n]) send(recWin(n), 'obs:app-snapshot', null);
   };
   syncObsServer(null);
   startClipboardWatch();

@@ -7,7 +7,13 @@ export const MAX_PER_SIDE: Record<Rarity, number> = { normal: 0, magic: 1, rare:
 
 /** Runa que permite +1 sufixo (PoE2DB: "All Equipment: +1 Suffix Modifier allowed", Limited to 1, não sai do soquete). */
 export const SERLE_FAM = 'SerlesTriumph';
-export const isBound = (s: { fam: string }): boolean => s.fam === SERLE_FAM;
+/** Runa que permite +1 modificador criado (essência) além do 1 de base (PoE2DB: "Can have 1 additional Crafted Modifiers", Limited to 1, socket-bound). */
+export const ASTRID_FAM = 'AstridsCreativity';
+/** Runas presas ao soquete: limitadas a 1 de cada e não saem depois de colocadas. */
+export const isBound = (s: { fam: string }): boolean => s.fam === SERLE_FAM || s.fam === ASTRID_FAM;
+
+/** Quantos modificadores de essência (criados) o item aceita: 1, mais 1 com a Astrid's Creativity. */
+export const essenceMax = (item: CraftItem): number => 1 + ((item.socketed ?? []).some((s) => s.fam === ASTRID_FAM) ? 1 : 0);
 
 /** Limite do lado (1 = prefixo, 2 = sufixo). A Serle's Triumph soquetada soma +1 sufixo (raridade não confirmada: só aplico em raro). */
 export const sideMax = (item: CraftItem, gen: 1 | 2, rarity: Rarity = item.rarity): number =>
@@ -395,7 +401,7 @@ export function apply(src: CraftItem, data: CraftClassData, mat: Material, omens
       if (src.sockets <= 0) return fail('craft.err.noSockets');
       if (src.socketed.length >= src.sockets) return fail('craft.err.socketsFull');
       if (!mat.socket) return fail('craft.err.noPool');
-      if (isBound(mat.socket) && src.socketed.some(isBound)) return fail('craft.err.limited');
+      if (isBound(mat.socket) && src.socketed.some((s) => s.fam === mat.socket!.fam)) return fail('craft.err.limited');
       item.socketed = [...item.socketed, mat.socket];
       return { ok: true, item, added, removed, rerolled: false };
     }
@@ -413,6 +419,7 @@ export function apply(src: CraftItem, data: CraftClassData, mat: Material, omens
         removed.push(out);
       } else item.rarity = 'rare';
       if (!slotOpen(item, row.gen)) return fail(row.gen === 1 ? 'craft.err.noPrefix' : 'craft.err.noSuffix');
+      if (item.mods.filter((m) => m.src === 'essence').length >= essenceMax(item)) return fail(essenceMax(item) > 1 ? 'craft.err.essenceLimitMax' : 'craft.err.essenceLimit');
       const m = makeMod(row, rnd, 'essence');
       item.mods.push(m);
       added.push(m);

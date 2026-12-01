@@ -394,7 +394,25 @@ export class CraftComponent implements OnInit {
     }).filter((s) => s.rows.length);
   });
 
+  private restored = false;
+
   constructor() {
+    // Guarda a bancada no serviço a cada mudança (sobrevive à troca de aba).
+    effect(() => {
+      const item = this.item();
+      const session = {
+        slug: this.slug(),
+        baseName: this.baseName(),
+        ilvl: this.ilvl(),
+        item,
+        history: this.history(),
+        used: this.used(),
+        omens: this.omens(),
+        keepOmens: this.keepOmens(),
+        repeat: this.repeat(),
+      };
+      if (this.restored && item) this.cd.session = session;
+    });
     // O ícone que acompanha o mouse aparece na hora em que um material é escolhido.
     effect(() => {
       this.sel();
@@ -405,6 +423,31 @@ export class CraftComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     this.cd.loadPrices();
     await this.cd.loadIndex();
+    const s = this.cd.session;
+    if (s?.item) {
+      // Volta para a bancada como ela estava antes de sair da aba.
+      this.loading.set(true);
+      try {
+        const d = await this.cd.loadClass(s.slug);
+        this.slug.set(s.slug);
+        this.data.set(d);
+        this.baseName.set(s.baseName);
+        this.ilvl.set(s.ilvl);
+        this.item.set(s.item);
+        this.history.set(s.history);
+        this.used.set(s.used);
+        this.omens.set(s.omens);
+        this.keepOmens.set(s.keepOmens);
+        this.repeat.set(s.repeat);
+      } catch {
+        this.failed.set(true);
+      } finally {
+        this.loading.set(false);
+        this.restored = true;
+      }
+      return;
+    }
+    this.restored = true;
     await this.pickClass(DEFAULT_SLUG);
   }
 

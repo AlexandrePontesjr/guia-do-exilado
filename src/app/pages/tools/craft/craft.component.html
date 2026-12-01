@@ -50,7 +50,20 @@
               } @else {
                 @for (g of sec.groups; track g.key) {
                   @let m = g.list[0];
-                  <div class="cell">
+                  @if (g.list.length > 1) {
+                    <div class="tiers">
+                      @for (t of g.list; track t.id) {
+                        <button class="mat" [class.on]="sel()?.id === t.id" [class.dim]="blocked().has(t.id)" (click)="choose(t, $event)" (mouseenter)="hover.set(t)" (mouseleave)="hover.set(null)" [attr.aria-label]="shown(t.name)">
+                          @if (matIcon(t)) {
+                            <img [src]="matIcon(t)" [alt]="t.name" draggable="false" />
+                          } @else {
+                            <app-icon name="gem" [size]="20" />
+                          }
+                          <span class="tl">{{ tierShort(t) }}</span>
+                        </button>
+                      }
+                    </div>
+                  } @else {
                     <button class="mat" [class.on]="groupSelected(g)" [class.dim]="groupBlocked(g)" (click)="chooseGroup(g, $event)" (mouseenter)="hover.set(m)" (mouseleave)="hover.set(null)" [attr.aria-label]="shown(m.name)">
                       @if (groupIcon(g)) {
                         <img [src]="groupIcon(g)" [alt]="m.name" draggable="false" />
@@ -58,14 +71,7 @@
                         <app-icon name="gem" [size]="20" />
                       }
                     </button>
-                    @if (g.list.length > 1) {
-                      <div class="chips">
-                        @for (t of g.list; track t.id) {
-                          <button [class.on]="sel()?.id === t.id" [class.dim]="blocked().has(t.id)" (click)="choose(t, $event)" (mouseenter)="hover.set(t)" (mouseleave)="hover.set(null)">{{ tierShort(t) }}</button>
-                        }
-                      </div>
-                    }
-                  </div>
+                  }
                 }
               }
             </div>
@@ -170,7 +176,7 @@
                 <span class="txt">{{ m.unrevealed ? ('craft.unrevealed' | t) : m.text }}</span>
                 <span class="tr">
                   @if (m.origin === 'essence') {
-                    <em class="org e">{{ gt('craft.essence') }}</em>
+                    <em class="org e">{{ 'craft.craftTag' | t }}</em>
                   } @else if (m.origin === 'desecrated' && !m.unrevealed) {
                     <em class="org d">{{ lordName(m.lord) || gt('craft.desecrated') }}</em>
                   }
@@ -197,7 +203,7 @@
                 <span class="txt">{{ m.unrevealed ? ('craft.unrevealed' | t) : m.text }}</span>
                 <span class="tr">
                   @if (m.origin === 'essence') {
-                    <em class="org e">{{ gt('craft.essence') }}</em>
+                    <em class="org e">{{ 'craft.craftTag' | t }}</em>
                   } @else if (m.origin === 'desecrated' && !m.unrevealed) {
                     <em class="org d">{{ lordName(m.lord) || gt('craft.desecrated') }}</em>
                   }

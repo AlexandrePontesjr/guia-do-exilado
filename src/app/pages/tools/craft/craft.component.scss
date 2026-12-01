@@ -778,8 +778,8 @@
   border: 1px solid var(--line-2);
   color: var(--muted);
   &.e {
-    color: #7fd1c4;
-    border-color: #2c5a54;
+    color: #b4dcff;
+    border-color: #4a6f94;
   }
   &.d {
     color: #d9a2ff;
@@ -791,7 +791,7 @@
     color: #d9a2ff;
   }
   &.ess .txt {
-    color: #86ddd0;
+    color: #b4dcff;
   }
   &.unrev {
     cursor: pointer;
@@ -1318,5 +1318,32 @@
       padding: 0 14px;
       font-size: var(--fs-md);
     }
+  }
+}
+
+/* Variações (Lesser, Normal, Greater, Perfect): uma linha por material, um ícone para cada nível, sem texto colado embaixo. */
+.mats .tiers {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, 3rem);
+  gap: 8px;
+  .mat {
+    width: 3rem;
+  }
+  .tl {
+    position: absolute;
+    right: 3px;
+    bottom: 1px;
+    font-size: var(--fs-xs);
+    line-height: 1;
+    color: var(--muted);
+    text-shadow: 0 0 3px #000;
+    pointer-events: none;
+  }
+  .mat.on .tl {
+    color: var(--copper-2);
+  }
+  .mat.dim {
+    opacity: 0.4;
   }
 }

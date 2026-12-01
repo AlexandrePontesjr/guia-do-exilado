@@ -28,6 +28,7 @@ const PAGE = `<!doctype html>
   #cur i { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.28); display: none; }
   #cur.down i { display: block; }
   .replayer-wrapper, .replayer-wrapper iframe { background: #0c0b0a !important; border: 0 !important; outline: 0 !important; }
+  .rec-t .replayer-wrapper, .rec-t .replayer-wrapper iframe { background: transparent !important; }
 </style></head>
 <body><div id="screen"></div>
 <script>
@@ -46,10 +47,11 @@ const PAGE = `<!doctype html>
     if (!f || !l.zoom) return;
     var sw = screenEl.clientWidth;
     var sc = sw * l.zoom / size.w;
-    if (l.route === 'app' && appDims) {
-      /* o app: a escala vem do tamanho gravado da página (não do zoom), para ocupar exatamente a janela */
-      sc = (only ? innerWidth : sw * l.w / size.w) / appDims.w;
-      f.style.width = appDims.w + 'px'; f.style.height = appDims.h + 'px';
+    var rd = recs[l.name] && recs[l.name].dims;
+    if (l.route === 'app' && rd) {
+      /* janela gravada (app, checagem de preço): a escala vem do tamanho gravado da página (não do zoom), para ocupar exatamente a janela */
+      sc = (only ? innerWidth : sw * l.w / size.w) / rd.w;
+      f.style.width = rd.w + 'px'; f.style.height = rd.h + 'px';
       if (only) { f.style.left = '0px'; f.style.top = '0px'; } else { f.style.left = pct(l.x, size.w); f.style.top = pct(l.y, size.h); }
       f.style.transform = 'scale(' + sc + ')';
       return;
@@ -63,39 +65,53 @@ const PAGE = `<!doctype html>
     f.style.width = (l.w / l.zoom) + 'px'; f.style.height = (l.h / l.zoom) + 'px';
     f.style.transform = 'scale(' + sc + ')';
   }
-  /* App aberto: reproduz ao vivo os eventos gravados pelo próprio app (rrweb), sem imagens. */
-  var replayer = null, appBuf = [], appReady = false;
+  /* Janelas gravadas (app aberto, checagem de preço e prévia do anúncio): reproduz ao vivo os eventos gravados pela própria janela (rrweb), sem imagens. */
+  var recs = {}, early = {}, rrLoading = false, rrQueue = [];
   function loadCss(href) { var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = href; document.head.appendChild(c); }
-  function ensureApp(l) {
-    if (layers[l.name]) return;
-    var box = document.createElement('div');
-    box.style.cssText = 'position:absolute;transform-origin:0 0;overflow:hidden;pointer-events:none;background:#0c0b0a;z-index:' + l.z;
-    layers[l.name] = box;
-    screenEl.appendChild(box);
-    cursorEl = document.createElement('div');
-    cursorEl.id = 'cur';
-    cursorEl.innerHTML = '<i></i><svg width="24" height="24" viewBox="0 0 12 19"><path d="M0.6 0.6 L0.6 15 L4.2 11.8 L6.7 17.8 L9 16.8 L6.5 10.9 L11.2 10.9 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>';
-    box.appendChild(cursorEl);
+  function withRr(cb) {
+    if (window.rrweb) return cb();
+    rrQueue.push(cb);
+    if (rrLoading) return;
+    rrLoading = true;
     loadCss('obs-api/rrweb.css?key=' + encodeURIComponent(key));
     var sc = document.createElement('script');
     sc.src = 'obs-api/rrweb.js?key=' + encodeURIComponent(key);
-    sc.onload = function () {
-      replayer = new rrweb.Replayer([], { root: box, liveMode: true, mouseTail: false, showWarning: false, skipInactive: false });
-      replayer.startLive();
-      appBuf.forEach(feedApp); appBuf = [];
-    };
+    sc.onload = function () { var q = rrQueue; rrQueue = []; q.forEach(function (f) { f(); }); };
     document.head.appendChild(sc);
   }
-  var lastMeta = null;
-  var appDims = null;
-  var cursorEl = null;
-  function feedApp(m) {
-    if (m.type === 4 && m.data) { lastMeta = m; appDims = { w: m.data.width, h: m.data.height }; if (live.main) placeLive(live.main); }
-    if (m.type === 3 && m.data && m.data.source === 4) { appDims = { w: m.data.width, h: m.data.height }; if (live.main) placeLive(live.main); }
-    if (!replayer) { if (m.type === 2) appBuf = lastMeta ? [lastMeta] : []; appBuf.push(m); return; }
-    if (m.type === 2) appReady = true;
-    if (!appReady && m.type !== 4) return;
-    try { replayer.addEvent(m); } catch (err) {}
+  function ensureApp(l) {
+    if (layers[l.name]) return;
+    var name = l.name;
+    var box = document.createElement('div');
+    box.className = name === 'main' ? '' : 'rec-t';
+    box.style.cssText = 'position:absolute;transform-origin:0 0;overflow:hidden;pointer-events:none;z-index:' + l.z + (name === 'main' ? ';background:#0c0b0a' : '');
+    layers[name] = box;
+    screenEl.appendChild(box);
+    var rec = recs[name] = { replayer: null, buf: [], ready: false, meta: null, dims: null, cursor: null };
+    if (name === 'main') {
+      rec.cursor = document.createElement('div');
+      rec.cursor.id = 'cur';
+      rec.cursor.innerHTML = '<i></i><svg width="24" height="24" viewBox="0 0 12 19"><path d="M0.6 0.6 L0.6 15 L4.2 11.8 L6.7 17.8 L9 16.8 L6.5 10.9 L11.2 10.9 Z" fill="#fff" stroke="#000" stroke-width="1" stroke-linejoin="round"/></svg>';
+      box.appendChild(rec.cursor);
+    }
+    withRr(function () {
+      rec.replayer = new rrweb.Replayer([], { root: box, liveMode: true, mouseTail: false, showWarning: false, skipInactive: false });
+      rec.replayer.startLive();
+      var q = rec.buf; rec.buf = [];
+      q.forEach(function (m) { feedApp(name, m); });
+    });
+    var pend = early[name] || []; early[name] = [];
+    pend.forEach(function (m) { feedApp(name, m); });
+  }
+  function feedApp(name, m) {
+    var rec = recs[name];
+    if (!rec) { (early[name] = early[name] || []).push(m); if (m.type === 2) early[name] = [m]; return; }
+    if (m.type === 4 && m.data) { rec.meta = m; rec.dims = { w: m.data.width, h: m.data.height }; if (live[name]) placeLive(live[name]); }
+    if (m.type === 3 && m.data && m.data.source === 4) { rec.dims = { w: m.data.width, h: m.data.height }; if (live[name]) placeLive(live[name]); }
+    if (!rec.replayer) { if (m.type === 2) rec.buf = rec.meta ? [rec.meta] : []; rec.buf.push(m); return; }
+    if (m.type === 2) rec.ready = true;
+    if (!rec.ready && m.type !== 4) return;
+    try { rec.replayer.addEvent(m); } catch (err) {}
   }
   function fit() {
     var w = Math.min(innerWidth, innerHeight * size.w / size.h);
@@ -106,7 +122,7 @@ const PAGE = `<!doctype html>
   addEventListener('resize', fit);
   function pct(v, t) { return (v / t * 100) + '%'; }
   var es = new EventSource('obs-api/events?key=' + encodeURIComponent(key));
-  es.addEventListener('ver', function (e) { if (e.data !== '5') location.reload(); });
+  es.addEventListener('ver', function (e) { if (e.data !== '6') location.reload(); });
   es.addEventListener('screen', function (e) { size = JSON.parse(e.data); fit(); });
   es.addEventListener('layer', function (e) {
     var l = JSON.parse(e.data);
@@ -144,14 +160,15 @@ const PAGE = `<!doctype html>
       next.src = 'obs-api/layer/' + l.name + '.png?key=' + encodeURIComponent(key) + '&v=' + l.v;
     } else img.style.display = 'block';
   });
-  es.addEventListener('app', function (e) { feedApp(JSON.parse(e.data)); });
+  es.addEventListener('app', function (e) { var m = JSON.parse(e.data); feedApp(m.w, m.e); });
   es.addEventListener('cur', function (e) {
-    if (!cursorEl || !appDims) return;
+    var rm = recs.main;
+    if (!rm || !rm.cursor || !rm.dims) return;
     var c = JSON.parse(e.data);
-    cursorEl.style.display = c.i ? 'block' : 'none';
-    cursorEl.style.left = (c.x * appDims.w) + 'px';
-    cursorEl.style.top = (c.y * appDims.h) + 'px';
-    cursorEl.className = c.d ? 'down' : '';
+    rm.cursor.style.display = c.i ? 'block' : 'none';
+    rm.cursor.style.left = (c.x * rm.dims.w) + 'px';
+    rm.cursor.style.top = (c.y * rm.dims.h) + 'px';
+    rm.cursor.className = c.d ? 'down' : '';
   });
   es.addEventListener('hide', function (e) {
     var img = layers[JSON.parse(e.data).name];
@@ -229,11 +246,11 @@ class ObsServer {
   }
 
   /** Evento gravado do app aberto (rrweb): as URLs de arquivos locais viram caminhos do próprio servidor (/app/). */
-  publishApp(base, event) {
+  publishApp(win, base, event) {
     if (!this.clients.size) return;
     let txt = JSON.stringify(event);
     if (base) txt = txt.split(base).join('/app/');
-    this.broadcast('event: app\ndata: ' + txt + '\n\n');
+    this.broadcast('event: app\ndata: {"w":' + JSON.stringify(win) + ',"e":' + txt + '}\n\n');
   }
 
   /** Posição do cursor sobre o app aberto (fração da janela); não é guardada. */
@@ -392,7 +409,7 @@ class ObsServer {
 
     if (url.pathname === '/obs-api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', Connection: 'keep-alive' });
-      res.write('event: ver\ndata: 5\n\n');
+      res.write('event: ver\ndata: 6\n\n');
       if (this.screen) res.write(`event: screen\ndata: ${JSON.stringify(this.screen)}\n\n`);
       for (const [name, l] of this.layers) {
         res.write(`event: layer\ndata: ${JSON.stringify(this.meta(name, l))}\n\n`);

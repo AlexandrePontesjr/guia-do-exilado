@@ -27,6 +27,8 @@ export const appConfig: ApplicationConfig = {
       const updates = inject(UpdateService);
       const obsView = inject(ObsAppViewService);
       await Promise.all([data.load(), config.load()]);
+      // A checagem de preço e a prévia do anúncio também vão para o OBS (gravadas, como o app aberto).
+      if (/^#\/price/.test(location.hash)) obsView.start();
       if (isHudWindow()) return; // o HUD só exibe o snapshot enviado pela janela principal
       await state.load();
       guide.init();

@@ -22,7 +22,8 @@ export class ObsAppViewService {
     if (this.stop) return;
     this.stop = this.rr.record({
       emit: (event) => bridge.obs.appEvent({ base: document.baseURI, event }),
-      maskAllInputs: true,
+      // O app principal tem campos sensíveis (Configurações); a checagem de preço só tem filtros de busca.
+      maskAllInputs: !/^#\/price/.test(location.hash),
       recordCanvas: false,
       collectFonts: false,
       sampling: { mousemove: false, mouseInteraction: false, scroll: 80, input: 'last' },

@@ -67,6 +67,8 @@ carregada num `iframe` dentro do OBS, que recebe os mesmos dados da janela real.
 - **App aberto por cima do jogo (ESC):** a janela principal grava o próprio DOM com rrweb (`core/obs-app-view.service.ts`), só sob
   demanda (`obs:app-view`), e a página do OBS reproduz ao vivo (`electron/vendor/rrweb.min.js`, cópia de `node_modules/rrweb/dist`).
   O cursor é a posição real do mouse (`obsCursorTick()`, evento `cur`). Abrir o app pela bandeja não vai para o OBS.
+- **Checagem de preço e prévia do anúncio:** também são gravadas com rrweb (`price` e `pricetip` em `OBS_OVERLAYS`; `REC_WINS` em `main.cjs`), pois têm estado próprio (busca, filtros). Ligam só enquanto visíveis e a camada só aparece depois do primeiro quadro novo.
+- Fluidez: a taxa de quadros é da fonte Navegador do OBS (padrão 30); ela precisa ser mudada para 60 no OBS, o app não consegue forçar.
 - Links: `/?key=…` (tela inteira) ou `&only=hud|alarm|note|main` (um overlay por fonte, no tamanho dele).
 - Só janelas do próprio app, nunca o jogo. Protegido por chave nos dados e restrito a 127.0.0.1.
 

@@ -1,11 +1,24 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { bridge } from '../bridge';
 import { IconsService } from '../icons.service';
-import type { CraftClassData, CraftIndex } from './craft-types';
+import type { CraftClassData, CraftIndex, CraftItem, Omen } from './craft-types';
 
 const CDN = 'https://web.poecdn.com';
 const CACHE_KEY = 'gde.craft.prices.v1';
 const CACHE_MS = 6 * 60 * 60 * 1000;
+
+/** Estado da bancada, guardado aqui para sobreviver à troca de aba do app (o componente é recriado a cada visita). */
+export interface CraftSession {
+  slug: string;
+  baseName: string;
+  ilvl: number;
+  item: CraftItem | null;
+  history: { item: CraftItem; used: Record<string, number>; label: string }[];
+  used: Record<string, number>;
+  omens: Omen[];
+  keepOmens: boolean;
+  repeat: number;
+}
 
 export interface MaterialInfo {
   icon: string;
@@ -24,6 +37,8 @@ export class CraftDataService {
   /** Ícone e preço por nome do item em inglês (minúsculas). */
   readonly info = signal<Record<string, MaterialInfo>>({});
   readonly pricesReady = signal(false);
+  /** Última bancada de craft (null = nunca usada nesta sessão). */
+  session: CraftSession | null = null;
   /** Sobe quando o mapa de ícones locais chega (para a tela reler os ícones). */
   readonly localReady = signal(0);
   private readonly classes = new Map<string, Promise<CraftClassData>>();

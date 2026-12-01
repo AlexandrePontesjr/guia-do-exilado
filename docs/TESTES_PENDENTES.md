@@ -28,6 +28,7 @@ Lista movida do `STATUS.md`. Quando o autor confirmar um item, apagar a linha (o
 - Menu rápido de regex (F6) perto do vendedor: lista compacta, submenu de buscas com mais de uma variação, Ctrl+F e Ctrl+V no campo de busca.
 - Menu de macros (F3) no novo visual; hideout rápido (F5).
 - Popup do waystone com caveiras e estrelas; busca de waystones no stash.
+- **OBS: checagem de preço e prévia do anúncio (01/12/2026):** agora gravadas e reproduzidas no OBS como o app aberto. Testar com o link de tela inteira: Ctrl+D num item (janela, filtros, número digitado, prévia ao passar o mouse, arrastar a janela, fechar) e a fluidez com a fonte do OBS em 60 FPS (propriedades da fonte → taxa de quadros personalizada). Nada disso foi visto no OBS ainda.
 - Link do OBS (espelho das janelas do Guia) — o autor já testou a versão 0.3.5 e funcionou; falta conferir lag com o HUD novo.
 - Campanha nova (progressão, recompensas, desempenho) com um personagem de verdade; recompensas marcadas pelo progresso.
 - **Guia "Regex: o que é e como usar" (novo):** colar no jogo cada exemplo do capítulo "Exemplos prontos" (resistências, vida + movimento, tudo para sobreviver, bestas sem aljavas, waystones sem perigosos) e ver se destaca o esperado. O autor confirmou que o vendedor filtra ao colar, sem Enter (o F6 faz Ctrl+F e Ctrl+V sozinho).
