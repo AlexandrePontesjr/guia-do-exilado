@@ -1,8 +1,8 @@
 # Estado do projeto
 
-Última atualização: 30/11/2026 · versão **0.6.0** (notas em [releases/v0.6.0.md](releases/v0.6.0.md)); última Release publicada: **v0.6.0**
+Última atualização: 01/12/2026 · versão **0.6.0** (notas em [releases/v0.6.0.md](releases/v0.6.0.md)); última Release publicada: **v0.6.0**
 
-Em desenvolvimento (30/11/2026, ainda sem versão): **idioma do jogo em todo o app** (marcadores `{g:}`/`{n:}` nas frases, `core/game-text.ts` nos guias; ver REGRAS 4 e [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md)). EXE de teste em `release-teste/` (0.6.0, 30/11/2026 17:07).
+Em desenvolvimento (01/12/2026, ainda sem versão; tudo commitado em `main`, nada no GitHub): **idioma do jogo em todo o app**, **regex em português** (vendedor, biblioteca e waystones), **itens em português** (issue #3) e **price check** (corrompidos/Twice Corrupted/fraturados/únicos, moedas, liga, janela redesenhada). Detalhes em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md); o que testar no jogo em [TESTES_PENDENTES.md](TESTES_PENDENTES.md). EXE de teste em `release-teste/` (0.6.0).
 
 Este arquivo é o ponto de partida para retomar o trabalho (inclusive num chat novo). **Mantenha-o curto (até ~70 linhas)**: o que
 não for "estado atual" tem lugar próprio, listado em "Onde está cada coisa".
@@ -24,8 +24,11 @@ não for "estado atual" tem lugar próprio, listado em "Onde está cada coisa".
 
 ## Em desenvolvimento (sem número)
 
-Nada pendente: a 0.6.0 acabou de sair (Craft BETA, app em pt e en, abertura nova, ícones dentro do app, aviso !). Próximas notas vão para [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md).
-A issue #3 do GitHub (cliente do jogo em português) já tem tradutor de item desde a 0.5.4; falta o autor confirmar no jogo.
+A 0.6.0 está publicada; o que veio depois está em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md) (5 commits locais desde a 0.6.0, sem push). Regras de trabalho novas:
+pedir ao autor **textos reais copiados do jogo** antes de mexer em price check, leitura de item, regex ou idioma; "PoE Overlay" é o app de **PoE 2 instalado no PC do autor**
+(`%LOCALAPPDATA%\Programs\PoE Overlay II Standalone`, referência de comportamento; não copiar código). A issue #3 (cliente em português) está atendida (tradutor de item desde a 0.5.4,
+runas e pedras-guia confirmadas com textos reais em 01/12/2026); falta o autor confirmar no jogo e responder na issue.
+Capturas da janela de preço sem o jogo: `GDE_SNAPSHOT_PRICE=<arquivo do item> GDE_SNAPSHOT_PRICE_WAIT=15000` (ver ARQUITETURA).
 
 ## Bugs em investigação
 

@@ -14,4 +14,15 @@ Modelo do Exiled Exchange 2 (estudo em [ESTUDO_PRICE_CHECK.md](../ESTUDO_PRICE_C
 - **Tamanho dos overlays:** o 100% agora é o que antes era 80% (`BASE_SCALE` em `main.cjs`; config versão 8 converte a escala antiga ÷ 0,8).
 - **Processo principal:** `electron/trade.cjs` (hosts `www.pathofexile.com` e `poe.ninja`; limites `X-Rate-Limit-*`; cache de 5 min; dados em disco por 12 h). **Angular:** `core/price/` e `price/price-check.component`.
 - **Testado** (EXE de teste, sem o jogo): buscas reais de anel, amuleto, waystone, único, gema e moeda, com capturas. **Falta testar no jogo:** os dois atalhos, abertura da janela, fechar sozinho/segurar Ctrl, digitar nos campos e voltar ao jogo.
-- **Limitações:** texto do item só em inglês; sem login/ligas privadas; sem anoint (Allocates), editor de runas nem previsão de raros. Prévia do anúncio, soquetes e demais filtros: ver o primeiro bloco "Em desenvolvimento (após a 0.5.2)".
+- **Limitações:** itens do cliente em português são traduzidos para inglês antes de ler (`core/item-lang.ts`); sem login/ligas privadas; sem anoint (Allocates), editor de runas nem previsão de raros. Prévia do anúncio, soquetes e demais filtros: ver o primeiro bloco "Em desenvolvimento (após a 0.5.2)".
+
+## Atualizações de 01/12/2026 (ainda sem versão)
+
+- **Janela redesenhada** (wireframe em [../wireframes/price-check-proposta-3.html](../wireframes/price-check-proposta-3.html)): ~13% mais estreita, letra ~7% maior (`PRICE_FONT_BOOST` em `main.cjs`),
+  selo de estado grande (CORROMPIDO com o Orb Vaal, Twice Corrupted com dois, Limpo), filtros em chips ("Mais" guarda data e moeda), modificadores com ícone do jogo e faixa de cor por tipo,
+  tier em selo, barra de rolagem na faixa, mínimo "≥" (máximo só com "mostrar máx"), barra Pesquisar fixa e 10 resultados (+ "Ver os N anúncios no site").
+- **Corrompidos:** `{ Corruption Enhancement }` e `{ Enhancement }` são *enchant* (ligados por padrão, etiqueta CORROMPIDO); "Twice Corrupted" manda `corrupted` + `twice_corrupted` e deixa os mods desligados.
+- **Fraturado/craftado/profanado:** etiqueta de origem e botão "só este tipo / ou normal" (grupo `count` com mínimo 1; o site aceita). **Únicos:** ligamos mods de valor variável e variantes (Legacy of ... do Mageblood).
+- **Moedas (câmbio):** cabeçalho "1 moeda ⇄ valor" (poe.ninja), "Sua pilha", moeda de pagamento escolhida (com quantidade de anúncios), preço por unidade, **lote** (pago / itens) e estoque.
+- **Liga:** o nome no topo é um seletor; a liga automática é a "indexada" do poe.ninja (pode ser a liga nova enquanto o jogador ainda está na antiga); escolher grava em Configurações.
+- **Referências:** PoE Overlay II (instalado no PC do autor) e Exiled Exchange 2. Faltam, em relação a eles: pseudo "Duplicates" do Mageblood, estimativa de corrupção (Σ) e etiquetas P/S de prefixo/sufixo.

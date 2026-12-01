@@ -25,3 +25,5 @@ Movidas do `STATUS.md`.
   vendedor, ajustar em `src/app/core/vendor-regex.ts`.
 - O EXE não é assinado (aviso do SmartScreen); o autor envia cada versão à Microsoft.
 - `poe.ninja` aparece nos créditos como fonte do futuro Profit Calculator; ainda não é usado.
+- **Price check:** a liga automática é a indexada pelo poe.ninja (pode não ser a liga em que o jogador está); use o seletor no topo da janela. Twice Corrupted vem com os mods desligados. O app não lê o item pelo jogo,
+  só pelo texto copiado: itens sem texto reconhecido pelo site aparecem como "linhas não reconhecidas".

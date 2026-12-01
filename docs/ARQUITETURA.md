@@ -109,6 +109,9 @@ Scripts de importação em `scripts/` (`node scripts/import-*.mjs`).
 
 ## Idioma do jogo e escala de texto
 
+- **Termos do jogo nas frases e nos textos livres (01/12/2026):** `core/game-terms.ts` (`GAME_TERMS`, `gameTermText`, `resolveGameMarkers`) resolve os marcadores `{g:chave:formas}` e `{n:Nome}` das chaves de i18n pelo idioma do jogo (`I18n.t`); `core/game-text.ts` + `DataService.localize()` trocam os termos em guias, campanha e builds. Regra em REGRAS 4.
+- **Regex por idioma do cliente:** `vendor-regex.ts` (`ptPattern`/`optPattern`, `lang`), `regex-library.ts` (`textPt`), `map-regex.ts` (`buildMapTokens(defs, 'pt')`) e `ptPatterns` em `public/data/map-mods.json` (`scripts/import-map-mods-pt.mjs`, texto do trade pt-BR). O idioma vem de `ui.gameNames`.
+- **Janela de preço:** `price/price-check.component.*` (chips, linhas de modificador com ícone via `IconsService`, barra fixa), `core/price/price-build.ts` (plano e consulta: `origin`, `alt`/`anyOrigin`, `twiceCorrupted`) e `price.service.ts` (câmbio por moeda de pagamento, ligas). Capturas sem o jogo: `GDE_SNAPSHOT_PRICE` + `GDE_SNAPSHOT_PRICE_WAIT`. Wireframes aprovados em `docs/wireframes/`.
 - **Item copiado em português:** `core/item-lang.ts` (puro, testável) traduz o texto do item para o formato em inglês antes do `item-parser`:
   rótulos (tabela do cliente, EE2/MIT), modificadores (`buildStatMap`: texto pt → id do trade → texto en, com regex por candidato para
   números fixos e "-#") e nomes (`buildNameMap`: listas do trade em pt e en alinhadas por Needleman-Wunsch, + `names-pt.json`).
