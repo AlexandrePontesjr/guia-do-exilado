@@ -1,5 +1,8 @@
 import type { MapModDef } from './map-parser';
 
+/** Idioma do cliente do jogo (a busca compara com o texto que o cliente mostra). */
+export type MapLang = 'en' | 'pt';
+
 /**
  * Busca de waystones para o stash/vendedor (ideia do poe2.re/waystone; tokens calculados aqui).
  *
@@ -40,6 +43,29 @@ const COMMON = [
   '# increased waystones found in area',
 ];
 
+/** O mesmo, no texto do cliente em português (só serve para o token não acertar essas linhas por engano). */
+const COMMON_PT = [
+  'nível da pedra-guia',
+  'chance de obtenção de pedra-guia',
+  'quantidade de itens',
+  'raridade de itens',
+  'tamanho de grupos de monstros',
+  'raridade de monstros',
+  'efetividade do monstro',
+  'renascimentos disponíveis',
+  'nível do item',
+  'corrompido',
+  'não identificado',
+  'pedra-guia',
+  'pedras-guia encontradas na área',
+  'raridade de itens encontrados nesta área',
+  'tamanho de grupos',
+  'monstros mágicos e raros',
+  'modificadores de monstros',
+  'efetividade',
+  'monstros raros',
+];
+
 /** Texto do padrão em minúsculas; "#" marca onde o item tem um número. */
 function plain(pattern: string): string {
   return pattern.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -53,8 +79,46 @@ function segments(line: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Token de cada modificador no texto do cliente em português: o mesmo método, mas letras acentuadas viram "." (a busca do
+ * jogo aceita regex, e assim o token não depende de acento) e a conferência é feita como regex contra as outras linhas.
+ * Tokens de pelo menos 4 caracteres (palavras em português são longas e os curtos acertam texto demais).
+ */
+function buildMapTokensPt(defs: MapModDef[]): Map<string, string> {
+  const texts = defs.map((d) => ({ id: d.id, lines: (d.ptPatterns ?? []).map((p) => p.map(plain)).flat() }));
+  const out = new Map<string, string>();
+  const dotted = (seg: string) => seg.replace(/[^a-z' #-]/g, '.');
+  for (const { id, lines } of texts) {
+    if (!lines.length) continue;
+    const banned = [...texts.filter((t) => t.id !== id).flatMap((t) => t.lines), ...COMMON_PT].map((b) => b.replace(/#/g, ' '));
+    const ok = (tok: string) => {
+      if (!/^[a-z][a-z.' -]*[a-z]$/.test(tok) || (tok.match(/\./g) ?? []).length > 2) return false;
+      const rx = new RegExp(tok);
+      return lines.every((l) => segments(l).some((s) => rx.test(s))) && !banned.some((b) => rx.test(b));
+    };
+    const segs = segments(lines[0]);
+    const pick = (allowSpace: boolean) => {
+      for (let len = 4; len <= 24; len++) {
+        for (const seg of segs) {
+          const d = dotted(seg);
+          for (let i = 0; i + len <= d.length; i++) {
+            const tok = d.slice(i, i + len);
+            if (!allowSpace && tok.includes(' ')) continue;
+            if (ok(tok)) return tok;
+          }
+        }
+      }
+      return '';
+    };
+    const best = pick(false) || pick(true);
+    if (best) out.set(id, best);
+  }
+  return out;
+}
+
 /** Token de cada modificador (id → trecho curto). Mods sem token único ficam de fora. */
-export function buildMapTokens(defs: MapModDef[]): Map<string, string> {
+export function buildMapTokens(defs: MapModDef[], lang: MapLang = 'en'): Map<string, string> {
+  if (lang === 'pt') return buildMapTokensPt(defs);
   const texts = defs.map((d) => ({ id: d.id, lines: d.patterns.map((p) => p.map(plain)).flat() }));
   const out = new Map<string, string>();
   for (const { id, lines } of texts) {
@@ -88,13 +152,13 @@ export function buildMapTokens(defs: MapModDef[]): Map<string, string> {
 /* ---------------- Propriedades do waystone com valor mínimo ---------------- */
 
 /** Propriedades que podem ter mínimo: rótulo no item (Ctrl+C) e o começo da busca. */
-export const MAP_PROPS: { key: string; label: string; prefix: string }[] = [
-  { key: 'rarity', label: 'Item Rarity', prefix: 'em rarity: \\+?' },
-  { key: 'quantity', label: 'Item Quantity', prefix: 'tity: \\+?' },
-  { key: 'pack', label: 'Monster Pack Size', prefix: 'ck size: \\+?' },
-  { key: 'monsterRarity', label: 'Monster Rarity', prefix: 'er rarity: \\+?' },
-  { key: 'waystones', label: 'Waystone Drop Chance', prefix: 'op chance: \\+?' },
-  { key: 'effectiveness', label: 'Monster Effectiveness', prefix: 'ness: \\+?' },
+export const MAP_PROPS: { key: string; label: string; prefix: string; ptPrefix: string }[] = [
+  { key: 'rarity', label: 'Item Rarity', prefix: 'em rarity: \\+?', ptPrefix: 'raridade de itens: \\+?' },
+  { key: 'quantity', label: 'Item Quantity', prefix: 'tity: \\+?', ptPrefix: 'quantidade de itens: \\+?' },
+  { key: 'pack', label: 'Monster Pack Size', prefix: 'ck size: \\+?', ptPrefix: 'grupos de monstros: \\+?' },
+  { key: 'monsterRarity', label: 'Monster Rarity', prefix: 'er rarity: \\+?', ptPrefix: 'raridade de monstros: \\+?' },
+  { key: 'waystones', label: 'Waystone Drop Chance', prefix: 'op chance: \\+?', ptPrefix: 'o de pedra-guia: \\+?' },
+  { key: 'effectiveness', label: 'Monster Effectiveness', prefix: 'ness: \\+?', ptPrefix: 'efetividade do monstro: \\+?' },
 ];
 
 /** Inteiros >= n (1..199), incluindo 3 dígitos: 45 → "(4[5-9]|[5-9]\d|\d{3})". */
@@ -122,9 +186,9 @@ export function atLeastNum(n: number): string {
 }
 
 /** Busca de uma propriedade com mínimo: "em rarity: \+?(5\d|[6-9]\d|\d{3})%". */
-export function minTerm(key: string, min: number): string {
+export function minTerm(key: string, min: number, lang: MapLang = 'en'): string {
   const p = MAP_PROPS.find((x) => x.key === key);
-  return p && min > 0 ? `"${p.prefix}${atLeastNum(min)}%"` : '';
+  return p && min > 0 ? `"${lang === 'pt' ? p.ptPrefix : p.prefix}${atLeastNum(min)}%"` : '';
 }
 
 /* ---------------- Montagem da busca ---------------- */

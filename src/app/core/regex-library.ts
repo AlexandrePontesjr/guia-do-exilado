@@ -6,8 +6,10 @@
  * ^ e $ = começo e fim da linha do modificador.
  *
  * `sel` guarda a seleção equivalente no gerador (botão "Personalizar"). Sem `text`, o texto sai do gerador.
+ * `text` é a busca para o cliente em inglês e `textPt` para o cliente em português (a busca compara com o texto que o
+ * cliente mostra, então cada idioma tem o seu).
  */
-import { buildVendorRegex } from './vendor-regex';
+import { buildVendorRegex, type RegexLang } from './vendor-regex';
 
 export interface LibrarySel {
   classes?: string[];
@@ -23,11 +25,15 @@ export interface LibraryEntry {
   pt: { name: string; desc: string };
   en: { name: string; desc: string };
   sel: LibrarySel;
+  /** Busca para o cliente em inglês. */
   text: string;
+  /** Busca para o cliente em português. */
+  textPt: string;
 }
 
-const build = (sel: LibrarySel): string =>
+const build = (sel: LibrarySel, lang: RegexLang = 'en'): string =>
   buildVendorRegex({
+    lang,
     classes: new Set(sel.classes ?? []),
     options: new Set(sel.mods ?? []),
     modMode: 'any',
@@ -44,7 +50,8 @@ const entry = (
   en: LibraryEntry['en'],
   sel: LibrarySel,
   text?: string,
-): LibraryEntry => ({ id, section, icon, pt, en, sel, text: text ?? build(sel) });
+  textPt?: string,
+): LibraryEntry => ({ id, section, icon, pt, en, sel, text: text ?? build(sel), textPt: textPt ?? build(sel, 'pt') });
 
 /** Arma de ataque: dano físico/elemental adicional, dano físico aumentado, vel. de ataque, +nível de habilidades. */
 const ATTACK_MODS = ['damage:flatphys', 'damage:flatele', 'damage:incphys', 'speed:aspd', 'skills:anyskill'];
@@ -75,6 +82,7 @@ export const REGEX_LIBRARY: LibraryEntry[] = [
     { name: 'Boots with movement speed', desc: 'Boots with movement speed.' },
     { classes: ['boots'], moveSpeed: 1 },
     '"s: boo" "movement speed"',
+    '"m: bo" "velocidade de movimento"',
   ),
   entry(
     'lib-res',

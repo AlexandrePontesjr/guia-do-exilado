@@ -188,7 +188,8 @@ export class MapInfoService {
 
   /* ---------------- Regex de waystones ---------------- */
 
-  private readonly tokens = computed(() => buildMapTokens(this.data.mapMods()));
+  /** Tokens da busca no idioma do cliente (Idioma do jogo): a busca compara com o texto que o jogo mostra. */
+  private readonly tokens = computed(() => buildMapTokens(this.data.mapMods(), this.data.namesMode()));
 
   /**
    * Busca de waystones: evitar (nota >= avoidMin), encontrar (interesse) e mínimos das propriedades.
@@ -267,7 +268,7 @@ export class MapInfoService {
     const mins = this.cfg.config().mapInfo.mins ?? {};
     for (const p of MAP_PROP_MODS) {
       const prop = MAP_PROPS.find((x) => x.key === p.key);
-      if (prop) map.set(p.id, prop.prefix + atLeastNum(Math.max(1, mins[p.key] ?? 0)) + '%');
+      if (prop) map.set(p.id, (this.data.namesMode() === 'pt' ? prop.ptPrefix : prop.prefix) + atLeastNum(Math.max(1, mins[p.key] ?? 0)) + '%');
     }
     return map;
   }

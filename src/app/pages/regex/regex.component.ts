@@ -52,6 +52,7 @@ export class RegexComponent {
       moveSpeed: this.moveSpeed(),
       minItemLevel: this.minItemLevel(),
       maxReqLevel: this.maxReqLevel(),
+      lang: this.cfg.config().ui?.gameNames === 'pt' ? 'pt' : 'en',
     }),
   );
 
@@ -282,7 +283,11 @@ export class RegexComponent {
     const pt = this.cfg.config().ui?.gameNames === 'pt';
     const favs = this.cfg.config().regex.saved.filter((s) => s.fav && s.variants.length);
     const order = (text: string): number => favs.findIndex((s) => s.variants.includes(text));
-    return REGEX_LIBRARY.map((e) => ({ ...e, ...(pt ? e.pt : e.en), fav: order(e.text) >= 0, favOrder: order(e.text) }));
+    // A busca compara com o texto do cliente: o texto sai no idioma do jogo.
+    return REGEX_LIBRARY.map((e) => {
+      const text = pt ? e.textPt : e.text;
+      return { ...e, ...(pt ? e.pt : e.en), text, fav: order(text) >= 0, favOrder: order(text) };
+    });
   });
 
   protected readonly libItems = computed(() => {

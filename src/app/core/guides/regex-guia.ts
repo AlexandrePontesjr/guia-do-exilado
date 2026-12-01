@@ -72,11 +72,11 @@ export const REGEX_GUIA: Guide = {
       title: 'Exemplos prontos',
       intro: 'Dá para copiar e colar direto no jogo (Ctrl+F, depois Ctrl+V). Todas funcionam com o jogo em inglês.',
       blocks: [
-        { t: 'code', label: 'Resistências elementais', pattern: '"re res|ld res|ng res"', note: 'Destaca peças com resistência a fogo, gelo ou raio.' },
-        { t: 'code', label: 'Vida e velocidade de movimento', pattern: '"m life" "ent sp"', note: 'Destaca só as peças que têm as duas coisas ao mesmo tempo.' },
-        { t: 'code', label: 'Tudo para sobreviver na campanha', pattern: '"m life|re res|ld res|ng res|ent sp"', note: 'Boa para o vendedor: destaca vida, resistências e velocidade de movimento.' },
-        { t: 'code', label: 'Procurar bestas sem aljavas', pattern: '"!quiver" "sbo"', note: 'Destaca as bestas e esconde as aljavas.' },
-        { t: 'code', label: 'Waystones sem os modificadores perigosos', pattern: '"!ele ref|no regen|less recov"', note: 'Esconde waystones com reflexão elemental, sem regeneração ou com menos recuperação.' },
+        { t: 'code', label: 'Resistências elementais', pattern: '"re res|ld res|ng res"', patternPt: '"ia a dano de fogo|ia a dano de frio|ia a dano el.trico"', note: 'Destaca peças com resistência a fogo, gelo ou raio.' },
+        { t: 'code', label: 'Vida e velocidade de movimento', pattern: '"m life" "ent sp"', patternPt: '"vida m.xima" "velocidade de mov"', note: 'Destaca só as peças que têm as duas coisas ao mesmo tempo.' },
+        { t: 'code', label: 'Tudo para sobreviver na campanha', pattern: '"m life|re res|ld res|ng res|ent sp"', patternPt: '"vida m.xima|ia a dano de fogo|ia a dano de frio|ia a dano el.trico|velocidade de mov"', note: 'Boa para o vendedor: destaca vida, resistências e velocidade de movimento.' },
+        { t: 'code', label: 'Procurar bestas sem aljavas', pattern: '"!quiver" "sbo"', patternPt: '"!aljava" "m: be"', note: 'Destaca as bestas e esconde as aljavas.' },
+        { t: 'code', label: 'Waystones sem os modificadores perigosos', pattern: '"!ele ref|no regen|less recov"', patternPt: '', note: 'Esconde waystones com reflexão elemental, sem regeneração ou com menos recuperação.' },
         {
           t: 'callout',
           kind: 'info',

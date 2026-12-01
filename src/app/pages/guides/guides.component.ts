@@ -232,6 +232,12 @@ export class GuidesComponent {
     return this.saved().done.includes(id);
   }
 
+  /** Busca do exemplo no idioma do jogo (a busca compara com o texto do cliente); null = ainda não existe em português. */
+  protected patt(b: { pattern: string; patternPt?: string }): string | null {
+    if (this.game.namesMode() !== 'pt' || b.patternPt === undefined) return b.pattern;
+    return b.patternPt || null;
+  }
+
   protected async copy(pattern: string): Promise<void> {
     await bridge.clipboard.write(pattern);
     this.copiedPattern.set(pattern);

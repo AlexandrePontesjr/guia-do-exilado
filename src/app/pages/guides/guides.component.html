@@ -232,10 +232,14 @@
               @case ('code') {
                 <div class="code">
                   <span class="code-label">{{ b.label }}</span>
-                  <div class="code-row">
-                    <code>{{ b.pattern }}</code>
-                    <button (click)="copy(b.pattern)"><app-icon [name]="copiedPattern() === b.pattern ? 'check' : 'copy'" [size]="16" /> {{ (copiedPattern() === b.pattern ? 'guides.copied' : 'guides.copy') | t }}</button>
-                  </div>
+                  @if (patt(b); as pat) {
+                    <div class="code-row">
+                      <code>{{ pat }}</code>
+                      <button (click)="copy(pat)"><app-icon [name]="copiedPattern() === pat ? 'check' : 'copy'" [size]="16" /> {{ (copiedPattern() === pat ? 'guides.copied' : 'guides.copy') | t }}</button>
+                    </div>
+                  } @else {
+                    <small class="warn">{{ 'guides.noPtPattern' | t }}</small>
+                  }
                   @if (b.note) {
                     <small>{{ b.note }}</small>
                   }

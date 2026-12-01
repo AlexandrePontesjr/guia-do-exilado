@@ -12,8 +12,14 @@ Movidas do `STATUS.md`.
   (cabeçalho `{ Modificador de Prefixo ... (Nível: N) }`, "(aumentado)", "Requisitos" são suposições). ~98% dos modificadores
   traduzem exatos; textos iguais em português para dois ids diferentes (ex.: "Mapa contém" / "Área contém") podem cair no id errado.
   Craft of Exile recebe o texto já em inglês.
-- **Regex (vendedor e gemas) só funciona com o cliente em inglês:** os padrões são trechos do texto em inglês. O `Client.txt` em
-  português (`is now level`, morte) também não foi verificado; a área (`Generating level`) não depende do idioma.
+- **Regex:** a busca do jogo compara com o texto do cliente, então cada idioma precisa do seu padrão. O gerador do vendedor, a biblioteca
+  e os exemplos do guia de Regex têm padrão em **inglês e em português** (decidido pelo Idioma do jogo; textos do trade/PoE2DB pt-BR,
+  conferidos contra itens copiados num cliente em português). A busca de waystones (aba Mapas) também: os textos em português dos
+  modificadores vêm do trade pt-BR (`node scripts/import-map-mods-pt.mjs`, campo `ptPatterns` em `map-mods.json`; rode de
+  novo a cada liga/patch). Os mods antigos (que não rolam mais) não têm versão em português. **Ainda só em inglês:** o exemplo
+  "Waystones sem os modificadores perigosos" do guia (os mods de reflexão e sem regeneração não estão nos dados). Buscas já
+  salvas em Meus RegEx ficam no idioma em que foram salvas.
+  O `Client.txt` em português (`is now level`, morte) também não foi verificado; a área (`Generating level`) não depende do idioma.
 - O guia da campanha e as recompensas permanentes só existem em português.
 - Os nomes das classes de item da Regex vêm da lista que o Exile-UI usa para o texto copiado do jogo; se algum padrão não casar no
   vendedor, ajustar em `src/app/core/vendor-regex.ts`.

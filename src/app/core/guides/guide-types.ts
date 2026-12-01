@@ -26,7 +26,7 @@ export type GuideBlock =
   | { t: 'callout'; kind: 'good' | 'bad' | 'info' | 'warn'; text: string }
   | { t: 'table'; head: string[]; rows: string[][] }
   | { t: 'image'; src: string; alt: string; caption?: string }
-  | { t: 'code'; label: string; pattern: string; note?: string }
+  | { t: 'code'; label: string; pattern: string; /** Busca para o cliente em português; '' = ainda não existe. */ patternPt?: string; note?: string }
   | { t: 'tree' }
   | { t: 'workshop' }
   | { t: 'links'; items: { label: string; url: string }[] };

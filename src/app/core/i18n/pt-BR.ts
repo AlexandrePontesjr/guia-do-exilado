@@ -330,6 +330,7 @@ export const PT_BR: Record<string, string> = {
   'guides.back': 'Voltar aos guias',
   'guides.inGuide': 'Neste guia',
   'guides.copy': 'Copiar',
+  'guides.noPtPattern': 'Esta busca ainda não tem versão para o cliente em português: a busca compara com o texto do jogo, e o exemplo está em inglês.',
   'guides.copied': 'Copiado',
   'guides.continue': 'Continuar',
   'guides.done': 'Lido',

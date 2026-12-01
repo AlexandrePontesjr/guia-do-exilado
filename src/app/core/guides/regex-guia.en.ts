@@ -69,11 +69,11 @@ export const REGEX_GUIA_EN: Guide = {
       title: 'Ready-made examples',
       intro: 'You can copy and paste straight into the game (Ctrl+F, then Ctrl+V). All of them work with the game in English.',
       blocks: [
-        { t: 'code', label: 'Elemental resistances', pattern: '"re res|ld res|ng res"', note: 'Highlights pieces with fire, cold or lightning resistance.' },
-        { t: 'code', label: 'Life and movement speed', pattern: '"m life" "ent sp"', note: 'Highlights only pieces that have both at the same time.' },
-        { t: 'code', label: 'Everything to survive the campaign', pattern: '"m life|re res|ld res|ng res|ent sp"', note: 'Good for the vendor: highlights life, resistances and movement speed.' },
-        { t: 'code', label: 'Find crossbows without quivers', pattern: '"!quiver" "sbo"', note: 'Highlights crossbows and hides quivers.' },
-        { t: 'code', label: 'Waystones without the dangerous modifiers', pattern: '"!ele ref|no regen|less recov"', note: 'Hides waystones with elemental reflect, no regeneration or less recovery.' },
+        { t: 'code', label: 'Elemental resistances', pattern: '"re res|ld res|ng res"', patternPt: '"ia a dano de fogo|ia a dano de frio|ia a dano el.trico"', note: 'Highlights pieces with fire, cold or lightning resistance.' },
+        { t: 'code', label: 'Life and movement speed', pattern: '"m life" "ent sp"', patternPt: '"vida m.xima" "velocidade de mov"', note: 'Highlights only pieces that have both at the same time.' },
+        { t: 'code', label: 'Everything to survive the campaign', pattern: '"m life|re res|ld res|ng res|ent sp"', patternPt: '"vida m.xima|ia a dano de fogo|ia a dano de frio|ia a dano el.trico|velocidade de mov"', note: 'Good for the vendor: highlights life, resistances and movement speed.' },
+        { t: 'code', label: 'Find crossbows without quivers', pattern: '"!quiver" "sbo"', patternPt: '"!aljava" "m: be"', note: 'Highlights crossbows and hides quivers.' },
+        { t: 'code', label: 'Waystones without the dangerous modifiers', pattern: '"!ele ref|no regen|less recov"', patternPt: '', note: 'Hides waystones with elemental reflect, no regeneration or less recovery.' },
         {
           t: 'callout',
           kind: 'info',

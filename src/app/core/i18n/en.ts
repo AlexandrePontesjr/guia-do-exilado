@@ -340,6 +340,7 @@ export const EN: Record<string, string> = {
   'guides.back': 'Back to guides',
   'guides.inGuide': 'In this guide',
   'guides.copy': 'Copy',
+  'guides.noPtPattern': 'This search does not have a Portuguese-client version yet: the search matches the game text, and this example is in English.',
   'guides.copied': 'Copied',
   'guides.continue': 'Continue',
   'guides.done': 'Read',

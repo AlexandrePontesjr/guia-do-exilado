@@ -76,7 +76,7 @@ for (const [file, name] of pairs) {
       const y = d.blocks[j];
       if (x.t !== y.t) return fail(`${file}/${c.id}: bloco ${j + 1} é ${x.t} em português e ${y.t} em inglês`);
       if (x.t === 'table' && (x.rows.length !== y.rows.length || x.head.length !== y.head.length)) fail(`${file}/${c.id}: tabela ${j + 1} com tamanho diferente`);
-      if (x.t === 'code' && x.pattern !== y.pattern) fail(`${file}/${c.id}: a busca do bloco ${j + 1} não pode mudar entre idiomas`);
+      if (x.t === 'code' && (x.pattern !== y.pattern || x.patternPt !== y.patternPt)) fail(`${file}/${c.id}: a busca do bloco ${j + 1} não pode mudar entre idiomas`);
       if (x.t === 'cur' && x.items.length !== y.items.length) fail(`${file}/${c.id}: lista de currencies ${j + 1} com tamanho diferente`);
       if (x.t === 'links' && x.items.map((i2) => i2.url).join() !== y.items.map((i2) => i2.url).join()) fail(`${file}/${c.id}: links diferentes`);
     });

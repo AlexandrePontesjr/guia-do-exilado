@@ -5,6 +5,8 @@ export interface MapModDef {
   id: string;
   type: MapModType;
   patterns: string[][];
+  /** Mesmas linhas no texto do cliente em português (busca de waystones com o jogo em português). */
+  ptPatterns?: string[][];
   /** Propriedade do waystone (rarity, pack...) em vez de modificador. */
   prop?: string;
   /** Mod que não rola mais nos waystones atuais. */

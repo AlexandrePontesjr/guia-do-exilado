@@ -9,3 +9,9 @@ Notas do que já está no código mas ainda não saiu numa versão. Quando o aut
 - Guias, campanha e builds: os termos do jogo no texto são trocados para o idioma do jogo (`core/game-text.ts`); classes e ascendências da aba Builds passam pelo idioma do jogo (sem nome oficial em português para as classes, ficam em inglês).
 - Para o desenvolvedor: ver REGRAS 4.
 
+## Regex em português (01/12/2026)
+
+- O gerador do vendedor (Regex → Criar), a Biblioteca e os exemplos do guia "Regex: o que é e como usar" agora geram a busca no idioma do jogo: com o cliente em português saem padrões como `"ia a dano de fogo"`, `"vida m.xima"`, `"m: bo"` (classe Botas), em vez dos trechos em inglês, que não casam com o texto em português.
+- Os padrões em português vêm do texto do site de trade em pt-BR (mesmos ids dos modificadores em inglês) e foram testados contra itens copiados num cliente em português. Classes de item, raridade, defesas, encaixes, qualidade, resistências, vida/mana/espírito, dano, velocidades, crítico, +nível de habilidades, atributos, velocidade de movimento, nível do item e nível requerido.
+- A busca de waystones (Mapas) também sai em português: o texto em português de cada modificador vem do trade pt-BR (`scripts/import-map-mods-pt.mjs`, campo `ptPatterns`), os trechos usam `.` no lugar de letras acentuadas e as propriedades com mínimo (raridade de itens, tamanho de grupos, raridade de monstros...) usam os rótulos do cliente em português. Dos 35 modificadores atuais, 34 têm trecho em português (o de chance de golpe crítico/bônus crítico dos monstros não tem trecho único, igual ao inglês).
+- Ainda só em inglês: um exemplo do guia de Regex (avisa na tela).
