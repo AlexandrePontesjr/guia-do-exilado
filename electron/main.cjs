@@ -575,7 +575,7 @@ function createMainWindow() {
     minWidth: 1200,
     minHeight: 680,
     show: false,
-    backgroundColor: '#0c0b0a',
+    backgroundColor: '#181613',
     title: 'Guia do Exilado',
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#0c0b0a', symbolColor: '#c9a27a', height: 40 },

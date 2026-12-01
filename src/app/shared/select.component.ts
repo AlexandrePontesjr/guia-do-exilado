@@ -1,3 +1,4 @@
+import { TPipe } from '../core/i18n/i18n';
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, input, output, signal } from '@angular/core';
 
 export interface SelectOption {
@@ -9,11 +10,12 @@ const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true
 
 /**
  * Caixa de seleção do app (no lugar do <select> do navegador): painel escuro no estilo do Guia,
- * opções em ordem alfabética (desligue com [sort]="false" para listas com ordem própria, como níveis),
+ * pesquisa quando a lista é longa, opções em ordem alfabética (desligue com [sort]="false" para listas com ordem própria, como níveis),
  * teclado (setas, Enter, Esc, letras) e fecha ao clicar fora.
  */
 @Component({
   selector: 'app-select',
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" class="sel" [class.open]="open()" [disabled]="disabled()" (click)="toggle()" (keydown)="onKey($event)" [attr.aria-expanded]="open()" aria-haspopup="listbox">
@@ -22,7 +24,10 @@ const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true
     </button>
     @if (open()) {
       <ul class="panel" role="listbox" [style.top.px]="pos().top" [style.bottom.px]="pos().bottom" [style.left.px]="pos().left" [style.min-width.px]="pos().width" [style.max-height.px]="pos().maxH">
-        @for (o of sorted(); track o.value; let i = $index) {
+        @if (searchable()) {
+          <li class="srch"><input type="text" [value]="query()" [placeholder]="'select.search' | t" (input)="onQuery($any($event.target).value)" (keydown)="onKey($event)" /></li>
+        }
+        @for (o of shown(); track o.value; let i = $index) {
           <li role="option" [class.on]="o.value === value()" [class.hl]="i === active()" [attr.aria-selected]="o.value === value()" (mouseenter)="active.set(i)" (mousedown)="$event.preventDefault()" (click)="pick(o)">
             <span>{{ o.label }}</span>
             @if (o.value === value()) {
@@ -49,12 +54,13 @@ const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true
       gap: 12px;
       width: 100%;
       min-width: 160px;
-      padding: 9px 14px 9px 16px;
+      padding: var(--sel-pad-y, 9px) 14px var(--sel-pad-y, 9px) 16px;
+      font-size: var(--fs-md);
       border: 1px solid var(--line);
       border-radius: 999px;
-      background: #0f0c0a;
+      background: var(--bg-2);
       color: var(--text);
-      font: inherit;
+      font-family: inherit;
       text-align: left;
       cursor: pointer;
       transition:
@@ -67,7 +73,7 @@ const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true
       &.open {
         outline: none;
         border-color: var(--copper);
-        background: #15100c;
+        background: var(--panel-2);
       }
       &:disabled {
         opacity: 0.5;
@@ -94,11 +100,12 @@ const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true
       z-index: 10000;
       margin: 0;
       padding: 6px;
+      font-size: var(--fs-md);
       list-style: none;
       overflow-y: auto;
       border: 1px solid var(--copper-dim);
       border-radius: 14px;
-      background: #17120e;
+      background: var(--panel-2);
       box-shadow:
         0 14px 34px rgba(0, 0, 0, 0.65),
         inset 0 1px 0 rgba(255, 220, 180, 0.05);
@@ -126,6 +133,30 @@ const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true
           color: var(--muted);
           cursor: default;
         }
+        &.srch {
+          position: sticky;
+          top: -6px;
+          z-index: 1;
+          margin: -6px -6px 4px;
+          padding: 8px;
+          background: var(--panel-2);
+          cursor: default;
+          input {
+            width: 100%;
+            height: 2.1rem;
+            padding: 0 12px;
+            border: 1px solid var(--line-2);
+            border-radius: 999px;
+            background: var(--bg-2);
+            color: var(--text);
+            font: inherit;
+            font-size: var(--fs-sm);
+            &:focus {
+              outline: none;
+              border-color: var(--copper);
+            }
+          }
+        }
       }
     }
   `,
@@ -149,6 +180,13 @@ export class SelectComponent {
     const o = [...this.options()];
     return this.sort() ? o.sort((a, b) => collator.compare(a.label, b.label)) : o;
   });
+  protected readonly query = signal('');
+  /** Lista longa (mais de 7 opções): mostra o campo de pesquisa. */
+  protected readonly searchable = computed(() => this.sorted().length > 7);
+  protected readonly shown = computed(() => {
+    const q = this.query().trim().toLowerCase();
+    return q ? this.sorted().filter((o) => o.label.toLowerCase().includes(q)) : this.sorted();
+  });
   protected readonly current = computed(() => this.options().find((o) => o.value === this.value()) ?? null);
 
   protected toggle(): void {
@@ -171,9 +209,11 @@ export class SelectComponent {
       width: r.width,
       maxH: Math.max(120, Math.min(320, flip ? above : below)),
     });
+    this.query.set('');
     const idx = this.sorted().findIndex((o) => o.value === this.value());
     this.active.set(Math.max(0, idx));
     this.open.set(true);
+    if (this.searchable()) setTimeout(() => (this.host.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.srch input')?.focus());
     // Leva a opção marcada para a vista.
     setTimeout(() => (this.host.nativeElement as HTMLElement).querySelector('li.hl')?.scrollIntoView({ block: 'nearest' }));
   }
@@ -182,13 +222,24 @@ export class SelectComponent {
     this.open.set(false);
   }
 
+  protected onQuery(v: string): void {
+    this.query.set(v);
+    this.active.set(0);
+  }
+
   protected pick(o: SelectOption): void {
     this.valueChange.emit(o.value);
     this.close();
+    this.focusButton();
+  }
+
+  /** Devolve o foco ao botão (a pesquisa tinha levado o foco para o campo de busca). */
+  private focusButton(): void {
+    (this.host.nativeElement as HTMLElement).querySelector<HTMLElement>('button.sel')?.focus();
   }
 
   protected onKey(ev: KeyboardEvent): void {
-    const list = this.sorted();
+    const list = this.shown();
     if (!this.open()) {
       if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp' || ev.key === 'Enter' || ev.key === ' ') {
         ev.preventDefault();
@@ -200,6 +251,7 @@ export class SelectComponent {
       ev.preventDefault();
       ev.stopPropagation();
       this.close();
+      this.focusButton();
     } else if (ev.key === 'ArrowDown') {
       ev.preventDefault();
       this.active.set(Math.min(list.length - 1, this.active() + 1));
@@ -208,11 +260,11 @@ export class SelectComponent {
       ev.preventDefault();
       this.active.set(Math.max(0, this.active() - 1));
       this.scrollActive();
-    } else if (ev.key === 'Enter' || ev.key === ' ') {
+    } else if (ev.key === 'Enter' || (ev.key === ' ' && !this.searchable())) {
       ev.preventDefault();
       const o = list[this.active()];
       if (o) this.pick(o);
-    } else if (ev.key.length === 1) {
+    } else if (ev.key.length === 1 && !this.searchable()) {
       const i = list.findIndex((o) => o.label.toLowerCase().startsWith(ev.key.toLowerCase()));
       if (i >= 0) {
         this.active.set(i);

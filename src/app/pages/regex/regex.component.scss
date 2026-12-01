@@ -235,7 +235,7 @@
     margin-top: 4px;
     padding: 6px 10px;
     border-radius: 6px;
-    background: #0d0b09;
+    background: var(--bg-2);
     border: 1px solid var(--line);
     font-family: ui-monospace, Consolas, monospace;
     font-size: var(--fs-sm);
@@ -479,7 +479,7 @@
   margin-top: 6px;
   padding: 11px 14px;
   border-radius: 8px;
-  background: #0b0908;
+  background: var(--bg-2);
   border: 1px solid var(--line);
   font-family: ui-monospace, Consolas, monospace;
   font-size: var(--fs-sm);

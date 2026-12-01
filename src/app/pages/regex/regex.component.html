@@ -239,7 +239,7 @@
           <app-icon name="search" [size]="19" />
           <input type="search" [placeholder]="'regex.saved.filterLong' | t" [ngModel]="savedFilter()" (ngModelChange)="savedFilter.set($event)" />
           <span class="vsep"></span>
-          <div class="filt-wrap">
+          <div class="filt-wrap" (appClickOutside)="filtersOpen.set(false)">
             <button class="filt-btn" [class.on]="!!catFilter()" (click)="filtersOpen.set(!filtersOpen())">
               <app-icon name="sliders" [size]="17" /> {{ catFilter() || ('regex.filters' | t) }} <app-icon name="chevronDown" [size]="14" />
             </button>

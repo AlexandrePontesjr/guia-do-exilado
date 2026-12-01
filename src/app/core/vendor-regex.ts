@@ -211,6 +211,66 @@ export const VENDOR_GROUPS: VendorGroup[] = [
   },
 ];
 
+/* ------------------------------------------------------------------ o que pode existir em cada classe */
+
+const ARM = ['helmets', 'body', 'gloves', 'boots'];
+const SH = ['shields', 'bucklers'];
+const JEW = ['amulets', 'rings', 'belts'];
+const SPELLW = ['wands', 'sceptres', 'staves'];
+const MELEEW = ['swords1', 'axes1', 'maces1', 'spears', 'claws', 'daggers', 'flails', 'qstaves', 'swords2', 'axes2', 'maces2', 'talismans'];
+const RANGEDW = ['bows', 'crossbows', 'traps'];
+const ATTACKW = [...MELEEW, ...RANGEDW];
+const ALLW = [...ATTACKW, ...SPELLW];
+
+/**
+ * Em quais classes de item cada opção (grupo:id) pode existir. Opção que não está aqui vale para todas.
+ * Serve para esconder, ao escolher uma classe, modificadores que ela nunca tem (Spirit na bota, dano adicional no elmo...).
+ * Baseado nas listas de modificadores do PoE2DB; classes sem dados próprios seguem o padrão do jogo.
+ */
+const ALLOWED: Record<string, string[]> = {
+  'defence:ar': [...ARM, ...SH],
+  'defence:ev': [...ARM, ...SH],
+  'defence:es': [...ARM, ...SH, 'foci'],
+  'props:sockets': [...ARM, ...SH, ...ALLW],
+  'res:fire': [...ARM, ...SH, 'foci', 'quivers', ...JEW],
+  'res:cold': [...ARM, ...SH, 'foci', 'quivers', ...JEW],
+  'res:light': [...ARM, ...SH, 'foci', 'quivers', ...JEW],
+  'res:chaos': [...ARM, ...SH, 'foci', 'quivers', ...JEW],
+  'res:allres': [...ARM, ...SH, 'foci', 'quivers', 'amulets', 'rings'],
+  'defmods:life': [...ARM, ...SH, 'foci', ...JEW],
+  'defmods:mana': [...ARM, ...SH, 'foci', ...JEW],
+  'defmods:esmod': [...ARM, ...SH, 'foci', 'amulets'],
+  'defmods:spirit': ['body', 'amulets', 'sceptres'],
+  'other:rarity': [...ARM, 'amulets', 'rings'],
+  'damage:flatphys': [...ALLW, 'gloves', 'quivers', 'rings'],
+  'damage:flatele': [...ALLW, 'gloves', 'quivers', 'rings'],
+  'damage:flatfire': [...ALLW, 'gloves', 'quivers', 'rings'],
+  'damage:flatcold': [...ALLW, 'gloves', 'quivers', 'rings'],
+  'damage:flatlight': [...ALLW, 'gloves', 'quivers', 'rings'],
+  'damage:incphys': [...ATTACKW],
+  'damage:spelldmg': [...SPELLW, 'foci', 'amulets'],
+  'speed:aspd': [...ATTACKW, 'gloves', 'quivers'],
+  'speed:cspd': [...SPELLW, 'foci', 'rings', 'amulets'],
+  'speed:crit': [...ALLW, 'quivers', 'amulets', 'foci'],
+  'skills:anyskill': [...ALLW, 'amulets'],
+  'skills:spell': [...SPELLW, 'amulets'],
+  'skills:fire': [...SPELLW, 'amulets'],
+  'skills:cold': [...SPELLW, 'amulets'],
+  'skills:light': [...SPELLW, 'amulets'],
+  'skills:chaos': [...SPELLW, 'amulets'],
+  'skills:phys': [...SPELLW, 'amulets'],
+  'skills:melee': [...MELEEW, 'amulets'],
+  'skills:proj': [...RANGEDW, 'spears', 'amulets'],
+  'skills:minion': ['sceptres', 'staves', 'amulets'],
+};
+
+/** A opção pode aparecer nas classes escolhidas? Sem classe escolhida, tudo aparece. */
+export function optionAllowed(classes: ReadonlySet<string>, group: string, id: string): boolean {
+  const list = ALLOWED[group + ':' + id];
+  if (!list || !classes.size) return true;
+  return [...classes].some((c) => list.includes(c));
+}
+
 /** Regex para inteiros >= n (até 99), ex.: 15 → "(1[5-9]|[2-9]\d)". */
 export function atLeast(n: number): string {
   n = Math.max(0, Math.min(99, Math.floor(n)));

@@ -245,7 +245,7 @@ const ORBS: Orb[] = [
           border-radius: 12px;
         }
         .ph {
-          background: #0f0c0a;
+          background: var(--bg-2);
           border: 1px solid var(--line);
         }
         small {

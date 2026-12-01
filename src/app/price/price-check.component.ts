@@ -9,6 +9,7 @@ import { IconsService } from '../core/icons.service';
 import { CURRENCY_OPTIONS, LISTED_OPTIONS, applyQuality, applyRange, buildPlan, withRange, type ItemFilterState, type Listing, type ListedOption, type NumFilter, type PricePlan, type StatFilter } from '../core/price/price-build';
 import { PriceDataService, type AnointData, type Augment } from '../core/price/price-data.service';
 import { PriceService, type ListingRow } from '../core/price/price.service';
+import { ClickOutsideDirective } from '../shared/click-outside.directive';
 import { NumFieldComponent } from './num-field.component';
 
 /** Filtros numéricos editáveis (mín/máx) da faixa de chips. */
@@ -29,7 +30,7 @@ interface NumChip {
  */
 @Component({
   selector: 'app-price-check',
-  imports: [TPipe, FormsModule, NumFieldComponent],
+  imports: [TPipe, FormsModule, NumFieldComponent, ClickOutsideDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './price-check.component.html',
   styleUrl: './price-check.component.scss',

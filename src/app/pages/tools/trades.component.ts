@@ -171,7 +171,7 @@ function uid(): string {
       padding: 8px 10px;
       border: 1px solid var(--line);
       border-radius: 8px;
-      background: #0f0c0a;
+      background: var(--bg-2);
       color: var(--text);
       font: inherit;
       min-width: 0;

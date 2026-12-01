@@ -42,6 +42,8 @@ export class TimerService {
   readonly lastCsv = signal<string | null>(null);
 
   private lastTick = Date.now();
+  /** Quando o personagem entrou pela última vez na primeira área (para não perder os primeiros minutos de um personagem novo). */
+  private firstAreaAt = 0;
 
   /** Motivo pelo qual o cronômetro não está contando agora ('' = contando). */
   readonly pauseReason = computed<TimerReason>(() => {
@@ -79,6 +81,7 @@ export class TimerService {
     this.history.set(this.state.get().history);
 
     this.log.areaEntered$.subscribe((ev) => this.onArea(ev.areaId));
+    this.log.levelUp$.subscribe((ev) => this.onLevel(ev.character, ev.level));
     this.lastTick = Date.now();
     setInterval(() => this.tick(), 1000);
   }
@@ -90,7 +93,7 @@ export class TimerService {
       return;
     }
     const act = Math.min(TIMER_ACTS, Math.max(1, this.data.actOf(this.log.areaId()) ?? 1));
-    this.run.set({ id: crypto.randomUUID(), startedAt: new Date().toISOString(), acts: Array(TIMER_ACTS).fill(0), finished: false });
+    this.run.set({ id: crypto.randomUUID(), startedAt: new Date().toISOString(), acts: Array(TIMER_ACTS).fill(0), finished: false, character: this.log.character() || undefined });
     this.currentAct.set(act);
     this.manualPause.set(false);
     this.persist(true);
@@ -122,7 +125,46 @@ export class TimerService {
     this.persist();
   }
 
+  /**
+   * Personagem novo (nível ≤ 2 com nome diferente do dono da run): a run antiga não vale mais.
+   * Se a run acabou de começar (autostart no primeiro mapa), só troca o dono e mantém o tempo.
+   */
+  private onLevel(character: string, level: number): void {
+    const r = this.run();
+    if (!r || r.finished || !character) return;
+    if (!r.character) {
+      if (level > 2) {
+        this.run.set({ ...r, character });
+        this.persist();
+        return;
+      }
+    } else if (r.character === character || level > 2) {
+      return;
+    }
+    // Só no começo da campanha: um jogador do grupo no nível 2 enquanto você está em outro ato não conta como personagem novo.
+    if ((this.data.actOf(this.log.areaId()) ?? 1) > 1) return;
+    const young = Date.now() - new Date(r.startedAt).getTime() < 20 * 60_000 && this.totalSeconds() < 1200;
+    if (young) {
+      this.run.set({ ...r, character });
+      this.persist(true);
+      return;
+    }
+    // A run antiga não se perde: vai para o histórico antes de recomeçar.
+    if (this.totalSeconds() > 0) {
+      this.history.update((h) => [r, ...h.filter((x) => x.id !== r.id)].slice(0, 50));
+      void this.exportCsv();
+    }
+    const seed = this.firstAreaAt ? Math.min(600, (Date.now() - this.firstAreaAt) / 1000) : 0;
+    const acts: number[] = Array(TIMER_ACTS).fill(0);
+    acts[0] = seed;
+    this.run.set({ id: crypto.randomUUID(), startedAt: new Date().toISOString(), acts, finished: false, character });
+    this.currentAct.set(1);
+    this.manualPause.set(false);
+    this.persist(true);
+  }
+
   private onArea(areaId: string): void {
+    if (areaId === 'g1_1') this.firstAreaAt = Date.now();
     const t = this.cfg.config().timer;
     if (t.enabled && t.autoStart && areaId === 'g1_1' && (!this.run() || this.run()!.finished)) {
       this.start();

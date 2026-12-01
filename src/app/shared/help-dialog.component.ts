@@ -102,7 +102,7 @@ const pretty = (k: string): string => (k.toLowerCase() === 'capslock' ? 'Caps Lo
       padding: 18px 28px 14px;
       border: 1px solid var(--copper-dim);
       border-radius: 18px;
-      background: #17120e;
+      background: var(--panel-2);
       box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
     }
     header {
@@ -199,7 +199,7 @@ const pretty = (k: string): string => (k.toLowerCase() === 'capslock' ? 'Caps Lo
       /* fica visível no fim da coluna mesmo em janelas baixas */
       position: sticky;
       bottom: 0;
-      background: #17120e;
+      background: var(--panel-2);
       color: var(--copper-2);
       font: inherit;
       cursor: pointer;

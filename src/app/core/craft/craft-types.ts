@@ -89,6 +89,8 @@ export interface CraftMod {
   unrevealed?: boolean;
   /** Profanado com Altered Collarbone: pode revelar modificadores Otherworldly. */
   altered?: boolean;
+  /** Osso Ancient: a revelação só oferece modificadores a partir deste nível. */
+  minLvl?: number;
   /** Presságio do Abismo usado na profanação: uma das opções da revelação será deste lorde. */
   lord?: string;
 }

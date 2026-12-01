@@ -4,9 +4,10 @@ import { bridge } from '../../core/bridge';
 import { ConfigService } from '../../core/config.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
 import { SEARCH_LIMIT } from '../../core/regex';
-import { VENDOR_CLASSES, VENDOR_GROUPS, VendorGroup, buildVendorRegex } from '../../core/vendor-regex';
+import { VENDOR_CLASSES, VENDOR_GROUPS, VendorGroup, buildVendorRegex, optionAllowed } from '../../core/vendor-regex';
 import type { SavedString } from '../../core/models';
 import { REGEX_LIBRARY } from '../../core/regex-library';
+import { ClickOutsideDirective } from '../../shared/click-outside.directive';
 import { IconComponent } from '../../shared/icon.component';
 import { RegexSettingsComponent } from '../../shared/feature-settings.component';
 
@@ -18,7 +19,7 @@ type Tab = 'vendor' | 'library' | 'saved' | 'settings';
  */
 @Component({
   selector: 'app-regex',
-  imports: [TPipe, IconComponent, FormsModule, RegexSettingsComponent],
+  imports: [TPipe, IconComponent, FormsModule, RegexSettingsComponent, ClickOutsideDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './regex.component.html',
   styleUrl: './regex.component.scss',
@@ -44,10 +45,20 @@ export class RegexComponent {
   protected readonly maxReqLevel = signal(0);
   protected readonly saveName = signal('');
 
+  /** Opções marcadas que ainda valem para as classes escolhidas (as que a classe não tem ficam de fora da busca). */
+  protected readonly effectiveOptions = computed(() => {
+    const cls = this.classes();
+    return new Set([...this.options()].filter((k) => optionAllowed(cls, k.split(':')[0], k.split(':').slice(1).join(':'))));
+  });
+
+  protected allowed(group: string, id: string): boolean {
+    return optionAllowed(this.classes(), group, id);
+  }
+
   protected readonly result = computed(() =>
     buildVendorRegex({
       classes: this.classes(),
-      options: this.options(),
+      options: this.effectiveOptions(),
       modMode: this.modMode(),
       moveSpeed: this.moveSpeed(),
       minItemLevel: this.minItemLevel(),
@@ -93,9 +104,9 @@ export class RegexComponent {
     const groups = ['damage', 'defmods', 'res', 'speed', 'skills', 'attr', 'other', 'rarity', 'defence', 'props']
       .map((id) => VENDOR_GROUPS.find((g) => g.id === id))
       .filter((g): g is VendorGroup => !!g);
-    if (!q) return groups;
+    const cls = this.classes();
     return groups
-      .map((g) => ({ ...g, options: g.options.filter((o) => o.en.toLowerCase().includes(q) || o.pt.toLowerCase().includes(q)) }))
+      .map((g) => ({ ...g, options: g.options.filter((o) => optionAllowed(cls, g.id, o.id) && (!q || o.en.toLowerCase().includes(q) || o.pt.toLowerCase().includes(q))) }))
       .filter((g) => g.options.length);
   });
 
@@ -173,7 +184,7 @@ export class RegexComponent {
     const pick = (groups: VendorGroup[], has: (g: string, id: string) => boolean, kind: 'c' | 'm') =>
       groups.flatMap((g) => g.options.filter((o) => has(g.id, o.id)).map((o) => ({ kind, group: g.id, id: o.id, name: this.label(o).main })));
     const props = ['rarity', 'defence', 'props'];
-    const all = pick(VENDOR_GROUPS, (g, id) => this.isOn(g, id), 'm');
+    const all = pick(VENDOR_GROUPS, (g, id) => this.isOn(g, id) && this.allowed(g, id), 'm');
     return {
       classes: pick(VENDOR_CLASSES, (_g, id) => this.classes().has(id), 'c'),
       mods: all.filter((m) => !props.includes(m.group)),

@@ -4,27 +4,6 @@
       <h2>{{ 'craft.title' | t }}</h2>
       <p class="sub">{{ 'craft.sub' | t }}</p>
     </div>
-    <div class="pickers">
-      <label class="pk">
-        <span>{{ 'craft.class' | t }}</span>
-        <app-select [options]="classOptions()" [value]="slug()" (valueChange)="pickClass($any($event))" />
-      </label>
-      <label class="pk wide">
-        <span>{{ 'craft.base' | t }}</span>
-        <app-select [options]="baseOptions()" [sort]="false" [value]="baseName()" (valueChange)="pickBase($any($event))" />
-      </label>
-      <label class="pk lvl">
-        <span>{{ 'craft.ilvl' | t }}</span>
-        <input type="number" min="1" max="100" [value]="ilvl()" (change)="setIlvl($any($event.target).value)" />
-      </label>
-      @if (socketMax() > 0 && item(); as itm) {
-        <label class="pk lvl">
-          <span>{{ gt('craft.sockets') }}</span>
-          <input type="number" min="0" [max]="socketMax()" [value]="itm.sockets" (change)="setSockets($any($event.target).value)" />
-        </label>
-      }
-      <button class="btn ghost" (click)="resetItem()"><app-icon name="reset" [size]="16" /> {{ 'craft.reset' | t }}</button>
-    </div>
   </header>
 
   @if (loading() && !data()) {
@@ -35,94 +14,98 @@
     @let v = view()!;
     <div class="cols">
       <!-- ============ Materiais ============ -->
-      <section class="panel mats">
+      <div class="col">
+      <section class="panel mats" (mouseenter)="overMats.set(true)" (mouseleave)="overMats.set(false)">
         <h3>{{ 'craft.materials' | t }}</h3>
-        <div class="tabs">
-          @for (t of tabs(); track t.id) {
-            <button [class.on]="tab() === t.id" (click)="tab.set(t.id)" [title]="gt(t.label)">
-              @if (iconAny(t.icon)) {
-                <img [src]="iconAny(t.icon)" alt="" draggable="false" />
-              }
-              <span>{{ gt(t.label) }}</span>
-            </button>
-          }
-        </div>
+        <input class="search" type="text" [placeholder]="'craft.searchMat' | t" [value]="matQuery()" (input)="matQuery.set($any($event.target).value)" />
 
-        <div class="grid">
-          @if (tab() === 'omens') {
-            @for (o of omenList(); track o.id) {
-              <button class="mat" [class.on]="omen()?.id === o.id" (click)="chooseOmen(o)" [attr.aria-label]="shown(o.name)" [title]="shown(o.name) + ' — ' + omenDesc(o)">
-                @if (icon(o.name)) {
-                  <img [src]="icon(o.name)" [alt]="o.name" draggable="false" />
-                } @else {
-                  <app-icon name="spark" [size]="30" />
-                }
-              </button>
-            }
-          } @else {
-            @for (g of groups(); track g.key) {
-              @let m = g.list[0];
-              <button class="mat" [class.on]="groupSelected(g)" [class.dim]="groupBlocked(g)" (click)="chooseGroup(g, $event)" (mouseenter)="hover.set(m)" (mouseleave)="hover.set(null)" [attr.aria-label]="shown(m.name)">
-                @if (groupIcon(g)) {
-                  <img [src]="groupIcon(g)" [alt]="m.name" draggable="false" />
-                } @else {
-                  <app-icon name="gem" [size]="28" />
-                }
-              </button>
-            }
-          }
-        </div>
-
-        <div class="detail">
-          @let cur = sel() ?? hover();
-          @if (tab() === 'omens') {
-            <b>{{ 'craft.omenActive' | t }}</b>
-            @if (omen(); as o) {
-              <div class="omen-on">
-                <span>{{ shown(o.name) }}</span>
-                <button class="x" (click)="omen.set(null)" [title]="'craft.omenClear' | t">×</button>
-              </div>
-              <p class="d">{{ omenDesc(o) }}</p>
-            } @else {
-              <p class="d">{{ 'craft.omenNone' | t }}</p>
-            }
-          } @else if (cur) {
-            <b>{{ shown(cur.name) }}</b>
-            <p class="d">{{ desc(cur) }}</p>
-            @if (cur.minLvl) {
-              <p class="d sm">{{ 'craft.minLvl' | t: { n: cur.minLvl } }}</p>
-            }
-            <p class="d sm price">{{ priceOf(cur.name) }}</p>
-            @if (blocked().get(cur.id); as why) {
-              <p class="d sm bad">{{ 'craft.blocked' | t: { why: why } }}</p>
-            }
-            @if (curGroup(); as cg) {
-              @if (cg.list.length > 1) {
-                <div class="tiers">
-                  @for (t of cg.list; track t.id) {
-                    <button [class.on]="cur.id === t.id" [class.dim]="blocked().has(t.id)" (click)="choose(t, $event); $event.stopPropagation()">{{ tierLabel(t) }}</button>
-                  }
-                </div>
+        @for (sec of sections(); track sec.id) {
+          <div class="sec">
+            <div class="sech" role="button" tabindex="0" [attr.aria-expanded]="!isCollapsed(sec.id)" (click)="toggleSection(sec.id)" (keydown.enter)="toggleSection(sec.id)">
+              <svg class="car" [class.shut]="isCollapsed(sec.id)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+              @if (iconAny(sec.icon)) {
+                <img [src]="iconAny(sec.icon)" alt="" draggable="false" />
               }
+              <span>{{ gt(sec.label) }}</span>
+              @if (sec.id === 'omens') {
+                <span class="grow"></span>
+                @if (omens().length) {
+                  <button class="x sm" (click)="clearOmens(); $event.stopPropagation()" [title]="'craft.omenClear' | t">×</button>
+                }
+                <label class="keep" (click)="$event.stopPropagation()"><input type="checkbox" [checked]="keepOmens()" (change)="keepOmens.set($any($event.target).checked)" /> {{ 'craft.omenKeep' | t }}</label>
+              }
+            </div>
+            @if (!isCollapsed(sec.id)) {
+            <div class="grid">
+              @if (sec.id === 'omens') {
+                @for (o of sec.omens; track o.id) {
+                  <button class="mat" [class.on]="omenOn(o)" (click)="chooseOmen(o)" (mouseenter)="hoverOmen.set(o)" (mouseleave)="hoverOmen.set(null)" [attr.aria-label]="shown(o.name)">
+                    @if (icon(o.name)) {
+                      <img [src]="icon(o.name)" [alt]="o.name" draggable="false" />
+                    } @else {
+                      <app-icon name="spark" [size]="22" />
+                    }
+                  </button>
+                }
+              } @else {
+                @for (g of sec.groups; track g.key) {
+                  @let m = g.list[0];
+                  <div class="cell">
+                    <button class="mat" [class.on]="groupSelected(g)" [class.dim]="groupBlocked(g)" (click)="chooseGroup(g, $event)" (mouseenter)="hover.set(m)" (mouseleave)="hover.set(null)" [attr.aria-label]="shown(m.name)">
+                      @if (groupIcon(g)) {
+                        <img [src]="groupIcon(g)" [alt]="m.name" draggable="false" />
+                      } @else {
+                        <app-icon name="gem" [size]="20" />
+                      }
+                    </button>
+                    @if (g.list.length > 1) {
+                      <div class="chips">
+                        @for (t of g.list; track t.id) {
+                          <button [class.on]="sel()?.id === t.id" [class.dim]="blocked().has(t.id)" (click)="choose(t, $event)" (mouseenter)="hover.set(t)" (mouseleave)="hover.set(null)">{{ tierShort(t) }}</button>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              }
+            </div>
             }
-            @if (tab() === 'desecrate' && firstUnrevealedUi()) {
-              <p class="d sm">{{ 'craft.revealHint' | t }}</p>
-            }
-          } @else {
-            <p class="d">{{ 'craft.hint.pick' | t }}</p>
-          }
-          @if (omen() && tab() !== 'omens') {
-            <p class="d sm omen-line">{{ 'craft.omenActive' | t }}: {{ shown(omen()!.name) }}</p>
-          }
-        </div>
+          </div>
+        } @empty {
+          <p class="muted">{{ 'craft.noMat' | t }}</p>
+        }
       </section>
+      </div>
 
       <!-- ============ Item ============ -->
+      <div class="col">
+      <section class="panel cfg">
+        <h3>{{ 'craft.config' | t }}</h3>
+        <div class="pickers">
+          <label class="pk">
+            <span>{{ 'craft.class' | t }}</span>
+            <app-select [options]="classOptions()" [value]="slug()" (valueChange)="pickClass($any($event))" />
+          </label>
+          <label class="pk">
+            <span>{{ 'craft.base' | t }}</span>
+            <app-select [options]="baseOptions()" [sort]="false" [value]="baseName()" (valueChange)="pickBase($any($event))" />
+          </label>
+          <div class="pk2">
+            <label class="pk lvl">
+              <span>{{ 'craft.ilvl' | t }}</span>
+              <input type="number" min="1" max="100" [value]="ilvl()" (change)="setIlvl($any($event.target).value)" />
+            </label>
+            @if (socketMax() > 0 && item(); as itm) {
+              <label class="pk lvl">
+                <span>{{ gt('craft.sockets') }}</span>
+                <input type="number" min="0" [max]="socketMax()" [value]="itm.sockets" (change)="setSockets($any($event.target).value)" />
+              </label>
+            }
+          </div>
+        </div>
+      </section>
       <section class="panel item-col">
-        <h3>
-          {{ 'craft.item' | t }}
-          <button class="undo" [disabled]="!history().length" (click)="undo()" [title]="'craft.undo' | t"><app-icon name="reset" [size]="16" /></button>
-        </h3>
+        <h3>{{ 'craft.item' | t }}</h3>
         <div class="card" [class]="'r-' + v.rarity" [class.shake]="shake()" [class.target]="sel()" [class.corr]="v.corrupted" (click)="applyOnItem($event)" role="button" tabindex="0" (keydown.enter)="applyOnItem($any($event))">
           <div class="chead">
             <div class="cname">{{ v.name }}</div>
@@ -177,8 +160,8 @@
             <div class="side-h">
               <span>{{ 'craft.prefixHead' | t }}</span>
               <span class="dia">
-                @for (i of [0, 1, 2]; track i) {
-                  <i [class.full]="i < v.pre.length" [class.lock]="i >= v.max"></i>
+                @for (i of range(v.slotsPre); track i) {
+                  <i [class.full]="i < v.pre.length" [class.lock]="i >= v.maxPre"></i>
                 }
               </span>
             </div>
@@ -192,7 +175,7 @@
                     <em class="org d">{{ lordName(m.lord) || gt('craft.desecrated') }}</em>
                   }
                   @if (!m.unrevealed) {
-                    {{ m.fractured ? '◆ ' : '' }}T{{ m.tier }}
+                    @if (m.fractured) {<em class="org f">{{ 'craft.fracturedTag' | t }}</em>}T{{ m.tier }}
                   }
                 </span>
               </div>
@@ -204,8 +187,8 @@
             <div class="side-h">
               <span>{{ 'craft.suffixHead' | t }}</span>
               <span class="dia">
-                @for (i of [0, 1, 2]; track i) {
-                  <i [class.full]="i < v.suf.length" [class.lock]="i >= v.max"></i>
+                @for (i of range(v.slotsSuf); track i) {
+                  <i [class.full]="i < v.suf.length" [class.lock]="i >= v.maxSuf"></i>
                 }
               </span>
             </div>
@@ -219,7 +202,7 @@
                     <em class="org d">{{ lordName(m.lord) || gt('craft.desecrated') }}</em>
                   }
                   @if (!m.unrevealed) {
-                    {{ m.fractured ? '◆ ' : '' }}T{{ m.tier }}
+                    @if (m.fractured) {<em class="org f">{{ 'craft.fracturedTag' | t }}</em>}T{{ m.tier }}
                   }
                 </span>
               </div>
@@ -245,6 +228,16 @@
             <span class="msg dim">{{ 'craft.hint.pick' | t }}</span>
           }
         </div>
+        <label class="rep">
+          <span>{{ 'craft.repeat' | t }}</span>
+          <input type="number" min="1" max="500" [value]="repeat()" (change)="setRepeat($any($event.target).value)" />
+          <small>{{ 'craft.repeatHint' | t }}</small>
+        </label>
+        <div class="acts">
+          <button class="btn ghost" [disabled]="!history().length" (click)="undo()" [title]="'craft.undo' | t"><app-icon name="reset" [size]="16" /> {{ 'craft.undoBtn' | t }}</button>
+          <button class="btn ghost" (click)="copyItem()"><app-icon name="copy" [size]="16" /> {{ 'craft.copyBtn' | t }}</button>
+          <button class="btn ghost" (click)="resetItem()"><app-icon name="reset" [size]="16" /> {{ 'craft.reset' | t }}</button>
+        </div>
 
         @if (revealing(); as rv) {
           <div class="reveal">
@@ -256,23 +249,34 @@
             @for (o of rv.opts; track o.id) {
               <button class="opt" (click)="pickReveal(o)">
                 <span class="ot">{{ rowText(o) }}</span>
-                <em class="org d">{{ lordName(o.lord ?? '') || gt('craft.otherworldly') }}</em>
+                @if (optTag(o); as tag) {
+                  <em class="org d">{{ tag }}</em>
+                }
               </button>
             } @empty {
               <p class="d sm bad">{{ 'craft.err.noPool' | t }}</p>
             }
-            @if (omen()?.effect === 'echoes' && !rv.rerolled) {
+            @if (hasEchoes() && !rv.rerolled) {
               <button class="btn ghost" (click)="rerollReveal()">{{ 'craft.reveal.reroll' | t }}</button>
             }
           </div>
         }
         <p class="keys">{{ 'craft.keys' | t }}</p>
-
-        <div class="hist">
-          <b>{{ 'craft.history' | t }}</b>
-          <span class="n">{{ 'craft.actions' | t: { n: history().length } }}</span>
+        <div class="hist-panel">
+          <h3>{{ 'craft.history' | t }} <span class="n">{{ 'craft.actions' | t: { n: history().length } }}</span></h3>
+          <div class="hlist">
+            @for (x of historyRev(); track x.i) {
+              <button class="hrow" (click)="undoTo(x.i)" [title]="'craft.history.back' | t">
+                <span class="hn">{{ x.i + 1 }}</span>
+                <span class="hl">{{ stepLabel(x.label) }}</span>
+              </button>
+            } @empty {
+              <p class="muted">{{ 'craft.history.empty' | t }}</p>
+            }
+          </div>
         </div>
       </section>
+      </div>
 
       <!-- ============ Pool ============ -->
       <section class="panel pool">
@@ -422,7 +426,7 @@
       </section>
     </div>
 
-    <footer class="bar">
+    <footer class="bar" (appClickOutside)="usedOpen.set(false)">
       <button class="used" (click)="usedOpen.set(!usedOpen())">
         <app-icon name="coins" [size]="18" /> {{ 'craft.used' | t: { n: usedCount() } }}
       </button>
@@ -436,7 +440,6 @@
       }
       <span class="grow"></span>
       <span class="src">{{ 'craft.prices' | t }}</span>
-      <button class="btn ghost" (click)="copyItem()"><app-icon name="copy" [size]="16" /> {{ 'craft.copy' | t }}</button>
       @if (usedOpen()) {
         <div class="used-pop">
           @for (u of usedList(); track u.id) {
@@ -458,7 +461,26 @@
     </footer>
   }
 
-  <div #cursor class="cursor" [class.on]="sel()">
+  <div #tip class="tip" [class.on]="hover() || hoverOmen()">
+    @if (hover(); as cur) {
+      <b>{{ shown(cur.name) }}@if (cur.tier !== 'normal' && cur.action !== 'desecrate') { <i> · {{ tierLabel(cur) }}</i> }</b>
+      <p>{{ desc(cur) }}</p>
+      @if (cur.minLvl) {
+        <p class="sm">{{ 'craft.minLvl' | t: { n: cur.minLvl } }}</p>
+      }
+      <p class="sm price">{{ priceOf(cur.name) }}</p>
+      @if (blocked().get(cur.id); as why) {
+        <p class="sm bad">{{ 'craft.blocked' | t: { why: why } }}</p>
+      }
+      @if (cur.action === 'desecrate' && firstUnrevealedUi()) {
+        <p class="sm">{{ 'craft.revealHint' | t }}</p>
+      }
+    } @else if (hoverOmen(); as om) {
+      <b>{{ shown(om.name) }}</b>
+      <p>{{ omenDesc(om) }}</p>
+    }
+  </div>
+  <div #cursor class="cursor" [class.on]="sel() && !overMats()">
     @if (sel(); as m) {
       @if (matIcon(m)) {
         <img [src]="matIcon(m)" alt="" />

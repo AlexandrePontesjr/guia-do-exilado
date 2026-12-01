@@ -94,13 +94,13 @@
 
 .cols {
   display: grid;
-  grid-template-columns: minmax(15rem, 0.8fr) minmax(19rem, 1fr) minmax(20rem, 1.15fr);
-  gap: 14px;
+  grid-template-columns: minmax(14rem, 0.85fr) minmax(17rem, 0.9fr) minmax(19rem, 1.25fr);
+  gap: 10px;
   align-items: start;
 }
-@media (max-width: 1280px) {
+@media (max-width: 1100px) {
   .cols {
-    grid-template-columns: minmax(15rem, 0.9fr) minmax(19rem, 1fr);
+    grid-template-columns: minmax(14rem, 0.9fr) minmax(17rem, 1fr);
     .pool {
       grid-column: 1 / -1;
     }
@@ -110,16 +110,16 @@
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 14px 16px 16px;
+  border-radius: 12px;
+  padding: 10px 12px 12px;
   min-width: 0;
   h3 {
-    margin: 0 0 10px;
+    margin: 0 0 8px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     font-family: var(--font-title);
-    font-size: var(--fs-lg);
+    font-size: var(--fs-md);
     color: var(--title);
     font-weight: 600;
   }
@@ -160,12 +160,12 @@
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.1rem, 1fr));
-  gap: 8px;
-  padding: 12px 0;
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  gap: 6px;
+  padding: 8px 0;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  max-height: 22rem;
+  max-height: 24rem;
   overflow-y: auto;
 }
 .mat {
@@ -175,7 +175,7 @@
   align-items: center;
   justify-content: center;
   padding: 4px;
-  background: #0d0b09;
+  background: var(--bg-2);
   border: 1px solid var(--line-2);
   border-radius: 10px;
   color: var(--muted);
@@ -302,7 +302,7 @@
   --rc: #d8d3c6;
   border: 1px solid color-mix(in srgb, var(--rc) 45%, #000);
   border-radius: 12px;
-  background: #100d0a;
+  background: var(--bg-2);
   overflow: hidden;
   transition:
     box-shadow 0.15s,
@@ -335,8 +335,8 @@
 }
 .chead {
   text-align: center;
-  padding: 12px 14px 10px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 16%, #100d0a), #100d0a);
+  padding: 8px 12px 7px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rc) 16%, var(--bg-2)), var(--bg-2));
   border-bottom: 1px solid color-mix(in srgb, var(--rc) 30%, #000);
   .cname {
     font-family: var(--font-title);
@@ -359,7 +359,7 @@
 }
 .cbody {
   position: relative;
-  padding: 10px 14px 14px;
+  padding: 6px 12px 10px;
   text-align: center;
 }
 .art {
@@ -367,8 +367,8 @@
   justify-content: center;
   padding: 6px 0 8px;
   img {
-    max-height: 9.5rem;
-    max-width: 8rem;
+    max-height: 6.5rem;
+    max-width: 6rem;
     object-fit: contain;
   }
 }
@@ -391,7 +391,7 @@
 }
 .sep {
   height: 1px;
-  margin: 9px 0;
+  margin: 6px 0;
   background: linear-gradient(90deg, transparent, var(--line-2), transparent);
 }
 .imp {
@@ -430,19 +430,21 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  padding: 3px 6px;
+  padding: 2px 6px;
   margin: 1px -6px;
   border-radius: 6px;
   text-align: left;
   color: #8f9bff;
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   .tr {
     color: var(--muted);
     font-size: var(--fs-xs);
     white-space: nowrap;
   }
   &.frac {
-    color: #6fd8ff;
+    color: #a29162;
+    background: rgba(162, 145, 98, 0.1);
+    box-shadow: inset 2px 0 0 #a29162;
   }
   &.flash {
     animation: flash 1.4s ease-out;
@@ -577,7 +579,7 @@
   border-bottom: 1px solid var(--line);
 }
 .plist {
-  max-height: 40rem;
+  max-height: 48rem;
   overflow-y: auto;
   padding-right: 4px;
 }
@@ -925,7 +927,7 @@
   padding: 2px;
   border-radius: 50%;
   border: 2px solid #4d4438;
-  background: #0b0908;
+  background: var(--bg-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -977,4 +979,344 @@
   object-fit: contain;
   vertical-align: middle;
   margin-right: 6px;
+}
+
+/* ---------------- colunas, configuração, histórico, repetição ---------------- */
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.bench.carrying .mats,
+.bench.carrying .mats * {
+  cursor: pointer !important;
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.chips {
+  display: flex;
+  gap: 2px;
+  button {
+    flex: 1;
+    padding: 1px 0;
+    border-radius: 6px;
+    border: 1px solid var(--line-2);
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--fs-xs);
+    line-height: 1.3;
+    cursor: pointer;
+    &:hover {
+      color: var(--text);
+      border-color: var(--copper-dim);
+    }
+    &.on {
+      background: rgba(194, 122, 67, 0.25);
+      border-color: var(--copper);
+      color: var(--copper-2);
+    }
+    &.dim {
+      opacity: 0.4;
+    }
+  }
+}
+.cfg .pickers {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  .pk app-select {
+    width: 100%;
+  }
+}
+.pk2 {
+  display: flex;
+  gap: 10px;
+  .pk {
+    flex: 1;
+  }
+  .pk input {
+    width: 100%;
+  }
+}
+.keep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.rep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  input {
+    width: 4.5rem;
+    height: 2rem;
+    padding: 0 8px;
+    background: var(--panel);
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    color: var(--text);
+    font: inherit;
+  }
+  small {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+  }
+}
+.acts {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+  .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    justify-content: center;
+    height: 2.2rem;
+    padding: 0 10px;
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+}
+.hist-panel {
+  .n {
+    color: var(--muted);
+    font-family: inherit;
+    font-size: var(--fs-xs);
+    font-weight: 400;
+  }
+  .hlist {
+    max-height: 13rem;
+    overflow-y: auto;
+  }
+  .hrow {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    padding: 4px 6px;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--text-2);
+    font: inherit;
+    font-size: var(--fs-sm);
+    text-align: left;
+    cursor: pointer;
+    &:hover {
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--copper-2);
+    }
+    .hn {
+      width: 1.8rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+.usedbox {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  b {
+    display: block;
+    margin-bottom: 4px;
+    font-family: var(--font-title);
+    font-size: var(--fs-sm);
+    color: var(--title);
+  }
+  .ur {
+    padding: 2px 0;
+    font-size: var(--fs-sm);
+    img {
+      width: 1.4rem;
+      height: 1.4rem;
+    }
+  }
+  .usum {
+    margin-top: 6px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    b {
+      display: inline;
+      color: var(--edge);
+      font-family: inherit;
+      font-size: inherit;
+    }
+  }
+}
+.org.f {
+  color: #a29162;
+  border-color: #6b5f3f;
+  margin-right: 4px;
+}
+
+/* ---------------- materiais em seções, ícones pequenos ---------------- */
+.mats {
+  .search {
+    width: 100%;
+    height: 2.2rem;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--bg-2);
+    color: var(--text);
+    font: inherit;
+    font-size: var(--fs-sm);
+    &:focus {
+      outline: none;
+      border-color: var(--copper);
+    }
+  }
+  .sec {
+    margin-top: 8px;
+  }
+  .sech {
+    cursor: pointer;
+    user-select: none;
+    &:hover {
+      color: var(--ember);
+    }
+    .car {
+      flex: none;
+      color: var(--copper-2);
+      transition: transform 0.15s;
+      &.shut {
+        transform: rotate(-90deg);
+      }
+    }
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+    color: var(--copper-2);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    img {
+      width: 1.1rem;
+      height: 1.1rem;
+      object-fit: contain;
+    }
+    .grow {
+      flex: 1;
+    }
+    .keep {
+      margin: 0;
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: var(--fs-xs);
+      color: var(--muted);
+    }
+    .x.sm {
+      font-size: 1rem;
+      line-height: 1;
+    }
+  }
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(2.5rem, 1fr));
+    gap: 4px;
+    padding: 0;
+    max-height: none;
+    overflow: visible;
+    border: 0;
+  }
+  .mat {
+    padding: 2px;
+    border-radius: 7px;
+  }
+  .chips button {
+    line-height: 1.05;
+    font-size: var(--fs-xs);
+    border-radius: 4px;
+  }
+}
+.item-col .hist-panel {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  h3 {
+    font-size: var(--fs-sm);
+  }
+  .hlist {
+    max-height: 11rem;
+  }
+}
+
+/* ---------------- dica flutuante dos materiais (cola no mouse, não mexe no layout) ---------------- */
+.tip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 70;
+  display: none;
+  max-width: 19rem;
+  padding: 8px 10px;
+  border: 1px solid var(--copper-dim);
+  border-radius: 10px;
+  background: var(--panel-2);
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  &.on {
+    display: block;
+  }
+  b {
+    display: block;
+    font-family: var(--font-title);
+    font-size: var(--fs-md);
+    color: var(--copper-2);
+    i {
+      font-style: normal;
+      color: var(--muted);
+      font-size: var(--fs-sm);
+    }
+  }
+  p {
+    margin: 3px 0 0;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+    line-height: 1.35;
+    &.sm {
+      color: var(--muted);
+      font-size: var(--fs-xs);
+    }
+    &.price {
+      color: var(--edge);
+    }
+    &.bad {
+      color: var(--danger);
+    }
+  }
+}
+
+/* ---------------- configuração do item mais enxuta ---------------- */
+.cfg {
+  --sel-pad-y: 6px;
+  padding-bottom: 10px;
+  .pickers {
+    gap: 6px;
+  }
+  .pk {
+    gap: 2px;
+    input {
+      height: 2.3rem;
+      border-radius: 999px;
+      padding: 0 14px;
+      font-size: var(--fs-md);
+    }
+  }
 }

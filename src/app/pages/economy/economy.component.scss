@@ -60,7 +60,7 @@ input[type='number'] {
   padding: 9px 14px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #0f0c0a;
+  background: var(--bg-2);
   color: var(--text);
   font: inherit;
   min-width: 0;
@@ -295,7 +295,7 @@ input[type='number'] {
       flex: none;
       object-fit: contain;
       border-radius: 10px;
-      background: #0f0c0a;
+      background: var(--bg-2);
     }
     .ph {
       border: 1px solid var(--line);

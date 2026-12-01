@@ -9,15 +9,19 @@ import {
   alloyMaterials,
   apply,
   boneMaterials,
+  defaultSockets,
   essenceMaterials,
   essenceType,
   firstUnrevealed,
+  isBound,
   genericText,
   maxSockets,
   modText,
   poolGroups,
   reveal,
   revealOptions,
+  sideMax,
+  sideOf,
   socketMaterials,
   tierMap,
   tierOf,
@@ -25,6 +29,7 @@ import {
 } from '../../../core/craft/craft-engine';
 import type { CraftClassData, CraftItem, CraftMod, CraftRow, CraftSocket, Material, Omen, Rarity } from '../../../core/craft/craft-types';
 import { I18n, TPipe } from '../../../core/i18n/i18n';
+import { ClickOutsideDirective } from '../../../shared/click-outside.directive';
 import { IconComponent } from '../../../shared/icon.component';
 import { SelectComponent, SelectOption } from '../../../shared/select.component';
 
@@ -67,7 +72,7 @@ const TIER_ORDER: Record<Material['tier'], number> = { lesser: 0, normal: 1, gre
  */
 @Component({
   selector: 'app-craft',
-  imports: [TPipe, IconComponent, SelectComponent],
+  imports: [TPipe, IconComponent, SelectComponent, ClickOutsideDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './craft.component.html',
   styleUrl: './craft.component.scss',
@@ -78,6 +83,7 @@ export class CraftComponent implements OnInit {
   private readonly game = inject(DataService);
 
   protected readonly cursorEl = viewChild<ElementRef<HTMLElement>>('cursor');
+  protected readonly tipEl = viewChild<ElementRef<HTMLElement>>('tip');
 
   protected readonly slug = signal(DEFAULT_SLUG);
   protected readonly data = signal<CraftClassData | null>(null);
@@ -87,10 +93,46 @@ export class CraftComponent implements OnInit {
   protected readonly ilvl = signal(82);
   protected readonly item = signal<CraftItem | null>(null);
 
-  protected readonly tab = signal<MatTab>('currencies');
+  protected readonly matQuery = signal('');
+  /** Seções de material recolhidas (lembradas entre aberturas do app). */
+  protected readonly collapsed = signal<Set<string>>(CraftComponent.loadCollapsed());
+
+  private static loadCollapsed(): Set<string> {
+    try {
+      return new Set(JSON.parse(localStorage.getItem('gde.craft.collapsed') ?? '[]') as string[]);
+    } catch {
+      return new Set();
+    }
+  }
+
+  /** Recolhe ou expande uma seção. Com busca ativa, tudo fica aberto para mostrar os resultados. */
+  protected toggleSection(id: string): void {
+    this.collapsed.update((s) => {
+      const n = new Set(s);
+      if (!n.delete(id)) n.add(id);
+      return n;
+    });
+    try {
+      localStorage.setItem('gde.craft.collapsed', JSON.stringify([...this.collapsed()]));
+    } catch {
+      /* sem armazenamento: vale só nesta sessão */
+    }
+  }
+
+  protected isCollapsed(id: string): boolean {
+    return !this.matQuery().trim() && this.collapsed().has(id);
+  }
   protected readonly sel = signal<Material | null>(null);
-  protected readonly omen = signal<Omen | null>(null);
+  /** Presságios ativos (vários ao mesmo tempo, desde que sirvam à mesma moeda). */
+  protected readonly omens = signal<Omen[]>([]);
+  /** Manter os presságios selecionados depois de usar. */
+  protected readonly keepOmens = signal(false);
+  /** Quantas vezes o clique no item repete o material (spam). */
+  protected readonly repeat = signal(1);
+  protected readonly overMats = signal(false);
   protected readonly hover = signal<Material | null>(null);
+  /** Presságio sob o mouse (a dica flutuante mostra o efeito). */
+  protected readonly hoverOmen = signal<Omen | null>(null);
 
   protected readonly history = signal<Step[]>([]);
   protected readonly used = signal<Record<string, number>>({});
@@ -152,8 +194,8 @@ export class CraftComponent implements OnInit {
   private readonly allMats = computed(() => [...CURRENCIES, ...this.essenceMats(), ...this.alloyMats(), ...this.bones(), ...FLUXES, ...this.socketMats()]);
 
   /** Um ícone por grupo; os níveis (Lesser, Normal, Greater, Perfect...) ficam nos botões do painel de detalhe. */
-  protected readonly groups = computed<Group[]>(() => {
-    switch (this.tab()) {
+  private groupsOf(tab: MatTab): Group[] {
+    switch (tab) {
       case 'currencies':
         return CraftComponent.group(CURRENCIES, (m) => m.action);
       case 'essences':
@@ -169,7 +211,7 @@ export class CraftComponent implements OnInit {
       default:
         return [];
     }
-  });
+  }
 
   /** Abas de material que existem para a classe (sem soquetes, sem alloys, etc.). */
   protected readonly tabs = computed(() => {
@@ -185,9 +227,21 @@ export class CraftComponent implements OnInit {
     return t;
   });
 
-  protected readonly curGroup = computed(() => {
-    const c = this.sel() ?? this.hover();
-    return c ? (this.groups().find((g) => g.list.some((x) => x.id === c.id)) ?? null) : null;
+  /** Todas as seções de material de uma vez (sem abas), filtradas pela busca. */
+  protected readonly sections = computed(() => {
+    const q = this.matQuery().trim().toLowerCase();
+    const hit = (n: string): boolean => !q || n.toLowerCase().includes(q) || this.shown(n).toLowerCase().includes(q);
+    const out: { id: MatTab; label: string; icon: string[]; groups: Group[]; omens: Omen[] }[] = [];
+    for (const t of this.tabs()) {
+      if (t.id === 'omens') {
+        const omens = this.omenList().filter((o) => hit(o.name));
+        if (omens.length) out.push({ ...t, groups: [], omens });
+        continue;
+      }
+      const groups = this.groupsOf(t.id).filter((g) => g.list.some((m) => hit(m.name)));
+      if (groups.length) out.push({ ...t, groups, omens: [] });
+    }
+    return out;
   });
 
   /** O que cada material não consegue fazer agora (para escurecer o ícone). */
@@ -197,7 +251,7 @@ export class CraftComponent implements OnInit {
     const out = new Map<string, string>();
     if (!it || !d) return out;
     for (const m of this.allMats()) {
-      const w = whyNot(it, d, m, null);
+      const w = whyNot(it, d, m, []);
       if (w) out.set(m.id, this.i18n.t(w.key, w.params));
     }
     return out;
@@ -209,12 +263,12 @@ export class CraftComponent implements OnInit {
     const d = this.data();
     if (!it || !d) return { groups: [], totalWeight: 0 };
     const m = this.sel();
-    const o = this.omen();
+    const os = this.omens();
     const adds = !m || ['transmute', 'augment', 'regal', 'alchemy', 'chaos', 'exalt'].includes(m.action);
     let rarity: Rarity = it.rarity;
     if (rarity === 'normal') rarity = m?.action === 'alchemy' ? 'rare' : 'magic';
     else if (rarity === 'magic' && m?.action === 'regal') rarity = 'rare';
-    const side = adds && o && m && o.actions.includes(m.action) ? (o.effect === 'sinistral' ? 1 : o.effect === 'dextral' ? 2 : undefined) : undefined;
+    const side = adds && m && os.length && os.every((o) => o.actions.includes(m.action)) ? sideOf(os) : undefined;
     return poolGroups(it, d, { minLvl: adds ? (m?.minLvl ?? 0) : 0, side, rarity });
   });
 
@@ -242,7 +296,8 @@ export class CraftComponent implements OnInit {
     });
     const pre = it.mods.filter((m) => m.row.gen === 1).map(toView);
     const suf = it.mods.filter((m) => m.row.gen === 2).map(toView);
-    const max = it.rarity === 'rare' ? 3 : it.rarity === 'magic' ? 1 : 0;
+    const maxPre = sideMax(it, 1);
+    const maxSuf = sideMax(it, 2);
     const base = lang === 'pt' ? it.base.pt : it.base.name;
     const name = it.rarity === 'magic' ? [pre[0]?.name, base, suf[0]?.name].filter(Boolean).join(' ') : base;
     return {
@@ -255,9 +310,12 @@ export class CraftComponent implements OnInit {
       implicit: (lang === 'pt' ? it.base.ptImplicit : it.base.implicit).filter((l) => !/hidden/i.test(l)),
       pre,
       suf,
-      freePre: Math.max(0, max - pre.length),
-      freeSuf: Math.max(0, max - suf.length),
-      max,
+      freePre: Math.max(0, maxPre - pre.length),
+      freeSuf: Math.max(0, maxSuf - suf.length),
+      maxPre,
+      maxSuf,
+      slotsPre: Math.max(3, maxPre),
+      slotsSuf: Math.max(3, maxSuf),
       ilvl: it.ilvl,
       corrupted: !!it.corrupted,
       sockets: Array.from({ length: it.sockets }, (_, i) => ({ i, rune: it.socketed[i] ?? null })),
@@ -361,7 +419,6 @@ export class CraftComponent implements OnInit {
       this.data.set(d);
       const best = [...d.bases].sort((a, b) => b.lvl - a.lvl)[0];
       this.baseName.set(best?.name ?? '');
-      if (!this.tabs().some((t) => t.id === this.tab())) this.tab.set('currencies');
       this.resetItem();
     } catch {
       this.failed.set(true);
@@ -385,19 +442,20 @@ export class CraftComponent implements OnInit {
   protected setSockets(v: string): void {
     const it = this.item();
     if (!it) return;
-    const n = Math.max(0, Math.min(this.socketMax(), Math.round(Number(v)) || 0));
-    this.item.set({ ...it, sockets: n, socketed: it.socketed.slice(0, n) });
+    const bound = it.socketed.filter(isBound).length;
+    const n = Math.max(bound, Math.min(this.socketMax(), Math.round(Number(v)) || 0));
+    this.item.set({ ...it, sockets: n, socketed: [...it.socketed.filter(isBound), ...it.socketed.filter((s) => !isBound(s))].slice(0, n) });
   }
 
   protected resetItem(): void {
     const d = this.data();
     if (!d) return;
     const base = d.bases.find((b) => b.name === this.baseName()) ?? d.bases[0];
-    this.item.set(base ? { slug: d.slug, base, ilvl: this.ilvl(), rarity: 'normal', mods: [], sockets: maxSockets(d), socketed: [] } : null);
+    this.item.set(base ? { slug: d.slug, base, ilvl: this.ilvl(), rarity: 'normal', mods: [], sockets: defaultSockets(d), socketed: [] } : null);
     this.history.set([]);
     this.used.set({});
     this.sel.set(null);
-    this.omen.set(null);
+    this.omens.set([]);
     this.toast.set(null);
     this.open.set(new Set());
     this.revealing.set(null);
@@ -451,9 +509,66 @@ export class CraftComponent implements OnInit {
     this.choose(keep ? this.sel()! : (g.list.find((m) => m.tier === 'normal') ?? g.list[0]), ev);
   }
 
+  /** Liga/desliga um presságio. Os que não servem à mesma moeda e o lado oposto (Sinistral x Dextral) saem. */
   protected chooseOmen(o: Omen): void {
-    this.omen.set(this.omen()?.id === o.id ? null : o);
+    const cur = this.omens();
+    if (cur.some((x) => x.id === o.id)) {
+      this.omens.set(cur.filter((x) => x.id !== o.id));
+      return;
+    }
+    const side = o.effect === 'sinistral' || o.effect === 'dextral';
+    this.omens.set([...cur.filter((x) => x.actions.some((a) => o.actions.includes(a)) && !(side && (x.effect === 'sinistral' || x.effect === 'dextral'))), o]);
   }
+
+  protected omenNames(): string {
+    return this.omens().map((o) => this.shown(o.name)).join(' + ');
+  }
+
+  protected hasEchoes(): boolean {
+    return this.omens().some((o) => o.effect === 'echoes');
+  }
+
+  protected omenOn(o: Omen): boolean {
+    return this.omens().some((x) => x.id === o.id);
+  }
+
+  protected clearOmens(): void {
+    this.omens.set([]);
+  }
+
+  protected tierShort(m: Material): string {
+    return this.tierLabel(m).charAt(0).toUpperCase();
+  }
+
+  protected setRepeat(v: string): void {
+    this.repeat.set(Math.max(1, Math.min(500, Math.round(Number(v)) || 1)));
+  }
+
+  protected stepLabel(label: string): string {
+    const m = /^(.*?)( ×\d+)?$/.exec(label);
+    const base = m?.[1] ?? label;
+    const named = base === 'unsocket' || base === 'reveal' ? this.i18n.t('craft.step.' + base) : this.shown(base);
+    return named + (m?.[2] ?? '');
+  }
+
+  /** Volta o item para o estado anterior ao passo `i` (0 = o mais antigo). */
+  protected undoTo(i: number): void {
+    const h = this.history();
+    const st = h[i];
+    if (!st) return;
+    this.history.set(h.slice(0, i));
+    this.item.set(st.item);
+    this.used.set(st.used);
+    this.flashUids(new Set());
+    this.toast.set(null);
+    this.revealing.set(null);
+  }
+
+  protected readonly historyRev = computed(() =>
+    this.history()
+      .map((s, i) => ({ i, label: s.label }))
+      .reverse(),
+  );
 
   protected groupSelected(g: Group): boolean {
     const s = this.sel();
@@ -506,22 +621,47 @@ export class CraftComponent implements OnInit {
     const it = this.item();
     const d = this.data();
     if (!m || !it || !d) return;
-    const o = this.omen();
-    const res = apply(it, d, m, o, Math.random);
-    if (!res.ok) {
-      this.say(this.i18n.t('craft.blocked', { why: this.i18n.t(res.key, res.params) }), 'err');
+    const os = this.omens();
+    const keep = this.keepOmens();
+    const n = Math.max(1, this.repeat());
+    let cur = it;
+    let live = os;
+    let done = 0;
+    let res = apply(it, d, m, live, Math.random);
+    let err: Extract<ReturnType<typeof apply>, { ok: false }> | null = res.ok ? null : res;
+    let allAdded: CraftMod[] = [];
+    let lastRemoved: CraftMod[] = [];
+    let lastRerolled = false;
+    while (res.ok) {
+      done++;
+      cur = res.item;
+      allAdded = res.added;
+      lastRemoved = res.removed;
+      lastRerolled = res.rerolled;
+      if (done >= n) break;
+      if (!keep) live = [];
+      res = apply(cur, d, m, live, Math.random);
+      if (!res.ok) err = res;
+    }
+    if (!done && err) {
+      this.say(this.i18n.t('craft.blocked', { why: this.i18n.t(err.key, err.params) }), 'err');
       this.shake.set(true);
       setTimeout(() => this.shake.set(false), 450);
       return;
     }
-    this.history.update((h) => [...h.slice(-(MAX_HISTORY - 1)), { item: it, used: this.used(), label: m.name }]);
-    this.item.set(res.item);
-    this.used.update((u) => ({ ...u, [m.id]: (u[m.id] ?? 0) + 1, ...(o ? { [o.id]: (u[o.id] ?? 0) + 1 } : {}) }));
-    if (o) this.omen.set(null);
-    const ids = new Set(res.added.map((x) => x.uid));
-    if (res.rerolled) for (const x of res.item.mods) ids.add(x.uid);
+    this.history.update((h) => [...h.slice(-(MAX_HISTORY - 1)), { item: it, used: this.used(), label: m.name + (done > 1 ? ` ×${done}` : '') }]);
+    this.item.set(cur);
+    this.used.update((u) => {
+      const out = { ...u, [m.id]: (u[m.id] ?? 0) + done };
+      for (const o of os) out[o.id] = (out[o.id] ?? 0) + (keep ? done : 1);
+      return out;
+    });
+    if (os.length && !keep) this.omens.set([]);
+    const ids = new Set(allAdded.map((x) => x.uid));
+    if (lastRerolled) for (const x of cur.mods) ids.add(x.uid);
     this.flashUids(ids);
-    this.say(this.resultText(m, res.added, res.removed, res.rerolled), 'ok');
+    const stopped = done < n && err ? ' · ' + this.i18n.t('craft.stoppedAt', { n: done, why: this.i18n.t(err.key, err.params) }) : '';
+    this.say((done > 1 ? this.i18n.t('craft.appliedN', { name: this.shown(m.name), n: done }) + ' · ' : '') + this.resultText(m, allAdded, lastRemoved, lastRerolled) + stopped, 'ok');
     if (!ev.shiftKey) this.sel.set(null);
   }
 
@@ -547,6 +687,10 @@ export class CraftComponent implements OnInit {
   protected removeSocketed(i: number): void {
     const it = this.item();
     if (!it || this.sel() || !it.socketed[i]) return;
+    if (isBound(it.socketed[i])) {
+      this.say(this.i18n.t('craft.err.bound'), 'err');
+      return;
+    }
     this.history.update((h) => [...h.slice(-(MAX_HISTORY - 1)), { item: it, used: this.used(), label: 'unsocket' }]);
     this.item.set({ ...it, socketed: it.socketed.filter((_, k) => k !== i) });
   }
@@ -580,10 +724,10 @@ export class CraftComponent implements OnInit {
     const it = this.item();
     const d = this.data();
     const r = this.revealing();
-    const o = this.omen();
-    if (!it || !d || !r || r.rerolled || o?.effect !== 'echoes') return;
+    const o = this.omens().find((x) => x.effect === 'echoes');
+    if (!it || !d || !r || r.rerolled || !o) return;
     this.used.update((u) => ({ ...u, [o.id]: (u[o.id] ?? 0) + 1 }));
-    this.omen.set(null);
+    if (!this.keepOmens()) this.omens.set(this.omens().filter((x) => x.id !== o.id));
     this.revealing.set({ opts: revealOptions(it, d), rerolled: true });
   }
 
@@ -605,6 +749,13 @@ export class CraftComponent implements OnInit {
   protected firstUnrevealedUi(): boolean {
     const it = this.item();
     return !!it && !!firstUnrevealed(it);
+  }
+
+  /** Etiqueta da opção de revelação: lorde do Abismo, Otherworldly, ou nada para um modificador normal. */
+  protected optTag(o: CraftRow): string {
+    if (o.lord) return this.lordName(o.lord);
+    const other = (this.data()?.sources ?? []).some((s) => s.id === 'otherworldly' && s.rows.some((r) => r.id === o.id));
+    return other ? this.gt('craft.otherworldly') : '';
   }
 
   protected lordName(l: string): string {
@@ -705,6 +856,18 @@ export class CraftComponent implements OnInit {
   private moveCursor(): void {
     const el = this.cursorEl()?.nativeElement;
     if (el) el.style.transform = `translate3d(${this.mx + 6}px, ${this.my + 6}px, 0)`;
+    this.moveTip();
+  }
+
+  /** Dica flutuante colada no mouse (vira para o outro lado perto da borda da janela). */
+  private moveTip(): void {
+    const el = this.tipEl()?.nativeElement;
+    if (!el) return;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const x = this.mx + 18 + w > window.innerWidth ? this.mx - w - 10 : this.mx + 18;
+    const y = this.my + 18 + h > window.innerHeight ? Math.max(4, this.my - h - 10) : this.my + 18;
+    el.style.transform = `translate3d(${Math.max(4, x)}px, ${y}px, 0)`;
   }
 
   protected onContext(ev: MouseEvent): void {

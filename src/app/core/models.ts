@@ -250,6 +250,8 @@ export interface TimerRun {
   startedAt: string;
   acts: number[];
   finished: boolean;
+  /** Personagem dono da run (ao entrar outro personagem novo, a run recomeça). */
+  character?: string;
 }
 
 export interface PersistedState {

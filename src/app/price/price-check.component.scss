@@ -1010,7 +1010,7 @@ input.num[readonly] {
   padding: 4px;
   border: 1px solid var(--copper-dim);
   border-radius: 10px;
-  background: #17120e;
+  background: var(--panel-2);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
   button {
     border: none;

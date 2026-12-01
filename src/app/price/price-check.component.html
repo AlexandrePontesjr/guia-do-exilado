@@ -190,7 +190,7 @@
           </div>
         }
         @if (p.augCategory && p.sockets.empty > 0) {
-          <div class="aug">
+          <div class="aug" (appClickOutside)="augOpen.set(false)">
             <button class="tg" [class.on]="augOpen() || augPicked()" (click)="toggleAug()">{{ 'price.aug' | t: { n: p.sockets.empty } }}{{ augPicked() ? ': ' + augPicked() : '' }}</button>
             @if (augOpen()) {
               <div class="aug-p">

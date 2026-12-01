@@ -12,10 +12,13 @@ export class IconsService {
 
   /** Carrega o mapa uma vez (rápido: um JSON pequeno). */
   load(): Promise<void> {
-    this.started ??= fetch('data/icons.json')
-      .then((r) => r.json())
-      .then((j: { names?: Record<string, string> }) => this.map.set(j.names ?? {}))
-      .catch(() => undefined);
+    // icons.json = poe.ninja; icons-extra.json = o que o poe.ninja não lista (runas, ídolos, essências Lesser, alloys; do PoE2DB).
+    const names = (file: string): Promise<Record<string, string>> =>
+      fetch('data/' + file)
+        .then((r) => r.json())
+        .then((j: { names?: Record<string, string> }) => j.names ?? (j as Record<string, string>))
+        .catch(() => ({}));
+    this.started ??= Promise.all([names('icons.json'), names('icons-extra.json')]).then(([a, b]) => this.map.set({ ...b, ...a }));
     return this.started;
   }
 

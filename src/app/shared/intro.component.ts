@@ -28,7 +28,7 @@ const SHOW_MS = 1100;
       z-index: 9999;
       display: grid;
       place-items: center;
-      background: #0c0b0a;
+      background: var(--bg);
       cursor: pointer;
       animation: in 0.25s ease-out both;
     }
