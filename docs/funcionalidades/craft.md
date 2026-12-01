@@ -26,7 +26,7 @@ Estado: **fase 1 (emulador)** feita em 30/11/2026, sem versão. Estudo e decisõ
 | Chaos | raro: remove 1 (não fraturado) e adiciona 1 |
 | Exalted | raro (<6 mods): +1 mod |
 | Annulment | mágico/raro: remove 1 (não fraturado) |
-| Divine | rerrola os valores de todos os mods |
+| Divine | rerrola os valores de todos os mods, **inclusive o fraturado** (confirmado pelo autor em 30/11/2026) |
 | Fracturing | raro com 4+ mods: fratura 1 (não sai mais) |
 | Greater / Perfect | Transmutation e Augmentation: nível mínimo do mod 44 / 70; Regal, Exalted, Chaos: 35 / 50 (valores do PoE2DB) |
 | Profanar (ossos) | raro com vaga: adiciona **1 modificador profanado não revelado** (ocupa a vaga; 1 por item). Ossos: armadura/escudo = **Rib**, arma = **Jawbone**, anel/amuleto/cinto = **Collarbone**; **Gnawed** só em item de iLvl ≤ 64, **Preserved** sem limite, **Ancient** (nível mínimo 40). Para revelar, **clique no modificador roxo no item**: 3 opções de famílias que o item ainda não tem (sem custo) |

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { bridge } from '../../core/bridge';
 import { TWITCH_PATH, YOUTUBE_PATH } from '../../core/brand-paths';
 import { BuildsService, type BuildEntry, type BuildPurpose, type ContentLang } from '../../core/builds/builds.service';
+import { DataService } from '../../core/data.service';
 import { TPipe } from '../../core/i18n/i18n';
 import { IconComponent } from '../../shared/icon.component';
 
@@ -33,8 +34,19 @@ const CLASS_ICON: Record<string, string> = {
 })
 export class BuildsComponent {
   protected readonly svc = inject(BuildsService);
+  private readonly game = inject(DataService);
   protected readonly twitchPath = TWITCH_PATH;
   protected readonly youtubePath = YOUTUBE_PATH;
+
+  /** Classe ou ascendência no idioma do jogo. */
+  protected gn(name: string | undefined): string {
+    return name ? this.game.gameName(name, 'classes') : '';
+  }
+
+  /** Texto livre com os termos do jogo no idioma do jogo. */
+  protected loc(text: string | undefined): string {
+    return this.game.localize(text ?? '');
+  }
 
   protected readonly query = signal('');
   protected readonly cls = signal('');

@@ -19,7 +19,7 @@
       </label>
       @if (socketMax() > 0 && item(); as itm) {
         <label class="pk lvl">
-          <span>{{ 'craft.socketsN' | t }}</span>
+          <span>{{ gt('craft.sockets') }}</span>
           <input type="number" min="0" [max]="socketMax()" [value]="itm.sockets" (change)="setSockets($any($event.target).value)" />
         </label>
       }
@@ -39,11 +39,11 @@
         <h3>{{ 'craft.materials' | t }}</h3>
         <div class="tabs">
           @for (t of tabs(); track t.id) {
-            <button [class.on]="tab() === t.id" (click)="tab.set(t.id)" [title]="t.label | t">
+            <button [class.on]="tab() === t.id" (click)="tab.set(t.id)" [title]="gt(t.label)">
               @if (iconAny(t.icon)) {
                 <img [src]="iconAny(t.icon)" alt="" draggable="false" />
               }
-              <span>{{ t.label | t }}</span>
+              <span>{{ gt(t.label) }}</span>
             </button>
           }
         </div>
@@ -187,9 +187,9 @@
                 <span class="txt">{{ m.unrevealed ? ('craft.unrevealed' | t) : m.text }}</span>
                 <span class="tr">
                   @if (m.origin === 'essence') {
-                    <em class="org e">{{ 'craft.badge.essence' | t }}</em>
+                    <em class="org e">{{ gt('craft.essence') }}</em>
                   } @else if (m.origin === 'desecrated' && !m.unrevealed) {
-                    <em class="org d">{{ lordName(m.lord) || ('craft.badge.desecrated' | t) }}</em>
+                    <em class="org d">{{ lordName(m.lord) || gt('craft.desecrated') }}</em>
                   }
                   @if (!m.unrevealed) {
                     {{ m.fractured ? '◆ ' : '' }}T{{ m.tier }}
@@ -214,9 +214,9 @@
                 <span class="txt">{{ m.unrevealed ? ('craft.unrevealed' | t) : m.text }}</span>
                 <span class="tr">
                   @if (m.origin === 'essence') {
-                    <em class="org e">{{ 'craft.badge.essence' | t }}</em>
+                    <em class="org e">{{ gt('craft.essence') }}</em>
                   } @else if (m.origin === 'desecrated' && !m.unrevealed) {
-                    <em class="org d">{{ lordName(m.lord) || ('craft.badge.desecrated' | t) }}</em>
+                    <em class="org d">{{ lordName(m.lord) || gt('craft.desecrated') }}</em>
                   }
                   @if (!m.unrevealed) {
                     {{ m.fractured ? '◆ ' : '' }}T{{ m.tier }}
@@ -256,7 +256,7 @@
             @for (o of rv.opts; track o.id) {
               <button class="opt" (click)="pickReveal(o)">
                 <span class="ot">{{ rowText(o) }}</span>
-                <em class="org d">{{ lordName(o.lord ?? '') || ('craft.badge.otherworldly' | t) }}</em>
+                <em class="org d">{{ lordName(o.lord ?? '') || gt('craft.otherworldly') }}</em>
               </button>
             } @empty {
               <p class="d sm bad">{{ 'craft.err.noPool' | t }}</p>
@@ -283,20 +283,20 @@
             @if (icon(bones()[1]?.name ?? '')) {
               <img [src]="icon(bones()[1]?.name ?? '')" alt="" />
             }
-            {{ 'craft.origin.desecrated' | t }}
+            {{ gt('craft.desecratedPl') }}
           </button>
           <button [class.on]="origin() === 'essence'" (click)="origin.set('essence')">
             @if (iconAny(essenceList()[0]?.icons ?? [])) {
               <img [src]="iconAny(essenceList()[0]?.icons ?? [])" alt="" />
             }
-            {{ 'craft.origin.essence' | t }}
+            {{ gt('craft.essences') }}
           </button>
           @if (alloyList().length) {
             <button [class.on]="origin() === 'alloy'" (click)="origin.set('alloy')">
               @if (iconAny(alloyList()[0].icons)) {
                 <img [src]="iconAny(alloyList()[0].icons)" alt="" />
               }
-              {{ 'craft.origin.alloy' | t }}
+              {{ gt('craft.alloys') }}
             </button>
           }
           @if (otherList().length) {

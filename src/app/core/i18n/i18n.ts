@@ -1,5 +1,7 @@
 import { Injectable, Pipe, PipeTransform, computed, inject } from '@angular/core';
 import { ConfigService } from '../config.service';
+import { DataService } from '../data.service';
+import { resolveGameMarkers } from '../game-terms';
 import type { UiLang } from '../models';
 import { EN } from './en';
 import { PT_BR } from './pt-BR';
@@ -9,6 +11,7 @@ const DICTS: Record<UiLang, Record<string, string>> = { 'pt-BR': PT_BR, en: EN }
 @Injectable({ providedIn: 'root' })
 export class I18n {
   private cfg = inject(ConfigService);
+  private data = inject(DataService);
   /** Idioma da interface (Configurações → Idioma). */
   readonly lang = computed<UiLang>(() => this.cfg.config().ui?.lang ?? 'pt-BR');
 
@@ -17,7 +20,8 @@ export class I18n {
 
   t(key: string, params?: Record<string, string | number>): string {
     const dict = DICTS[this.lang()] ?? PT_BR;
-    let text = dict[key] ?? PT_BR[key] ?? key;
+    // Termos do jogo ({g:...}, {n:...}) seguem o idioma do jogo, não o da interface. Resolvidos antes dos parâmetros.
+    let text = resolveGameMarkers(dict[key] ?? PT_BR[key] ?? key, this.data.namesMode(), this.lang(), (en) => this.data.gameName(en));
     if (params) for (const [k, v] of Object.entries(params)) text = text.replaceAll(`{${k}}`, String(v));
     return text;
   }

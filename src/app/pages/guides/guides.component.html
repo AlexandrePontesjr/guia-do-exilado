@@ -48,8 +48,8 @@
           </div>
           <div class="g-info">
             <span class="g-cat">{{ 'guides.cat.' + g.category | t }} · <b [class]="'lvl ' + g.level">{{ 'guides.lvl.' + g.level | t }}</b></span>
-            <h2>{{ g.title }}</h2>
-            <p>{{ g.desc }}</p>
+            <h2>{{ loc(g.title) }}</h2>
+            <p>{{ loc(g.desc) }}</p>
             <div class="g-foot">
               <span class="min"><app-icon name="timer" [size]="15" /> {{ g.readMin }} min</span>
               <span class="read">
@@ -75,14 +75,14 @@
     @let g = guide()!;
     <div class="rtop">
       <button class="back" (click)="back()"><app-icon name="arrowLeft" [size]="16" /> {{ 'guides.back' | t }}</button>
-      <span class="crumb">{{ 'guides.cat.' + g.category | t }} / {{ g.title }}</span>
+      <span class="crumb">{{ 'guides.cat.' + g.category | t }} / {{ loc(g.title) }}</span>
     </div>
 
     <div class="reader">
       <nav class="toc">
         <span class="cap">{{ 'guides.inGuide' | t }}</span>
         @for (c of g.chapters; track c.id; let i = $index) {
-          <button [class.on]="chapter() === i" (click)="go(i)"><i>{{ num(i) }}</i> {{ c.title }}</button>
+          <button [class.on]="chapter() === i" (click)="go(i)"><i>{{ num(i) }}</i> {{ loc(c.title) }}</button>
         }
       </nav>
 
@@ -97,14 +97,14 @@
             <button [class.on]="isFav(g.id)" (click)="toggle('fav', g.id)"><app-icon name="star" [size]="16" /> {{ (isFav(g.id) ? 'guides.delFav' : 'guides.addFav') | t }}</button>
           </span>
         </div>
-        <h1 class="g-title">{{ g.title }}</h1>
+        <h1 class="g-title">{{ loc(g.title) }}</h1>
         <p class="rmin"><app-icon name="timer" [size]="15" /> {{ g.readMin }} {{ 'guides.readMin' | t }} · {{ 'guides.chap' | t: { n: chapter() + 1, total: g.chapters.length } }}</p>
 
       <article class="chap">
         @if (current(); as c) {
-          <h2>{{ c.title }}</h2>
+          <h2>{{ loc(c.title) }}</h2>
           @if (c.intro) {
-            <p class="intro">{{ c.intro }}</p>
+            <p class="intro">{{ loc(c.intro) }}</p>
           }
 
           @for (b of c.blocks; track $index) {
@@ -123,7 +123,7 @@
                   @for (r of b.items; track r.name) {
                     <div class="rar" [class]="'rar ' + r.cls">
                       <b>{{ rarityLabel(r.cls === 'unique' ? 'unique' : r.cls) }}</b>
-                      <span>{{ r.desc }}</span>
+                      <span>{{ loc(r.desc) }}</span>
                     </div>
                   }
                 </div>
@@ -206,13 +206,13 @@
                 <div class="gtable" [style.--cols]="cols(b.head.length, b.rows)">
                   <div class="tr head">
                     @for (h of b.head; track h) {
-                      <span>{{ h }}</span>
+                      <span>{{ loc(h) }}</span>
                     }
                   </div>
                   @for (row of b.rows; track $index) {
                     <div class="tr">
                       @for (cell of row; track $index) {
-                        <span>{{ cell }}</span>
+                        <span>{{ loc(cell) }}</span>
                       }
                     </div>
                   }
@@ -225,7 +225,7 @@
                 <figure class="gimg">
                   <img [src]="b.src" [alt]="b.alt" loading="lazy" />
                   @if (b.caption) {
-                    <figcaption>{{ b.caption }}</figcaption>
+                    <figcaption>{{ loc(b.caption) }}</figcaption>
                   }
                 </figure>
               }

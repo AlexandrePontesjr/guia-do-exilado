@@ -30,6 +30,25 @@ for (const [k, v] of pt) if (en.has(k) && params(v) !== params(en.get(k))) fail(
 const accent = /[ãõçáéíóúâêôà]/i;
 const loan = new Set(['app.name', 'set.hk.admin']);
 for (const [k, v] of en) if (!loan.has(k) && accent.test(v)) fail(`texto com cara de português no inglês: ${k} = ${v.slice(0, 60)}`);
+/* 1b) marcadores de termos do jogo: {g:chave:formas} e {n:Nome} (ver REGRAS 4) */
+const termsSrc = fs.readFileSync(path.join(root, 'src/app/core/game-terms.ts'), 'utf8');
+const termKeys = new Set([...termsSrc.matchAll(/^\s*'?([A-Za-z0-9_.]+)'?:\s*\{\s*en:/gm)].map((m) => m[1]));
+const forms = new Set(['pl', 'f', 'l', 'u', 'o', 'um', 'do', 'no', 'ao', 'pelo']);
+let itemNames = {};
+try {
+  const n = JSON.parse(fs.readFileSync(path.join(root, 'public/data/names-pt.json'), 'utf8'));
+  itemNames = { ...n.items, ...n.uniques, ...n.bases };
+} catch {
+  /* sem o arquivo: não confere os {n:} */
+}
+for (const [name, d] of [['pt-BR', pt], ['en', en]])
+  for (const [k, v] of d) {
+    for (const m of v.matchAll(/\{g:([^:}]*)((?::[^:}]*)*)\}/g)) {
+      if (!termKeys.has(m[1])) fail(`${name} ${k}: termo desconhecido {g:${m[1]}}`);
+      for (const f of m[2].split(':').filter(Boolean)) if (!forms.has(f)) fail(`${name} ${k}: forma desconhecida "${f}" em {g:${m[1]}}`);
+    }
+    for (const m of v.matchAll(/\{n:([^}]+)\}/g)) if (Object.keys(itemNames).length && !itemNames[m[1]] && !/^(Altered Collarbone)$/.test(m[1])) console.log(`aviso: ${name} ${k}: {n:${m[1]}} sem nome em português (fica em inglês)`);
+  }
 console.log(`dicionários: ${pt.size} chaves em português, ${en.size} em inglês`);
 
 /* 2) guias */

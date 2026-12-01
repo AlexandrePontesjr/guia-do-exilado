@@ -11,13 +11,13 @@
         <button class="chip" [class.on]="onlyFavs()" (click)="showFavs()"><app-icon name="star" [size]="16" /> {{ 'builds.favs' | t }} <em>{{ svc.favs().length }}</em></button>
         <button class="chip" [class.on]="!onlyFavs() && !cls()" (click)="setClass('')"><app-icon name="layers" [size]="16" /> {{ 'builds.allClasses' | t }}</button>
         @for (c of classes(); track c) {
-          <button class="chip" [class.on]="!onlyFavs() && cls() === c" (click)="setClass(c)"><app-icon [name]="classIcon(c)" [size]="16" /> {{ c }}</button>
+          <button class="chip" [class.on]="!onlyFavs() && cls() === c" (click)="setClass(c)"><app-icon [name]="classIcon(c)" [size]="16" /> {{ gn(c) }}</button>
         }
       </div>
       @if (ascendancies().length) {
         <div class="row">
           @for (a of ascendancies(); track a) {
-            <button class="chip small" [class.on]="asc() === a" (click)="asc.set(asc() === a ? '' : a)">{{ a }}</button>
+            <button class="chip small" [class.on]="asc() === a" (click)="asc.set(asc() === a ? '' : a)">{{ gn(a) }}</button>
           }
         </div>
       }
@@ -51,11 +51,11 @@
           </div>
           <div class="info">
             <div class="meta">
-              <span class="cl">{{ b.class }}@if (b.ascendancy) { · {{ b.ascendancy }} }</span>
+              <span class="cl">{{ gn(b.class) }}@if (b.ascendancy) { · {{ gn(b.ascendancy) }} }</span>
               <button class="star" [class.on]="svc.isFav(b.id)" type="button" [title]="(svc.isFav(b.id) ? 'builds.delFav' : 'builds.addFav') | t" (click)="fav(b.id, $event)"><app-icon name="star" [size]="18" /></button>
             </div>
             <h2>{{ b.name }}</h2>
-            <p>{{ b.summary }}</p>
+            <p>{{ loc(b.summary) }}</p>
             <div class="tags">
               @for (p of b.purposes; track p) {
                 <span class="tag" [class]="'tag ' + p">{{ 'builds.p.' + p | t }}</span>
@@ -100,7 +100,7 @@
         }
       </div>
       <div class="dinfo">
-        <span class="cl">{{ b.class }}@if (b.ascendancy) { · {{ b.ascendancy }} }</span>
+        <span class="cl">{{ gn(b.class) }}@if (b.ascendancy) { · {{ gn(b.ascendancy) }} }</span>
         <h1>{{ b.name }}</h1>
         <div class="tags">
           @for (p of b.purposes; track p) {
@@ -110,7 +110,7 @@
             <span class="tag lang"><app-icon name="globe" [size]="12" /> {{ 'builds.l.' + l | t }}</span>
           }
         </div>
-        <p class="lead">{{ b.summary }}</p>
+        <p class="lead">{{ loc(b.summary) }}</p>
 
         @if (!b.status && b.league) {
           <p class="status ver"><app-icon name="info" [size]="16" /> {{ 'builds.forVersion' | t: { v: b.league } }}</p>
@@ -125,16 +125,16 @@
         @if (b.playstyle || b.damage || b.investment || b.difficulty) {
           <div class="facts">
             @if (b.playstyle) {
-              <div><small>{{ 'builds.f.playstyle' | t }}</small><b>{{ b.playstyle }}</b></div>
+              <div><small>{{ 'builds.f.playstyle' | t }}</small><b>{{ loc(b.playstyle) }}</b></div>
             }
             @if (b.damage) {
-              <div><small>{{ 'builds.f.damage' | t }}</small><b class="blue">{{ b.damage }}</b></div>
+              <div><small>{{ 'builds.f.damage' | t }}</small><b class="blue">{{ loc(b.damage) }}</b></div>
             }
             @if (b.investment) {
-              <div><small>{{ 'builds.f.investment' | t }}</small><b class="green">{{ b.investment }}</b></div>
+              <div><small>{{ 'builds.f.investment' | t }}</small><b class="green">{{ loc(b.investment) }}</b></div>
             }
             @if (b.difficulty) {
-              <div><small>{{ 'builds.f.difficulty' | t }}</small><b>{{ b.difficulty }}</b></div>
+              <div><small>{{ 'builds.f.difficulty' | t }}</small><b>{{ loc(b.difficulty) }}</b></div>
             }
           </div>
         }

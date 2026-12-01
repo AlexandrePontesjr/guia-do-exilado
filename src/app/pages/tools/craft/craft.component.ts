@@ -112,6 +112,11 @@ export class CraftComponent implements OnInit {
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   /** Idioma do jogo (nomes e textos de modificador). */
+  /** Termo do jogo no idioma do jogo (abas, origens, selos). */
+  protected gt(key: string): string {
+    return this.game.term(key);
+  }
+
   protected readonly lang = computed<'en' | 'pt'>(() => (this.game.namesMode() === 'pt' ? 'pt' : 'en'));
 
   protected readonly classOptions = computed<SelectOption[]>(() => (this.cd.index()?.classes ?? []).map((c) => ({ value: c.slug, label: this.i18n.t('craft.class.' + c.slug) })));
@@ -169,14 +174,14 @@ export class CraftComponent implements OnInit {
   /** Abas de material que existem para a classe (sem soquetes, sem alloys, etc.). */
   protected readonly tabs = computed(() => {
     const d = this.data();
-    const t: { id: MatTab; label: string; icon: string[] }[] = [{ id: 'currencies', label: 'craft.tab.currencies', icon: ['Chaos Orb'] }];
+    const t: { id: MatTab; label: string; icon: string[] }[] = [{ id: 'currencies', label: 'craft.currencies', icon: ['Chaos Orb'] }];
     const first = (names: (string | undefined)[]) => names.filter(Boolean) as string[];
-    t.push({ id: 'essences', label: 'craft.tab.essences', icon: first([...this.essenceMats().map((m) => m.name), 'Essence of Abrasion']) });
-    t.push({ id: 'desecrate', label: 'craft.tab.desecrate', icon: first([this.bones()[1]?.name, 'Preserved Rib']) });
-    if (this.alloyMats().length) t.push({ id: 'alloys', label: 'craft.tab.alloys', icon: first([this.alloyMats()[0].name]) });
-    t.push({ id: 'fluxes', label: 'craft.tab.fluxes', icon: ['Blazing Flux'] });
-    if (d && maxSockets(d) > 0 && this.socketMats().length) t.push({ id: 'sockets', label: 'craft.tab.sockets', icon: first([...this.socketMats().map((m) => m.name), 'Desert Rune']) });
-    t.push({ id: 'omens', label: 'craft.tab.omens', icon: ['Omen of Whittling'] });
+    t.push({ id: 'essences', label: 'craft.essences', icon: first([...this.essenceMats().map((m) => m.name), 'Essence of Abrasion']) });
+    t.push({ id: 'desecrate', label: 'craft.desecrate', icon: first([this.bones()[1]?.name, 'Preserved Rib']) });
+    if (this.alloyMats().length) t.push({ id: 'alloys', label: 'craft.alloys', icon: first([this.alloyMats()[0].name]) });
+    t.push({ id: 'fluxes', label: 'craft.fluxes', icon: ['Blazing Flux'] });
+    if (d && maxSockets(d) > 0 && this.socketMats().length) t.push({ id: 'sockets', label: 'craft.augments', icon: first([...this.socketMats().map((m) => m.name), 'Desert Rune']) });
+    t.push({ id: 'omens', label: 'craft.omens', icon: ['Omen of Whittling'] });
     return t;
   });
 

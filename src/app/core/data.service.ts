@@ -2,6 +2,7 @@ import { CURRENT_WAYSTONE_MODS, MAP_PROP_MODS } from './map-mods-pt';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ConfigService } from './config.service';
 import { GAME_TERMS } from './game-terms';
+import { swapGameTerms } from './game-text';
 import type { AreaInfo, FlatStep, GemInfo, GuideFile } from './models';
 import type { MapModDef } from './map-parser';
 
@@ -141,15 +142,37 @@ export class DataService {
       .map(([en, pt]) => ({ en, pt, re: new RegExp('(^|[^\\p{L}])' + esc(en) + '(?![\\p{L}])', 'gu') }));
   });
 
-  /** No modo português, troca os nomes do jogo citados no texto do guia (áreas, chefes, itens). */
+  /** Leva os nomes e termos do jogo citados no texto (guias, campanha, builds) para o idioma do jogo, qualquer que seja o idioma do texto. */
   localize(text: string): string {
-    if (!text || this.namesMode() === 'en') return text;
-    let out = text;
-    for (const { en, pt, re } of this.ptPairs()) {
-      if (!out.includes(en)) continue;
-      out = out.replace(re, (_m, pre: string) => pre + pt);
+    if (!text) return text;
+    const mode = this.namesMode();
+    const names = this.namesPt();
+    if (names !== this.localizeNames || mode !== this.localizeMode) {
+      this.localizeCache.clear();
+      this.localizeNames = names;
+      this.localizeMode = mode;
     }
-    return out;
+    const hit = this.localizeCache.get(text);
+    if (hit !== undefined) return hit;
+    const done = this.localizeRaw(text, mode);
+    if (this.localizeCache.size > 2000) this.localizeCache.clear();
+    this.localizeCache.set(text, done);
+    return done;
+  }
+
+  private localizeCache = new Map<string, string>();
+  private localizeNames: unknown = null;
+  private localizeMode = '';
+
+  private localizeRaw(text: string, mode: 'en' | 'pt'): string {
+    let out = text;
+    if (mode === 'pt') {
+      for (const { en, pt, re } of this.ptPairs()) {
+        if (!out.includes(en)) continue;
+        out = out.replace(re, (_m, pre: string) => pre + pt);
+      }
+    }
+    return swapGameTerms(out, mode);
   }
 
   /** Ato (1..7) de uma área do log; 8 = endgame. */

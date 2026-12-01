@@ -2,6 +2,8 @@
 
 Última atualização: 30/11/2026 · versão **0.6.0** (notas em [releases/v0.6.0.md](releases/v0.6.0.md)); última Release publicada: **v0.6.0**
 
+Em desenvolvimento (30/11/2026, ainda sem versão): **idioma do jogo em todo o app** (marcadores `{g:}`/`{n:}` nas frases, `core/game-text.ts` nos guias; ver REGRAS 4 e [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md)). EXE de teste em `release-teste/` (0.6.0, 30/11/2026 17:07).
+
 Este arquivo é o ponto de partida para retomar o trabalho (inclusive num chat novo). **Mantenha-o curto (até ~70 linhas)**: o que
 não for "estado atual" tem lugar próprio, listado em "Onde está cada coisa".
 
