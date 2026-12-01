@@ -39,6 +39,9 @@ export interface BulkRow {
   image: string;
   /** Quanto da moeda do comprador por 1 unidade do item. */
   rate: number;
+  /** Lote do anúncio: o vendedor troca `lot` itens por `lotPay` da moeda do comprador (ex.: 10 divine por 60 chaos). */
+  lot: number;
+  lotPay: number;
   stock: number;
   ago: string;
   agoFull: string;
@@ -80,6 +83,10 @@ export class PriceService {
   private i18n = inject(I18n);
 
   readonly league = signal('');
+  /** Ligas disponíveis no site (carrega quando o jogador abre o seletor da janela). */
+  readonly leagues = signal<{ id: string; text: string }[]>([]);
+  /** A liga foi escolhida sozinha (a "atual" do poe.ninja), não pelo jogador. */
+  readonly autoLeague = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly retry = signal(0);
@@ -113,12 +120,32 @@ export class PriceService {
     const wanted = this.cfg.config().price.league;
     if (wanted) {
       this.league.set(wanted);
+      this.autoLeague.set(false);
       return null;
     }
     const r = await bridge.price.leagues();
     if (!r.ok) return r.error;
+    this.leagues.set(r.data.list);
     this.league.set(r.data.suggested);
+    this.autoLeague.set(true);
     return null;
+  }
+
+  /** Seletor de liga da janela: lista as ligas do site. */
+  async loadLeagues(): Promise<void> {
+    if (this.leagues().length) return;
+    const r = await bridge.price.leagues();
+    if (r.ok) this.leagues.set(r.data.list);
+  }
+
+  /** O jogador escolheu a liga: fica salva em Configurações e vale para as próximas checagens. */
+  pickLeague(id: string): void {
+    if (!id || id === this.league()) return;
+    this.league.set(id);
+    this.autoLeague.set(false);
+    this.leagueFromSetting = true;
+    this.values.clear();
+    this.cfg.patch('price', { league: id });
   }
 
   /** Quando a liga é escolhida de novo em Configurações. */
@@ -126,6 +153,7 @@ export class PriceService {
     const wanted = this.cfg.config().price.league;
     if (wanted && wanted !== this.league()) {
       this.league.set(wanted);
+      this.autoLeague.set(false);
       this.values.clear();
     } else if (!wanted && this.leagueFromSetting) {
       // Voltou para "Automática": escolhe de novo a liga corrente.
@@ -162,6 +190,21 @@ export class PriceService {
   toDiv(id: string, amount: number): number | null {
     const v = this.values.get(id);
     return v === undefined ? null : v * amount;
+  }
+
+  /** Valor numa unidade legível (Divine, ou a moeda núcleo para valores pequenos): número, id da moeda e nome. */
+  parts(div: number | null | undefined): { n: string; id: string; text: string } {
+    const core = this.core();
+    const perDiv = this.rates[core];
+    const useDiv = div == null || div >= 0.8 || !perDiv;
+    const id = useDiv ? 'divine' : core;
+    const v = div == null ? 0 : useDiv ? div : div * perDiv;
+    return { n: div == null ? '—' : this.num(v), id, text: this.data.currency(id)?.text ?? id };
+  }
+
+  /** Imagem de uma moeda pelo id do site. */
+  image(id: string): string {
+    return this.data.currency(id)?.image ?? '';
   }
 
   /** "1,5 div" ou "420 ex": a unidade mais legível, na moeda núcleo escolhida. */
@@ -313,6 +356,8 @@ export class PriceService {
         haveText: cur?.text ?? offer.exchange.currency,
         image: cur?.image ?? '',
         rate,
+        lot: offer.item.amount,
+        lotPay: offer.exchange.amount,
         stock: offer.item.stock,
         ago: this.ago(raw.listing.indexed),
         agoFull: new Date(raw.listing.indexed).toLocaleString(this.i18n.lang() === 'en' ? 'en-US' : 'pt-BR'),
@@ -324,7 +369,7 @@ export class PriceService {
     }
     // Mais barato primeiro (em Divine; sem valor conhecido vai para o fim).
     rows.sort((a, b) => (a.div ?? Infinity) - (b.div ?? Infinity));
-    this.bulk.set(rows.slice(0, 12));
+    this.bulk.set(rows.slice(0, 60));
   }
 
   private async loadNinja(plan: PricePlan, my: number): Promise<void> {

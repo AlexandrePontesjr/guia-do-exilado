@@ -29,3 +29,8 @@ Estudado o PoE Overlay II (PoE 2) instalado no PC do autor e comparado com o Exi
 - **Únicos:** ligamos os modificadores de valor variável e as variantes; os de valor fixo e as runas ficam desligados. Mageblood: "Legacy of Silver/Gold/Sulphur" (variantes), "Has 2 Charm Slots" e o efeito dos Legados são reconhecidos (antes: 5 linhas não reconhecidas). O intervalo `(Amethyst-Topaz)` é ignorado e plurais ("Charm Slots") casam com o singular do site.
 - Falta: moedas no câmbio (valor errado), conferir tudo dentro do jogo.
 
+## Price check de moedas mais claro e troca de liga (01/12/2026)
+
+- **Moedas (câmbio):** os números já batiam com o EE2 (conferido com a API real), mas a tela confundia. Agora: cabeçalho "1 Fracturing Orb ⇄ 6,83 Divine Orb" (poe.ninja), "Sua pilha: 15 ⇄ 36,6" quando há pilha, escolha da moeda de pagamento (Divine / Exalted / Chaos, com a quantidade de anúncios em cada) e a lista só dessa moeda, com preço por unidade, **lote** (pago / itens, ex.: 10 / 60) e estoque. Antes tudo vinha misturado numa lista só e um lote de 60 aparecia como preço de 1 unidade.
+- **Liga:** existem duas ligas ativas (Forbidden Rites e Runes of Aldur) e a "automática" pega a que o poe.ninja indexa (Runes of Aldur). O nome da liga no topo da janela agora é um seletor (mostra "auto" quando foi escolhida sozinha); escolher grava em Configurações e refaz a checagem.
+
