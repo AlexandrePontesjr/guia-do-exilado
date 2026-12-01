@@ -65,10 +65,13 @@ function macroWidth() {
 }
 /** Janela de preço: um pouco menor que os outros overlays (tem bastante conteúdo). */
 function priceZoom() {
-  return overlayZoom();
+  // Letra ~7% maior (o texto é pequeno no jogo); a largura em px de design cai na mesma proporção.
+  return overlayZoom() * PRICE_FONT_BOOST;
 }
+const PRICE_FONT_BOOST = 1.07;
 function priceWidth() {
-  return Math.round(575 * priceZoom());
+  // Janela real ~13% mais estreita que a antiga (575 → 500 do zoom antigo): em px de design, 500 / boost.
+  return Math.round((500 / PRICE_FONT_BOOST) * priceZoom());
 }
 /** Tamanho do texto da janela principal (Configurações → Idioma e texto). */
 function appZoom() {

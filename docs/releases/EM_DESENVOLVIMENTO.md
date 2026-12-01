@@ -34,3 +34,12 @@ Estudado o PoE Overlay II (PoE 2) instalado no PC do autor e comparado com o Exi
 - **Moedas (câmbio):** os números já batiam com o EE2 (conferido com a API real), mas a tela confundia. Agora: cabeçalho "1 Fracturing Orb ⇄ 6,83 Divine Orb" (poe.ninja), "Sua pilha: 15 ⇄ 36,6" quando há pilha, escolha da moeda de pagamento (Divine / Exalted / Chaos, com a quantidade de anúncios em cada) e a lista só dessa moeda, com preço por unidade, **lote** (pago / itens, ex.: 10 / 60) e estoque. Antes tudo vinha misturado numa lista só e um lote de 60 aparecia como preço de 1 unidade.
 - **Liga:** existem duas ligas ativas (Forbidden Rites e Runes of Aldur) e a "automática" pega a que o poe.ninja indexa (Runes of Aldur). O nome da liga no topo da janela agora é um seletor (mostra "auto" quando foi escolhida sozinha); escolher grava em Configurações e refaz a checagem.
 
+## Janela do price check redesenhada (01/12/2026)
+
+Wireframe aprovado: [wireframes/price-check-proposta-3.html](../wireframes/price-check-proposta-3.html).
+- **Tamanho:** ~13% mais estreita (500 px no zoom antigo) e letra ~7% maior (`PRICE_FONT_BOOST` em `electron/main.cjs`).
+- **Cabeçalho:** quadro com o ícone da categoria, nome do item e selo de estado grande: **CORROMPIDO** em vermelho com o Orb Vaal (dois Orbs Vaal em "Twice Corrupted"), **Limpo** em verde; clicar alterna a busca (corrompido, limpo, qualquer).
+- **Filtros:** viraram chips numa faixa só (categoria, raridade, nível do item, qualidade, soquetes, sem espelhados/santificados); data e moeda do preço ficam em "Mais". O campo "máx" só aparece com "mostrar máx".
+- **Modificadores:** linha com botão redondo, ícone do jogo por tipo (Vaal = melhoria de corrupção, Fracturing Orb = fraturado, osso = profanado, essência = craftado, runa), faixa colorida, números em negrito, selo de tier (T1 dourado), barra de rolagem na faixa do tier e campo ≥ mínimo. "só este tipo / ou normal" fica junto do mod fraturado/craftado/profanado.
+- **Barra de ações** fixa no pé da janela (Encontrados, tipo de listagem, Trade, Pesquisar) e resultados com preço em destaque, o mais barato marcado e até 10 linhas ("Ver os N anúncios no site").
+- Corrigido: nomes de únicos de cliente em português perdiam o apóstrofo ("Alphas Howl") e davam "Unknown item name" no site; agora o nome exato do site é usado.

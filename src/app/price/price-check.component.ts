@@ -5,6 +5,8 @@ import { ConfigService } from '../core/config.service';
 import { TPipe, I18n } from '../core/i18n/i18n';
 import { parseItem, type ParsedItem } from '../core/item-parser';
 import { ItemLangService } from '../core/item-lang.service';
+import { IconsService } from '../core/icons.service';
+import { GameIconComponent } from '../shared/game-icon.component';
 import { CURRENCY_OPTIONS, LISTED_OPTIONS, applyQuality, buildPlan, withRange, type ItemFilterState, type Listing, type ListedOption, type NumFilter, type PricePlan, type StatFilter } from '../core/price/price-build';
 import { PriceDataService, type Augment } from '../core/price/price-data.service';
 import { PriceService, type ListingRow } from '../core/price/price.service';
@@ -28,7 +30,7 @@ interface NumChip {
  */
 @Component({
   selector: 'app-price-check',
-  imports: [TPipe, FormsModule, NumFieldComponent],
+  imports: [TPipe, FormsModule, NumFieldComponent, GameIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './price-check.component.html',
   styleUrl: './price-check.component.scss',
@@ -40,6 +42,11 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
   private data = inject(PriceDataService);
   protected svc = inject(PriceService);
   private itemLang = inject(ItemLangService);
+  private icons = inject(IconsService);
+  /** Carrega o mapa de ícones do jogo (Vaal, Fracturing Orb, osso, essência...). */
+  private readonly iconsReady = this.icons.load();
+  protected readonly moreOpen = signal(false);
+  protected readonly showMax = signal(false);
 
   protected readonly item = signal<ParsedItem | null>(null);
   protected readonly plan = signal<PricePlan | null>(null);
@@ -68,7 +75,9 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
   protected readonly totalCount = computed(() => this.plan()?.stats.length ?? 0);
 
   /** Anúncios mostrados: até 20 (duas páginas), como o Exiled Exchange 2. */
-  protected readonly rows = computed(() => this.svc.listings());
+  protected readonly rows = computed(() => this.svc.listings().slice(0, 10));
+  /** Há mais anúncios do que os 10 mostrados: o botão leva ao site. */
+  protected readonly moreOnSite = computed(() => this.svc.total() > this.rows().length);
   protected readonly hasGemCols = computed(() => !!this.plan()?.gem);
   protected readonly hasDps = computed(() => this.rows().some((r) => r.dps));
   /** Colunas da tabela de anúncios: olho, preço, [nível, Q], [DPS], [iLvl], [conta], listado. */
@@ -203,6 +212,50 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     return !!p && p.mode === 'search' && !p.unique && !p.gem && !p.isWaystone;
   });
 
+  /** Ícone do jogo (arquivo local) pelo nome em inglês; '' enquanto o mapa carrega ou se não existe. */
+  protected icon(name: string): string {
+    return this.icons.get(name);
+  }
+
+  /** Ícone da categoria no quadro do cabeçalho (desenhos do app; o jogo não tem arte do item copiado). */
+  protected readonly catIcon = computed(() => {
+    const c = this.plan()?.category ?? '';
+    if (c === 'accessory.ring') return 'ring';
+    if (c === 'accessory.amulet') return 'amulet';
+    if (c.startsWith('gem.')) return c.includes('support') ? 'gem-support' : 'gem-skill';
+    if (c === 'flask.charm') return 'charm';
+    if (c.startsWith('flask.')) return 'potion';
+    if (c.startsWith('map.')) return 'waystone';
+    if (c === 'jewel') return 'gem-spirit';
+    if (c.startsWith('weapon.')) return 'tool';
+    return 'relic';
+  });
+
+  /** Ícone do jogo do tipo de modificador (corrupção, fraturado, profanado, craftado, runa); '' = usa o símbolo. */
+  protected statIcon(s: StatFilter): string {
+    const o = s.origin ?? s.tag;
+    const name = o === 'corrupted' ? 'Vaal Orb' : o === 'fractured' ? 'Fracturing Orb' : o === 'desecrated' ? 'Preserved Rib' : o === 'crafted' ? 'Essence of Abrasion' : o === 'rune' ? 'Desert Rune' : '';
+    return name ? this.icons.get(name) : '';
+  }
+
+  protected statGlyph(s: StatFilter): string {
+    const o = s.origin ?? s.tag;
+    return o === 'pseudo' ? 'Σ' : o === 'implicit' ? '◆' : o === 'enchant' ? '✦' : o === 'property' ? '▣' : o === 'sanctum' ? '✧' : '•';
+  }
+
+  /** Divide o texto do modificador para destacar os números em negrito: "+85% to X" → [+85%][ to X]. */
+  protected segs(text: string): { t: string; b: boolean }[] {
+    return text
+      .split(/([+-]?\d+(?:[.,]\d+)?%?)/)
+      .filter((t) => t !== '')
+      .map((t) => ({ t, b: /^[+-]?\d/.test(t) }));
+  }
+
+  protected setAny(s: StatFilter, any: boolean): void {
+    s.anyOrigin = any;
+    this.touch();
+  }
+
   protected readonly rarityClass = computed(() => 'r-' + (this.plan()?.rarity || 'normal').toLowerCase());
 
   constructor() {
@@ -328,6 +381,53 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
       return { ...p, filters: { ...p.filters, [key]: next as ItemFilterState[K] } };
     });
     this.dirty.set(true);
+  }
+
+  /** Câmbio: moeda de pagamento escolhida ('' = a do anúncio mais barato). */
+  protected readonly bulkSel = signal('');
+  protected readonly bulkChips = computed(() => {
+    const rows = this.svc.bulk();
+    const chips: { id: string; text: string; image: string; count: number }[] = [];
+    for (const r of rows) {
+      const c = chips.find((x) => x.id === r.have);
+      if (c) c.count++;
+      else chips.push({ id: r.have, text: r.haveText, image: r.image, count: 1 });
+    }
+    return chips;
+  });
+  protected readonly bulkHave = computed(() => {
+    const chips = this.bulkChips();
+    const sel = this.bulkSel();
+    return chips.some((c) => c.id === sel) ? sel : (chips[0]?.id ?? '');
+  });
+  protected readonly bulkRows = computed(() => this.svc.bulk().filter((r) => r.have === this.bulkHave()).slice(0, 12));
+
+  protected readonly leagueMenu = signal(false);
+
+  /** Abre/fecha o seletor de liga (a janela não rouba o foco: lista própria, sem <select>). */
+  protected toggleLeagueMenu(): void {
+    const open = !this.leagueMenu();
+    this.leagueMenu.set(open);
+    if (open) void this.svc.loadLeagues();
+  }
+
+  protected chooseLeague(id: string): void {
+    this.leagueMenu.set(false);
+    if (id === this.svc.league()) return;
+    this.svc.pickLeague(id);
+    // Refaz a checagem na liga escolhida.
+    if (this.plan()) void this.search();
+  }
+
+  /** Fraturado/craftado/profanado: busca só esse tipo ou também o modificador normal (grupo "count" no site). */
+  protected toggleAnyOrigin(s: StatFilter): void {
+    s.anyOrigin = !s.anyOrigin;
+    this.touch();
+  }
+
+  /** Chip "Corrompido duas vezes". */
+  protected toggleTwice(): void {
+    this.setFilter('twiceCorrupted', this.plan()?.filters.twiceCorrupted === 'yes' ? 'any' : 'yes');
   }
 
   /** Chip "Corrompido": alterna qualquer → sim → não. */

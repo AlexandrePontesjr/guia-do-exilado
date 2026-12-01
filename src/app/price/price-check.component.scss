@@ -329,7 +329,7 @@ input.toggle.sm {
     --cols: minmax(0, 1fr) 36px 36px 46px 100px 78px;
   }
   &.bulk {
-    --cols: minmax(0, 1fr) 62px 78px;
+    --cols: minmax(0, 1fr) 74px 62px 74px;
   }
 }
 .th,
@@ -1163,4 +1163,624 @@ input.num[readonly] {
 .cand,
 .aug {
   margin: 4px 0 10px;
+}
+
+/* Etiquetas de origem do modificador (fraturado, craftado, profanado, melhoria de corrupção) e opção de buscar também o normal. */
+.st-sub .org {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-weight: 700;
+  &.o-corrupted {
+    background: #c9382d;
+    color: #fff1ee;
+  }
+  &.o-fractured {
+    background: #a88a4a;
+    color: #1d1405;
+  }
+  &.o-crafted {
+    background: #5f7fc9;
+    color: #0a1226;
+  }
+  &.o-desecrated {
+    background: #5a8f58;
+    color: #0b1a0b;
+  }
+  &.o-variant {
+    background: #c98a2d;
+    color: #1d1205;
+  }
+}
+.st-sub .og {
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1px solid #3a3027;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+  &.on {
+    border-color: var(--copper);
+    color: var(--copper-2);
+  }
+}
+.corr.twice {
+  margin-left: 4px;
+}
+
+/* Seletor de liga no topo da janela de preço. */
+.topbar {
+  position: relative;
+}
+.topbar button.lg {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  &:hover {
+    color: var(--text);
+  }
+  .auto {
+    margin-left: 6px;
+    padding: 0 5px;
+    border: 1px solid var(--copper-dim);
+    border-radius: 999px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    color: var(--copper-2);
+  }
+  .chev {
+    margin-left: 4px;
+    font-size: 10px;
+  }
+}
+.lg-menu {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 4px;
+  border: 1px solid var(--copper-dim);
+  border-radius: 10px;
+  background: #17120e;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  button {
+    border: none;
+    background: transparent;
+    padding: 7px 12px;
+    border-radius: 6px;
+    text-align: left;
+    color: var(--text-2);
+    font: inherit;
+    cursor: pointer;
+    &:hover {
+      background: rgba(194, 122, 67, 0.2);
+      color: #f4ebde;
+    }
+    &.on {
+      color: var(--copper-2);
+    }
+  }
+}
+
+/* Câmbio (moedas): cabeçalho "1 moeda ⇄ valor", moeda de pagamento e lotes. */
+.cx-head {
+  margin: 2px 0 6px;
+  padding: 8px 10px;
+  border: 1px solid #3a3027;
+  border-radius: 6px;
+  background: #15110d;
+}
+.cx-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 16px;
+  .cx-n,
+  .cx-v {
+    color: #f1c453;
+    font-weight: 700;
+    font-size: 19px;
+  }
+  .cx-eq {
+    color: var(--muted);
+  }
+  .cx-name {
+    color: var(--text);
+  }
+  .ref-c {
+    margin-left: auto;
+    font-size: 13px;
+    &.up {
+      color: var(--ok);
+    }
+    &.down {
+      color: var(--danger);
+    }
+  }
+}
+.cx-stack {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--text-2);
+  b {
+    color: #f1c453;
+  }
+}
+.cx-src {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  .lnk {
+    border: none;
+    background: none;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    &:disabled {
+      cursor: default;
+      text-decoration: none;
+    }
+  }
+}
+.cx-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 4px 0 6px;
+}
+.cx-lbl {
+  font-family: var(--font-title);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border: 1px solid #3a3027;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  b {
+    color: var(--muted);
+    font-weight: 600;
+  }
+  &.on {
+    border-color: var(--copper);
+    background: rgba(194, 122, 67, 0.18);
+    color: #f4ebde;
+  }
+}
+
+/* ================= Redesenho visual (proposta 3): ícones do jogo, faixas de cor e barra de ações fixa ================= */
+.ihead.hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  margin: 2px 0 8px;
+  .ititle {
+    min-width: 0;
+    flex: 1;
+  }
+  .iname {
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+}
+.frame {
+  flex: none;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #5a4733;
+  border-radius: 8px;
+  background: #1d1711;
+  &.r-unique {
+    border-color: #af6025;
+  }
+  &.r-rare {
+    border-color: #f1c453;
+  }
+  &.r-magic {
+    border-color: #6f8fd0;
+  }
+}
+.state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 6px;
+  border: 1px solid #3a3027;
+  border-radius: 10px;
+  background: #1b150f;
+  color: var(--text-2);
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+  }
+  &.s-no {
+    border-color: #2e4a33;
+    background: #122016;
+    color: #7bd88f;
+    padding-left: 12px;
+  }
+  &.s-any {
+    padding-left: 12px;
+  }
+  &.s-yes {
+    border-color: #c9382d;
+    background: #3a1512;
+    color: #ff8a7c;
+  }
+  &.s-yes.two {
+    border-color: #ff4a3a;
+    background: #4a1713;
+  }
+}
+
+.cbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.cp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px;
+  border: 1px solid #3a3027;
+  border-radius: 999px;
+  background: #1b150f;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  &.on {
+    border-color: #c27a43;
+    background: #34241a;
+    color: #f4ebde;
+  }
+  &.static {
+    cursor: default;
+  }
+  &.red {
+    color: #ff8a7c;
+    &.on {
+      border-color: #c9382d;
+      background: #3a1512;
+    }
+  }
+  .cl {
+    cursor: pointer;
+  }
+}
+
+/* Linhas de modificadores */
+.srs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.sr {
+  --c: #6b5d4a;
+  display: grid;
+  grid-template-columns: 22px 30px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border-left: 3px solid var(--c);
+  border-radius: 6px;
+  background: #1b150f;
+  &.off {
+    opacity: 0.66;
+  }
+  &.hid {
+    opacity: 0.45;
+  }
+  &.k-corrupted {
+    --c: #e5483c;
+  }
+  &.k-fractured {
+    --c: #c9a24a;
+  }
+  &.k-desecrated {
+    --c: #5a8f58;
+  }
+  &.k-crafted {
+    --c: #5f7fc9;
+  }
+  &.k-pseudo {
+    --c: #9a9a9a;
+  }
+  &.k-explicit {
+    --c: #af6025;
+  }
+  &.k-rune,
+  &.k-enchant {
+    --c: #4f9aa6;
+  }
+  .rt {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 2px solid #5a4733;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    &.on {
+      background: #c27a43;
+      border-color: #c27a43;
+      box-shadow: inset 0 0 0 4px #16110d;
+    }
+  }
+  .ri {
+    display: grid;
+    place-items: center;
+    img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+    }
+    .gl {
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: #2c2620;
+      color: #cfc2a8;
+      font-size: 14px;
+    }
+  }
+  .rx {
+    min-width: 0;
+    cursor: pointer;
+  }
+  .r1 {
+    font-size: 14px;
+    line-height: 1.25;
+    b {
+      color: #fff3dc;
+      font-weight: 700;
+    }
+    .tier {
+      margin-left: 5px;
+      padding: 0 5px;
+      border-radius: 3px;
+      background: #f1c453;
+      color: #2b1d05;
+      font-size: 11px;
+      font-weight: 700;
+      border: none;
+      &.t-low {
+        background: #4a3f2c;
+        color: #cfc2a8;
+      }
+    }
+  }
+  .r2 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 1px;
+  }
+  .lb {
+    font-family: var(--font-title);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--c);
+    &.vr {
+      color: #c98a2d;
+    }
+  }
+  .seg {
+    display: inline-flex;
+    border: 1px solid #3a3027;
+    border-radius: 6px;
+    overflow: hidden;
+    button {
+      padding: 0 7px;
+      border: none;
+      background: transparent;
+      color: #a89880;
+      font: inherit;
+      font-size: 10px;
+      cursor: pointer;
+      &.on {
+        background: #a88a4a;
+        color: #1d1405;
+        font-weight: 700;
+      }
+    }
+  }
+  .roll {
+    height: 4px;
+    margin-top: 5px;
+    border-radius: 2px;
+    background: #2a221a;
+    overflow: hidden;
+    i {
+      display: block;
+      height: 100%;
+      background: var(--c);
+    }
+  }
+  .mn {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border: 1px solid #3a3027;
+    border-radius: 6px;
+    background: #0d0a08;
+    small {
+      color: #8f7f68;
+      font-size: 11px;
+    }
+  }
+}
+.mrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 2px 2px;
+  font-size: 12px;
+  color: var(--muted);
+  .lnk {
+    border: none;
+    background: none;
+    padding: 0;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    &.on {
+      color: var(--copper-2);
+    }
+  }
+}
+
+/* Barra de ações: sempre à vista no pé da janela; Pesquisar em destaque */
+.matched {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 8px 0 6px;
+  margin-top: 6px;
+  background: #16110d;
+  border-top: 1px solid #2e251c;
+  .go {
+    padding: 8px 18px;
+    border: 1px solid #c27a43;
+    border-radius: 9px;
+    background: #8a4f26;
+    color: #fff3dc;
+    font-size: 15px;
+    font-weight: 600;
+    &.hot {
+      background: #a9602d;
+    }
+  }
+  .trade {
+    padding: 8px 12px;
+    border: 1px solid #5a4733;
+    border-radius: 9px;
+    background: transparent;
+    color: #e0a36a;
+  }
+}
+
+/* Resultados: preço em destaque e o mais barato marcado */
+.tbl.eye .tr:nth-child(2),
+.tbl.bulk .tr:nth-child(2) {
+  border-left: 3px solid #f1c453;
+  background: #241b11;
+}
+.tbl .c-price b,
+.tbl .c-price {
+  color: #f1c453;
+}
+.tbl .c-price {
+  font-size: 16px;
+}
+
+.matched {
+  flex-wrap: nowrap;
+  gap: 8px;
+  .m-l,
+  .trade,
+  .go,
+  .dd-b {
+    white-space: nowrap;
+  }
+  .dd-b {
+    padding: 5px 8px;
+    font-size: 13px;
+  }
+  .trade {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+  .go {
+    padding: 8px 14px;
+  }
+}
+.more-site {
+  display: block;
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 7px 10px;
+  border: 1px dashed #5a4733;
+  border-radius: 8px;
+  background: transparent;
+  color: #e0a36a;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  &:hover {
+    background: rgba(194, 122, 67, 0.12);
+  }
+}
+
+.matched {
+  .m-l {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 13px;
+  }
+  .go,
+  .trade {
+    flex: none;
+  }
+  .go {
+    padding: 8px 12px;
+  }
+  .trade {
+    padding: 8px 9px;
+    font-size: 13px;
+  }
+  .dd-b {
+    font-size: 12px;
+    padding: 5px 7px;
+  }
 }
