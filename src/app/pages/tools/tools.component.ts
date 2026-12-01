@@ -9,16 +9,17 @@ import { ComingSoonComponent } from '../coming-soon/coming-soon.component';
 import { MacrosComponent } from '../macros/macros.component';
 import { AlarmsComponent } from './alarms.component';
 import { CraftComponent } from './craft/craft.component';
+import { LiveSearchComponent } from './live-search.component';
 import { NotesComponent } from './notes.component';
 import { TradesComponent } from './trades.component';
 
-type Tab = 'alarm' | 'notes' | 'trades' | 'macros' | 'craft' | 'profit';
-const TAB_IDS: Tab[] = ['macros', 'craft', 'profit', 'alarm', 'notes', 'trades'];
+type Tab = 'alarm' | 'notes' | 'trades' | 'live' | 'macros' | 'craft' | 'profit';
+const TAB_IDS: Tab[] = ['macros', 'craft', 'profit', 'alarm', 'notes', 'trades', 'live'];
 
-/** Aba Ferramentas: menu lateral (como em Configurações) com Macros, Craft, Profit Calculator, Alarmes, Notas e Trocas. Abre numa delas com ?tab=alarm etc. */
+/** Aba Ferramentas: menu lateral (como em Configurações) com Macros, Craft, Profit Calculator, Alarmes, Notas, Trocas e Busca ao vivo. Abre numa delas com ?tab=live etc. */
 @Component({
   selector: 'app-tools',
-  imports: [TPipe, IconComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent],
+  imports: [TPipe, IconComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, LiveSearchComponent, MacrosComponent, ComingSoonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tools.component.html',
   styleUrl: './tools.component.scss',
@@ -35,6 +36,7 @@ export class ToolsComponent {
     { id: 'alarm', icon: 'timer', title: 'tools.tab.alarm' },
     { id: 'notes', icon: 'book', title: 'tools.tab.notes' },
     { id: 'trades', icon: 'swap', title: 'tools.tab.trades' },
+    { id: 'live', icon: 'bolt', title: 'tools.tab.live' },
   ];
 
   constructor() {

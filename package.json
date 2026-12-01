@@ -67,6 +67,9 @@
     },
     "files": [
       "electron/**",
+      "extension/**",
+      "!extension/agent.md",
+      "!extension/_metadata/**",
       "dist/guia-do-exilado/browser/**",
       "package.json",
       "LICENSE",

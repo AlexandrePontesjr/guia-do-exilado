@@ -63,6 +63,56 @@ export interface ExiladoPriceApi {
   ninja(league: string, type: string): Promise<PriceReply<{ rates: Record<string, number>; primary: string; lines: Record<string, { name: string; value: number; change: number | null; volume: number | null; detailsId: string; image: string; spark: number[] }> } | null>>;
 }
 
+export interface ExtBridgeStatus {
+  connected: boolean;
+  loggedIn: boolean;
+  port: number;
+}
+
+export interface LiveTabInfo {
+  tabId: number;
+  league: string;
+  queryId: string;
+  url: string;
+  title: string;
+}
+
+export interface LiveItemsEvent {
+  league: string;
+  queryId: string;
+  url: string;
+  title: string;
+  items: unknown[];
+}
+
+export interface ExiladoLiveApi {
+  extStatus(): Promise<ExtBridgeStatus>;
+  liveTabs(): Promise<LiveTabInfo[]>;
+  openExtFolder(): Promise<string>;
+  search(league: string, query: unknown): Promise<PriceReply<{ id: string; total: number; result: string[]; items: unknown[]; viaExtension: boolean }>>;
+  fetchMore(ids: string[], queryId: string): Promise<PriceReply<unknown[]>>;
+  whisper(token: string): Promise<PriceReply<unknown>>;
+  focusGame(): void;
+  addFromPrice(payload: { league: string; queryId: string; name: string; queryObj?: unknown }): void;
+  onExtStatus(cb: (st: ExtBridgeStatus) => void): Unsub;
+  onLiveTabs(cb: (tabs: LiveTabInfo[]) => void): Unsub;
+  onLiveItems(cb: (ev: LiveItemsEvent) => void): Unsub;
+  onFocusTab(cb: (searchId?: string | null) => void): Unsub;
+  onAddFromPrice(cb: (p: { league: string; queryId: string; name: string; queryObj?: unknown }) => void): Unsub;
+  listSearches(): Promise<unknown[]>;
+  saveSearches(list: unknown[]): Promise<boolean>;
+  onSearchesChanged(cb: (list: unknown[]) => void): Unsub;
+  openModal(): void;
+  closeModal(): void;
+  focusModal(): void;
+  blurModal(): void;
+  onShowModal(cb: () => void): Unsub;
+  openAppSearch(searchId?: string): void;
+  dragStartModal(): void;
+  dragEndModal(): void;
+  resetModalPos(): void;
+}
+
 export interface ExiladoBridge {
   isElectron: boolean;
   config: {
@@ -125,6 +175,7 @@ export interface ExiladoBridge {
     craftOfExile(text: string): void;
   };
   price: ExiladoPriceApi;
+  live: ExiladoLiveApi;
   widgets: {
     sendState(s: WidgetSnapshot): void;
     onState(cb: (s: WidgetSnapshot) => void): Unsub;
@@ -211,6 +262,33 @@ function browserFallback(): ExiladoBridge {
       fetch: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
       exchange: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
       ninja: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+    },
+    live: {
+      extStatus: async () => ({ connected: false, loggedIn: false, port: 0 }),
+      liveTabs: async () => [],
+      openExtFolder: async () => '',
+      search: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+      fetchMore: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+      whisper: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
+      focusGame: () => {},
+      addFromPrice: () => {},
+      onExtStatus: noop,
+      onLiveTabs: noop,
+      onLiveItems: noop,
+      onFocusTab: noop,
+      onAddFromPrice: noop,
+      listSearches: async () => read<unknown[]>('gde.trade-searches.v1') ?? [],
+      saveSearches: async (list) => (write('gde.trade-searches.v1', list), true),
+      onSearchesChanged: noop,
+      openModal: () => {},
+      closeModal: () => {},
+      focusModal: () => {},
+      blurModal: () => {},
+      onShowModal: noop,
+      openAppSearch: () => {},
+      dragStartModal: () => {},
+      dragEndModal: () => {},
+      resetModalPos: () => {},
     },
     widgets: {
       sendState: () => {},

@@ -119,7 +119,7 @@ class TradeClient {
     return value;
   }
 
-  async http(url, { method = 'GET', body, gate } = {}) {
+  async http(url, { method = 'GET', body, gate, headers: extraHeaders } = {}) {
     const host = new URL(url).host;
     if (!ALLOWED_HOSTS.has(host)) throw new TradeError(tr('Host não permitido', 'Host not allowed'));
     const g = gate ? this.gates[gate] : null;
@@ -135,7 +135,12 @@ class TradeClient {
     try {
       res = await net.fetch(url, {
         method,
-        headers: { Accept: 'application/json', 'User-Agent': this.userAgent(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': this.userAgent(),
+          ...(body ? { 'Content-Type': 'application/json' } : {}),
+          ...(extraHeaders || {}),
+        },
         body: body ? JSON.stringify(body) : undefined,
       });
     } catch (err) {
@@ -149,6 +154,7 @@ class TradeClient {
       throw new TradeError(tr(`Limite de pesquisas atingido. Aguarde ${retry} s.`, `Search limit reached. Wait ${retry} s.`), { retry });
     }
     const text = await res.text();
+    if (res.ok && !text.trim()) return {};
     let json = null;
     try {
       json = JSON.parse(text);
@@ -236,12 +242,15 @@ class TradeClient {
     return this.remember('data-pt', data);
   }
 
-  async search(league, query) {
+  async search(league, query, { noCache = false } = {}) {
     const key = 'search:' + league + JSON.stringify(query);
-    const hit = this.cached(key, CACHE_TTL_MS);
-    if (hit) return hit;
+    if (!noCache) {
+      const hit = this.cached(key, CACHE_TTL_MS);
+      if (hit) return hit;
+    }
     const j = await this.http(`${GGG}/api/trade2/search/poe2/${encodeURIComponent(league)}`, { method: 'POST', body: query, gate: 'search' });
-    return this.remember(key, { id: j.id, result: j.result || [], total: j.total || 0, inexact: !!j.inexact });
+    const out = { id: j.id, result: j.result || [], total: j.total || 0, inexact: !!j.inexact };
+    return noCache ? out : this.remember(key, out);
   }
 
   async fetchListings(ids, queryId) {

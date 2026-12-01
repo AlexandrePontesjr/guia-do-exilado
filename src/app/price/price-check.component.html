@@ -327,6 +327,9 @@
         </span>
         <span class="grow"></span>
         @if (svc.tradeUrl()) {
+          <button class="trade" (click)="addLive()" [title]="'price.liveSearchHint' | t">
+            {{ (liveAdded() ? 'price.liveAdded' : 'price.liveSearch') | t }}
+          </button>
           <button class="trade" (click)="openTrade()" [title]="'price.openSiteHint' | t">{{ 'price.openSite' | t }} ↗</button>
         }
         <button class="go" [class.hot]="dirty()" (click)="search()" [disabled]="svc.busy()">

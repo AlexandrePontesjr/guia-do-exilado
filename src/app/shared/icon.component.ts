@@ -69,6 +69,9 @@ const PATHS: Record<string, string> = {
   sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
   bag: 'M5 8h14l-1 12H6zM9 8V6.5a3 3 0 0 1 6 0V8',
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.600 9.700a2.500 2.500 0 1 1 3.700 2.200c-.800.500-1.300 1.100-1.300 2M12 17.200v.2',
+  viewDefault: 'M4 5h16v6H4zM4 13h16v6H4z',
+  viewCompact: 'M4 6h16M4 10h16M4 14h16M4 18h16',
+  viewGrid: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',
 };
 
 @Component({

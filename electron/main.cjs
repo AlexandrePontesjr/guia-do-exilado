@@ -12,7 +12,7 @@
  *    omnikey e checagem de preço (um Ctrl+Alt+C), chat macros/hideout (uma mensagem), menu rápido de regex (Ctrl+F e Ctrl+V
  *    para colar a busca no campo, opcional) e o ESC repassado (um toque curto = um ESC).
  */
-const { app, BrowserWindow, ipcMain, clipboard, powerMonitor, shell, dialog, screen, globalShortcut, Tray, Menu, nativeImage, protocol, net } = require('electron');
+const { app, BrowserWindow, ipcMain, clipboard, powerMonitor, shell, dialog, screen, globalShortcut, Tray, Menu, nativeImage, protocol, net, Notification } = require('electron');
 const { pathToFileURL } = require('url');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -26,6 +26,8 @@ const { Updater } = require('./updater.cjs');
 const { ChannelWatcher } = require('./channel.cjs');
 const { ObsServer } = require('./obs-server.cjs');
 const { TradeClient } = require('./trade.cjs');
+const { LiveBridgeServer } = require('./live-bridge.cjs');
+const { LiveTradeManager } = require('./live-trade.cjs');
 
 const DEV_URL = process.env.ELECTRON_DEV_URL || '';
 /**
@@ -73,12 +75,15 @@ function priceWidth() {
   // Janela real ~13% mais estreita que a antiga (575 → 500 do zoom antigo) e mais 16% agora (420), depois +5% (441): em px de design, 441 / boost.
   return Math.round((441 / PRICE_FONT_BOOST) * priceZoom());
 }
+function tradeSize() {
+  return { width: Math.round(920 * priceZoom()), height: Math.round(640 * priceZoom()) };
+}
 /** Tamanho do texto da janela principal (Configurações → Idioma e texto). */
 function appZoom() {
   return Math.max(0.8, Math.min(1.6, Number(config?.ui?.appScale) || 1.1));
 }
 function applyZoom(win) {
-  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(win === itemWin ? itemZoom() : win === priceWin || win === priceTipWin ? priceZoom() : win === regexWin || win === macroWin ? regexZoom() : overlayZoom());
+  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(win === itemWin ? itemZoom() : win === priceWin || win === priceTipWin || win === tradeWin ? priceZoom() : win === regexWin || win === macroWin ? regexZoom() : overlayZoom());
 }
 
 // Desenvolvimento/testes: pasta de dados separada (não mexe nas configurações reais).
@@ -95,10 +100,19 @@ let itemWin = null;
 let macroWin = null;
 let regexWin = null;
 let priceWin = null;
+let tradeWin = null;
 /** Prévia do item de um anúncio (aparece ao lado da janela de preço, sem receber o mouse). */
 let priceTipWin = null;
 const priceTip = { rowTop: 0, height: 200, hideTimer: null, shown: false };
 let trade = null;
+let liveBridge = null;
+let liveTrade = null;
+let tradeStore = null;
+let tradeSearches = [];
+const tradeState = { visible: false, shownAt: 0, prevFg: null, gameHwnd: null, guardUntil: 0 };
+let tradeWatch = null;
+let tradeDrag = null;
+let tradeKeyWasDown = false;
 let updater = null;
 // Janela principal por cima do jogo (segurando ESC ou "Ver rota"); volta a minimizar ao clicar no jogo.
 let overGame = false;
@@ -278,7 +292,8 @@ function startWatcher() {
 /** Liga/desliga os atalhos globais conforme o jogo (ou a janela de preço) está em primeiro plano. */
 function syncHotkeys(fg = stableForeground()) {
   const priceFocused = !!priceWin && !priceWin.isDestroyed() && priceWin.isFocused();
-  const want = !fg.available || fg.poeFocused || priceFocused;
+  const tradeFocused = !!tradeWin && !tradeWin.isDestroyed() && tradeWin.isFocused();
+  const want = !fg.available || fg.poeFocused || priceFocused || tradeFocused;
   if (want !== hotkeysActive) {
     // Só a classe da janela (nunca o título, que pode ter dados pessoais): serve para achar quem tira o foco do jogo.
     dlog('foco', { jogo: want, via: fg.via || '', classe: fg.className || '(nenhuma)', nossa: BrowserWindow.getFocusedWindow() !== null });
@@ -500,6 +515,7 @@ function onEscHotkey() {
       opened = true;
       hideItem();
       hidePrice();
+      hideTradeModal();
       if (macroState.visible) closeMacroMenu();
       if (regexState.visible) closeRegexMenu();
       showMainOverGame();
@@ -511,6 +527,7 @@ function onEscHotkey() {
       if (opened) return;
       if (macroState.visible) closeMacroMenu();
       else if (regexState.visible) closeRegexMenu();
+      else if (tradeState.visible) hideTradeModal();
       else if (itemState.visible) hideItem();
       else if (priceState.visible) hidePrice();
       else passEscToGame();
@@ -779,9 +796,8 @@ let widgetState = null;
 function widgetDefaultPosition(kind) {
   const { bounds } = screen.getPrimaryDisplay();
   const z = overlayZoom();
-  return kind === 'alarm'
-    ? { x: Math.round(bounds.x + bounds.width - (WIDGET_WIDTH.alarm + 24) * z), y: Math.round(bounds.y + 90 * z) }
-    : { x: Math.round(bounds.x + 24 * z), y: Math.round(bounds.y + 140 * z) };
+  if (kind === 'alarm') return { x: Math.round(bounds.x + bounds.width - (WIDGET_WIDTH.alarm + 24) * z), y: Math.round(bounds.y + 90 * z) };
+  return { x: Math.round(bounds.x + 24 * z), y: Math.round(bounds.y + 140 * z) };
 }
 
 function createWidgetWindow(kind) {
@@ -1641,6 +1657,135 @@ function pickRegex(id, variantIndex) {
   }
 }
 
+function createTradeWindow() {
+  const { width, height } = tradeSize();
+  tradeWin = new BrowserWindow({
+    width,
+    height,
+    show: false,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    focusable: false,
+    skipTaskbar: true,
+    hasShadow: false,
+    alwaysOnTop: true,
+    fullscreenable: false,
+    backgroundColor: '#00000000',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  tradeWin.setAlwaysOnTop(true, 'screen-saver');
+  tradeWin.on('blur', () => {
+    if (tradeWin && !tradeWin.isDestroyed()) tradeWin.setFocusable(false);
+  });
+  tradeWin.webContents.on('before-input-event', (ev, input) => {
+    if (input.key === 'Escape' && input.type === 'keyDown') {
+      ev.preventDefault();
+      hideTradeModal();
+    }
+  });
+  tradeWin.loadURL(overlayUrl('trade-quick', 'trade'));
+  tradeWin.webContents.on('did-finish-load', () => applyZoom(tradeWin));
+  tradeWin.on('closed', () => (tradeWin = null));
+}
+
+function placeTradeWindow() {
+  if (!tradeWin || tradeWin.isDestroyed()) return;
+  const saved = widgetPos?.trade;
+  const point = saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)
+    ? { x: Math.round(saved.x + 100), y: Math.round(saved.y + 100) }
+    : screen.getCursorScreenPoint();
+  const { bounds } = screen.getDisplayNearestPoint(point);
+  const sz = tradeSize();
+  const w = Math.min(sz.width, bounds.width - 24);
+  const h = Math.min(sz.height, bounds.height - 24);
+  const x = saved && Number.isFinite(saved.x)
+    ? Math.max(bounds.x, Math.min(Math.round(saved.x), bounds.x + bounds.width - w))
+    : Math.round(bounds.x + (bounds.width - w) / 2);
+  const y = saved && Number.isFinite(saved.y)
+    ? Math.max(bounds.y, Math.min(Math.round(saved.y), bounds.y + bounds.height - h))
+    : Math.round(bounds.y + (bounds.height - h) / 2);
+  tradeWin.setBounds({ x, y, width: w, height: h });
+}
+
+function saveTradePosition() {
+  if (!tradeWin || tradeWin.isDestroyed() || !widgetStore) return;
+  const [x, y] = tradeWin.getPosition();
+  widgetPos.trade = { x, y };
+  widgetStore.write(widgetPos);
+}
+
+function endTradeDrag(save = true) {
+  if (tradeDrag) {
+    clearInterval(tradeDrag);
+    tradeDrag = null;
+    if (save) saveTradePosition();
+  }
+}
+
+function showTradeModal() {
+  if (!tradeWin || tradeWin.isDestroyed()) return;
+  const fg = foregroundInfo();
+  const ours = !!tradeWin && !tradeWin.isDestroyed() && tradeWin.isFocused();
+  if (fg.available && !fg.poeFocused && !ours) return;
+  closeMacroMenu();
+  closeRegexMenu();
+  hideItem();
+  hidePrice();
+  if (fg.poeFocused) tradeState.gameHwnd = foregroundHandle();
+  tradeState.visible = true;
+  tradeState.shownAt = Date.now();
+  tradeState.guardUntil = Date.now() + 1200;
+  placeTradeWindow();
+  send(tradeWin, 'trade:show', null);
+  tradeWin.showInactive();
+  startTradeWatch();
+}
+
+function hideTradeModal() {
+  if (!tradeWin || !tradeState.visible) return;
+  tradeState.visible = false;
+  endTradeDrag();
+  stopTradeWatch();
+  const wasFocused = !tradeWin.isDestroyed() && tradeWin.isFocused();
+  if (!tradeWin.isDestroyed()) {
+    tradeWin.setFocusable(false);
+    tradeWin.hide();
+  }
+  const fg = tradeState.prevFg || tradeState.gameHwnd;
+  tradeState.prevFg = null;
+  if (wasFocused && fg) restoreForeground(fg);
+}
+
+function startTradeWatch() {
+  if (tradeWatch) return;
+  tradeKeyWasDown = false;
+  tradeWatch = setInterval(tradeTick, 60);
+}
+
+function stopTradeWatch() {
+  if (tradeWatch) clearInterval(tradeWatch);
+  tradeWatch = null;
+}
+
+function tradeTick() {
+  if (!tradeState.visible || !tradeWin || tradeWin.isDestroyed()) return stopTradeWatch();
+  if (tradeDrag) return;
+  const p = screen.getCursorScreenPoint();
+  const b = tradeWin.getBounds();
+  const inside = p.x >= b.x && p.x <= b.x + b.width && p.y >= b.y && p.y <= b.y + b.height;
+  const age = Date.now() - tradeState.shownAt;
+  if (Date.now() < tradeState.guardUntil && tradeState.gameHwnd && !tradeWin.isFocused() && !foregroundInfo().poeFocused) {
+    restoreForeground(tradeState.gameHwnd);
+  }
+  const click = isKeyDown(0x01);
+  if (click && !tradeKeyWasDown && !inside && age > 450) {
+    tradeKeyWasDown = true;
+    return hideTradeModal();
+  }
+  tradeKeyWasDown = click;
+}
+
 /* ------------------------------------------------------------------ */
 /* Atalhos (registrados só com o PoE2 em primeiro plano)              */
 /* ------------------------------------------------------------------ */
@@ -1660,6 +1805,8 @@ function registerHotkeys() {
   if (config?.window?.escMenu !== false) bindFn('Escape', onEscHotkey);
   bindFn(hk.macroMenu, () => (macroState.visible ? closeMacroMenu() : openMacroMenu()));
   bindFn(hk.regexMenu, () => (regexState.visible ? closeRegexMenu() : openRegexMenu()));
+  const tradeHk = hk.tradeSearch !== undefined ? hk.tradeSearch : 'F7';
+  bindFn(tradeHk, () => (tradeState.visible ? hideTradeModal() : showTradeModal()));
   if (config?.price?.enabled !== false) {
     if (hk.priceLocked && hk.priceLocked === hk.priceCheck) dlog('atalhos de preço iguais: só o primeiro vale', { key: hk.priceLocked });
     bindFn(hk.priceLocked, () => startPriceCheck(true));
@@ -1870,7 +2017,7 @@ function registerIpc() {
     if (JSON.stringify(prev?.hotkeys) !== JSON.stringify(config?.hotkeys) || prev?.itemInfo?.omnikey !== config?.itemInfo?.omnikey || prev?.price?.enabled !== config?.price?.enabled) registerHotkeys();
     startClipboardWatch();
     if (prev?.hud?.scale !== config?.hud?.scale) {
-      for (const w of [hudWin, itemWin, macroWin, regexWin, priceWin, priceTipWin]) applyZoom(w);
+      for (const w of [hudWin, itemWin, macroWin, regexWin, priceWin, priceTipWin, tradeWin]) applyZoom(w);
       if (hudWin) {
         const b = hudWin.getBounds();
         const size = hudSize();
@@ -1883,7 +2030,7 @@ function registerIpc() {
     applyHudLock();
     lastEnvKey = '';
     pollEnv();
-    for (const w of [mainWin, hudWin, itemWin, macroWin, priceWin]) if (w && !w.isDestroyed() && w.webContents !== e.sender) send(w, 'config:changed', config);
+    for (const w of [mainWin, hudWin, itemWin, macroWin, priceWin, tradeWin]) if (w && !w.isDestroyed() && w.webContents !== e.sender) send(w, 'config:changed', config);
     return true;
   });
 
@@ -2031,6 +2178,93 @@ function registerIpc() {
   ipcMain.handle('price:fetch', priceCall((ids, queryId) => trade.fetchListings(ids, String(queryId))));
   ipcMain.handle('price:exchange', priceCall((league, query) => trade.exchange(String(league), query)));
   ipcMain.handle('price:ninja', priceCall((league, type) => trade.ninja(String(league), String(type))));
+  ipcMain.handle('live:ext-status', () => liveBridge?.status() ?? { connected: false, loggedIn: false, port: 0 });
+  ipcMain.handle('live:tabs', () => liveBridge?.liveTabs ?? []);
+  ipcMain.handle('live:open-ext-folder', () => {
+    // Em dev abre extension/ do projeto; em release copia para userData/extension para abrir no Explorer.
+    const srcDir = path.join(__dirname, '..', 'extension');
+    let targetDir = srcDir;
+    if (app.isPackaged) {
+      targetDir = path.join(app.getPath('userData'), 'extension');
+      fs.mkdirSync(targetDir, { recursive: true });
+      for (const name of fs.readdirSync(srcDir)) {
+        if (name === 'agent.md' || name.startsWith('_')) continue;
+        const src = path.join(srcDir, name);
+        if (fs.statSync(src).isFile()) fs.copyFileSync(src, path.join(targetDir, name));
+      }
+    }
+    return shell.openPath(targetDir);
+  });
+  ipcMain.handle('live:search', priceCall((league, query) => liveTrade.standardSearch(String(league), query)));
+  ipcMain.handle('live:fetch-more', priceCall((ids, queryId) => liveTrade.fetchMore(ids, queryId)));
+  ipcMain.handle('live:whisper', priceCall((token) => liveTrade.whisper(token)));
+  ipcMain.on('live:focus-game', () => {
+    if (lastPoeHwnd) restoreForeground(lastPoeHwnd);
+  });
+  ipcMain.on('live:add-from-price', (_e, payload) => {
+    send(mainWin, 'live:add-from-price', payload);
+  });
+  ipcMain.handle('trade:list', () => tradeSearches);
+  ipcMain.handle('trade:save', (e, list) => {
+    if (!Array.isArray(list)) return false;
+    tradeSearches = list;
+    tradeStore?.write(tradeSearches);
+    for (const w of [mainWin, tradeWin]) if (w && !w.isDestroyed() && w.webContents !== e.sender) send(w, 'trade:changed', tradeSearches);
+    return true;
+  });
+  ipcMain.on('trade:open-modal', () => showTradeModal());
+  ipcMain.on('trade:close-modal', () => hideTradeModal());
+  ipcMain.on('trade:focus-modal', () => {
+    if (!tradeWin || tradeWin.isDestroyed() || !tradeState.visible) return;
+    if (!tradeWin.isFocused()) tradeState.prevFg = foregroundHandle();
+    tradeWin.setFocusable(true);
+    tradeWin.focus();
+  });
+  ipcMain.on('trade:blur-modal', () => {
+    if (!tradeWin || tradeWin.isDestroyed()) return;
+    tradeWin.blur();
+    tradeWin.setFocusable(false);
+    if (tradeState.prevFg) restoreForeground(tradeState.prevFg);
+    tradeState.prevFg = null;
+    tradeState.guardUntil = Date.now() + 1200;
+  });
+  ipcMain.on('trade:open-app', (_e, searchId) => {
+    hideTradeModal();
+    showMain();
+    send(mainWin, 'live:focus-tab', searchId || null);
+  });
+  ipcMain.on('trade:drag-start', () => {
+    if (!tradeWin || tradeWin.isDestroyed()) return;
+    endTradeDrag(false);
+    const cur = screen.getCursorScreenPoint();
+    const [wx, wy] = tradeWin.getPosition();
+    const off = { x: cur.x - wx, y: cur.y - wy };
+    let lx = null;
+    let ly = null;
+    const t0 = Date.now();
+    tradeDrag = setInterval(() => {
+      if (!tradeWin || tradeWin.isDestroyed()) return endTradeDrag(false);
+      if (Date.now() - t0 > 250 && !isKeyDown(0x01)) return endTradeDrag(true);
+      const p = screen.getCursorScreenPoint();
+      const x = p.x - off.x;
+      const y = p.y - off.y;
+      if (x === lx && y === ly) return;
+      lx = x;
+      ly = y;
+      const { bounds } = screen.getDisplayNearestPoint(p);
+      const sz = tradeSize();
+      tradeWin.setBounds({ x, y, width: Math.min(sz.width, bounds.width - 24), height: Math.min(sz.height, bounds.height - 24) });
+    }, 16);
+  });
+  ipcMain.on('trade:drag-end', () => endTradeDrag(true));
+  ipcMain.on('trade:reset-pos', () => {
+    endTradeDrag(false);
+    if (widgetPos.trade) {
+      delete widgetPos.trade;
+      widgetStore?.write(widgetPos);
+    }
+    placeTradeWindow();
+  });
   ipcMain.handle('channel:get', () => channel?.status ?? null);
   ipcMain.handle('channel:refresh', () => channel?.check());
   ipcMain.handle('update:get', () => updater?.status ?? null);
@@ -2191,7 +2425,10 @@ app.whenReady().then(() => {
   configStore = new JsonStore(dataDir, 'config');
   stateStore = new JsonStore(dataDir, 'state');
   widgetStore = new JsonStore(dataDir, 'widgets');
+  tradeStore = new JsonStore(dataDir, 'trade-searches');
   widgetPos = widgetStore.read() || {};
+  const rawTrades = tradeStore.read();
+  tradeSearches = Array.isArray(rawTrades) ? rawTrades : [];
   config = configStore.read() || {};
   applyLang();
   dlog('inicio', { version: app.getVersion(), focus: foregroundInfo().available });
@@ -2215,7 +2452,26 @@ app.whenReady().then(() => {
   createMainWindow();
   createTray();
   createHudWindow();
+  createTradeWindow();
   trade = new TradeClient(dlog);
+  liveBridge = new LiveBridgeServer({
+    onState: (st) => {
+      send(mainWin, 'live:ext-status', st);
+      send(tradeWin, 'live:ext-status', st);
+    },
+    onEvent: (ev) => {
+      if (ev.type === 'live-tabs') {
+        send(mainWin, 'live:tabs', ev.tabs);
+        send(tradeWin, 'live:tabs', ev.tabs);
+      } else if (ev.type === 'live-items') {
+        send(mainWin, 'live:items', ev);
+        send(tradeWin, 'live:items', ev);
+      }
+    },
+    log: dlog,
+  });
+  void liveBridge.start();
+  liveTrade = new LiveTradeManager(trade, liveBridge, { log: dlog });
   // Aquece o cache (dados do site e liga) para a primeira checagem ser rápida.
   if (config?.price?.enabled !== false) setTimeout(() => void trade.warmUp(config?.price?.league || '', config?.ui?.gameNames === 'pt'), 4000);
   registerHotkeys();
@@ -2322,6 +2578,9 @@ app.on('will-quit', () => {
   channel?.stop();
   obs?.stop();
   stopObsMirror();
+  endTradeDrag(false);
+  stopTradeWatch();
+  liveBridge?.stop();
   if (escTimer) clearInterval(escTimer);
   watcher?.stop();
 });

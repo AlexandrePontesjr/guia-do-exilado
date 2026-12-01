@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "priority": 1,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [
+        { "header": "Origin", "operation": "set", "value": "https://www.pathofexile.com" },
+        { "header": "Referer", "operation": "set", "value": "https://www.pathofexile.com/trade2" }
+      ]
+    },
+    "condition": {
+      "urlFilter": "||pathofexile.com/api/trade2/",
+      "excludedInitiatorDomains": ["pathofexile.com"],
+      "resourceTypes": ["xmlhttprequest", "other"]
+    }
+  }
+]

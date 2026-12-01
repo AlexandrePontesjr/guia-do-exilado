@@ -9,6 +9,7 @@ export const routes: Routes = [
   { path: 'item', loadComponent: () => import('./item/item-info.component').then((m) => m.ItemInfoComponent) },
   { path: 'widget/alarm', loadComponent: () => import('./widgets/widget-alarm.component').then((m) => m.WidgetAlarmComponent) },
   { path: 'widget/note', loadComponent: () => import('./widgets/widget-note.component').then((m) => m.WidgetNoteComponent) },
+  { path: 'trade-quick', loadComponent: () => import('./trade-quick/trade-quick.component').then((m) => m.TradeQuickComponent) },
   { path: 'hud', loadComponent: () => import('./hud/hud.component').then((m) => m.HudComponent) },
   {
     path: '',

@@ -11,7 +11,7 @@ export const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Versão do formato da config; sobe quando um padrão muda e precisa de migração. */
-export const CONFIG_VERSION = 8;
+export const CONFIG_VERSION = 9;
 
 export const DEFAULT_CONFIG: AppConfig = {
   version: CONFIG_VERSION,
@@ -19,7 +19,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   guide: { leagueStart: true, showOptionals: true, autoAdvance: true },
   timer: { enabled: true, autoStart: true, pauseOnFocusLoss: true, pauseAfk: true, afkSeconds: 10, pauseInHideout: true },
   hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1 },
-  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D' },
+  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', tradeSearch: 'F7', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D' },
   price: { enabled: true, league: '', statRange: 10, exact: true, listing: 'securable', coreCurrency: 'exalted', showSeller: false },
   macros: {
     items: [
@@ -113,6 +113,11 @@ export class ConfigService {
       const old = cfg.hud?.scale ?? 1;
       const scale = Math.max(0.6, Math.min(1.6, Math.round((old / 0.8) * 20) / 20));
       cfg = { ...cfg, version: 8, hud: { ...cfg.hud, scale } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 9) {
+      // v9: atalho padrão F7 para abrir a modal de buscas salvas de trade dentro do jogo.
+      cfg = { ...cfg, version: 9, hotkeys: { ...cfg.hotkeys, tradeSearch: cfg.hotkeys.tradeSearch ?? 'F7' } };
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {

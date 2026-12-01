@@ -1,0 +1,489 @@
+<div class="live-wrap">
+  <!-- Cabeçalho de extensão, atalho no jogo e preferências -->
+  <section class="card top-card">
+    <div class="top-row">
+      <div class="top-info">
+        <div class="title-line">
+          <h2>{{ 'live.title' | t }}</h2>
+          @if (live.extReady()) {
+            <span class="auth-pill on">
+              <i class="dot"></i>
+              {{ 'live.extReady' | t }}
+            </span>
+          } @else if (live.extStatus().connected) {
+            <span class="auth-pill warn">
+              <i class="dot"></i>
+              {{ 'live.extNeedLogin' | t }}
+            </span>
+          } @else {
+            <span class="auth-pill">
+              <i class="dot"></i>
+              {{ 'live.extOff' | t }}
+            </span>
+          }
+          @if (hotkeyLabel()) {
+            <span class="auth-pill on">{{ 'tradeModal.hkHint' | t: { key: hotkeyLabel() } }}</span>
+          }
+          @if (live.liveTabs().length) {
+            <span class="auth-pill on">
+              <i class="dot"></i>
+              {{ 'live.activeTabsPill' | t: { n: live.liveTabs().length } }}
+            </span>
+          }
+        </div>
+        <p class="muted">{{ 'live.subtitle' | t }}</p>
+      </div>
+      <div class="top-btns">
+        <button class="btn small" type="button" (click)="openOfficial()">{{ 'live.openOfficial' | t }} ↗</button>
+        @if (!live.extReady()) {
+          <button class="btn small primary" type="button" (click)="extHelpOpen.set(!extHelpOpen())">{{ 'live.extSetupBtn' | t }}</button>
+        }
+      </div>
+    </div>
+
+    @if (extHelpOpen() && !live.extReady()) {
+      <div class="ext-box">
+        <div class="ext-steps">
+          <p>{{ 'live.extGuide1' | t }}</p>
+          <p>{{ 'live.extGuide2' | t }}</p>
+          <p>{{ 'live.extGuide3' | t }}</p>
+        </div>
+        <button class="btn small primary" type="button" (click)="live.openExtensionFolder()">
+          <app-icon name="folder" [size]="15" /> {{ 'live.openExtFolder' | t }}
+        </button>
+      </div>
+    }
+
+    <div class="prefs">
+      <label class="chk">
+        <input type="checkbox" [checked]="live.settings().focusGameOnBuy" (change)="live.updateSettings({ focusGameOnBuy: $any($event.target).checked })" />
+        <span>{{ 'live.focusGame' | t }}</span>
+      </label>
+      <label class="chk">
+        <input type="checkbox" [checked]="live.settings().liveSound" (change)="live.updateSettings({ liveSound: $any($event.target).checked })" />
+        <span>{{ 'live.soundOnItem' | t }}</span>
+      </label>
+    </div>
+  </section>
+
+  <div class="cols" [class.compact-list]="live.settings().viewMode === 'compact'">
+    <!-- Coluna esquerda: construtor de busca e buscas salvas -->
+    <section class="card side-col">
+      <div class="add-box">
+        <!-- Nome da busca + Liga -->
+        <div class="qgrid">
+          <input type="text" maxlength="60" [placeholder]="'live.namePh' | t" [ngModel]="quickLabel()" (ngModelChange)="quickLabel.set($event)" />
+          @if (leagueOptions().length) {
+            <app-select [options]="leagueOptions()" [value]="selectedLeague()" (valueChange)="selectedLeague.set($any($event))" [sort]="false" />
+          }
+        </div>
+
+        <!-- Item / Base com autocomplete -->
+        <div class="ac-wrap">
+          <input
+            type="text"
+            [placeholder]="'live.itemPh' | t"
+            [ngModel]="itemQuery()"
+            (ngModelChange)="onItemInput($event)"
+            (focus)="itemAcOpen.set(true)"
+            (blur)="itemAcOpen.set(false)"
+            (keydown.escape)="itemAcOpen.set(false)"
+          />
+          @if (suggestions().length) {
+            <ul class="ac-list">
+              @for (sug of suggestions(); track sug.label) {
+                <li>
+                  <button type="button" (mousedown)="$event.preventDefault()" (click)="pickSuggestion(sug)">
+                    <span>{{ sug.label }}</span>
+                    @if (sug.unique) {
+                      <small class="uniq">{{ 'price.rarity.unique' | t }}</small>
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <div class="qgrid">
+          <app-select [options]="categoryOptions()" [value]="category()" (valueChange)="category.set($any($event))" [sort]="false" />
+          <app-select [options]="rarityOptions()" [value]="rarity()" (valueChange)="rarity.set($any($event))" [sort]="false" />
+        </div>
+
+        <!-- Modificadores (Stats) -->
+        <div class="subsec">
+          <div class="subsec-head">
+            <span>{{ 'live.modsTitle' | t }}</span>
+            <button class="link" type="button" (click)="addStatGroup()">{{ 'live.addModGroup' | t }}</button>
+          </div>
+
+          @for (grp of statGroups(); track grp.id) {
+            <div class="mod-group" [class.active]="activeGroupId() === grp.id" (click)="activeGroupId.set(grp.id)">
+              <div class="mg-head">
+                <app-select [options]="groupModeOptions()" [value]="grp.mode" (valueChange)="setGroupMode(grp.id, $any($event))" [sort]="false" />
+                @if (grp.mode === 'count') {
+                  <input class="tiny-num" type="number" min="1" [placeholder]="'price.min' | t" [ngModel]="grp.minCount" (ngModelChange)="setGroupCount(grp.id, 'minCount', $event)" />
+                  <input class="tiny-num" type="number" min="1" [placeholder]="'price.max' | t" [ngModel]="grp.maxCount" (ngModelChange)="setGroupCount(grp.id, 'maxCount', $event)" />
+                }
+                @if (statGroups().length > 1) {
+                  <button class="ic" type="button" (click)="removeStatGroup(grp.id); $event.stopPropagation()" [title]="'tools.remove' | t">
+                    <app-icon name="trash" [size]="14" />
+                  </button>
+                }
+              </div>
+
+              @for (f of grp.filters; track $index) {
+                <div class="stat-row">
+                  <span class="st-tag" [class]="'t-' + f.type">{{ f.type }}</span>
+                  <span class="st-txt" [title]="f.text">{{ f.text }}</span>
+                  @if (f.options?.length) {
+                    <app-select [options]="statOptionChoices(f)" [value]="f.option ?? ''" (valueChange)="setStatOption(grp.id, $index, $event)" />
+                  } @else {
+                    <input class="tiny-num" type="number" step="any" [placeholder]="'price.min' | t" [ngModel]="f.min" (ngModelChange)="setStatBound(grp.id, $index, 'min', $event)" />
+                    <input class="tiny-num" type="number" step="any" [placeholder]="'price.max' | t" [ngModel]="f.max" (ngModelChange)="setStatBound(grp.id, $index, 'max', $event)" />
+                  }
+                  <button class="ic" type="button" (click)="removeStatFilter(grp.id, $index)" [title]="'tools.remove' | t">×</button>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="mod-picker">
+            <div class="mp-row">
+              <div class="ac-wrap grow">
+                <input
+                  type="text"
+                  [placeholder]="'live.modSearchPh' | t"
+                  [ngModel]="modQuery()"
+                  (ngModelChange)="onModInput($event)"
+                  (focus)="modAcOpen.set(modQuery().trim().length >= 2)"
+                  (blur)="modAcOpen.set(false)"
+                  (keydown.escape)="modAcOpen.set(false)"
+                />
+                @if (statSuggestions().length) {
+                  <ul class="ac-list stats-ac">
+                    @for (st of statSuggestions(); track st.id) {
+                      <li>
+                        <button type="button" (mousedown)="$event.preventDefault()" (click)="pickStat(st)">
+                          <span class="st-ac-txt">{{ st.text }}</span>
+                          <small class="st-tag" [class]="'t-' + st.type">{{ st.type }}</small>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+              <app-select [options]="modTypeOptions()" [value]="modTypeFilter()" (valueChange)="modTypeFilter.set($any($event))" [sort]="false" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Equipamento -->
+        <div class="subsec">
+          <button class="acc-btn" type="button" (click)="secEquipOpen.set(!secEquipOpen())">
+            <span>{{ 'live.secEquip' | t }}</span>
+            <app-icon [name]="secEquipOpen() ? 'chevronDown' : 'chevronRight'" [size]="15" />
+          </button>
+          @if (secEquipOpen()) {
+            <div class="range-grid">
+              @for (k of equipFields; track k) {
+                <div class="rg-row">
+                  <span class="rg-lbl">{{ 'live.equip.' + k | t }}</span>
+                  <input type="number" min="0" step="any" [placeholder]="'price.min' | t" [ngModel]="equip()[k].min" (ngModelChange)="setEquip(k, 'min', $event)" />
+                  <input type="number" min="0" step="any" [placeholder]="'price.max' | t" [ngModel]="equip()[k].max" (ngModelChange)="setEquip(k, 'max', $event)" />
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Requisitos e Diversos -->
+        <div class="subsec">
+          <button class="acc-btn" type="button" (click)="secMiscOpen.set(!secMiscOpen())">
+            <span>{{ 'live.secMisc' | t }}</span>
+            <app-icon [name]="secMiscOpen() ? 'chevronDown' : 'chevronRight'" [size]="15" />
+          </button>
+          @if (secMiscOpen()) {
+            <div class="range-grid">
+              @for (f of miscNumFields; track f.key) {
+                <div class="rg-row">
+                  <span class="rg-lbl">{{ f.label | t }}</span>
+                  <input type="number" min="0" [placeholder]="'price.min' | t" [ngModel]="miscNum()[f.key].min" (ngModelChange)="setMiscNum(f.key, 'min', $event)" />
+                  <input type="number" min="0" [placeholder]="'price.max' | t" [ngModel]="miscNum()[f.key].max" (ngModelChange)="setMiscNum(f.key, 'max', $event)" />
+                </div>
+              }
+            </div>
+            <div class="tri-grid">
+              <label class="tri-f"><span>{{ 'price.corrupted' | t }}</span><app-select [options]="triOptions()" [value]="corrupted()" (valueChange)="corrupted.set($any($event))" [sort]="false" /></label>
+              <label class="tri-f"><span>{{ 'live.misc.identified' | t }}</span><app-select [options]="triOptions()" [value]="identified()" (valueChange)="identified.set($any($event))" [sort]="false" /></label>
+              <label class="tri-f"><span>{{ 'live.misc.mirrored' | t }}</span><app-select [options]="triOptions()" [value]="mirrored()" (valueChange)="mirrored.set($any($event))" [sort]="false" /></label>
+              <label class="tri-f"><span>{{ 'live.misc.sanctified' | t }}</span><app-select [options]="triOptions()" [value]="sanctified()" (valueChange)="sanctified.set($any($event))" [sort]="false" /></label>
+            </div>
+          }
+        </div>
+
+        <!-- Negociação -->
+        <div class="subsec">
+          <button class="acc-btn" type="button" (click)="secTradeOpen.set(!secTradeOpen())">
+            <span>{{ 'live.secTrade' | t }}</span>
+            <app-icon [name]="secTradeOpen() ? 'chevronDown' : 'chevronRight'" [size]="15" />
+          </button>
+          @if (secTradeOpen()) {
+            <div class="qgrid">
+              <app-select [options]="listingOptions()" [value]="listing()" (valueChange)="listing.set($any($event))" [sort]="false" />
+              <app-select [options]="listedOptions()" [value]="listed()" (valueChange)="listed.set($any($event))" [sort]="false" />
+            </div>
+            <div class="price-row">
+              <input type="number" min="0" step="any" [placeholder]="'live.minPrice' | t" [ngModel]="minPrice()" (ngModelChange)="minPrice.set($event === '' || $event === null ? null : +$event)" />
+              <input type="number" min="0" step="any" [placeholder]="'live.maxPrice' | t" [ngModel]="maxPrice()" (ngModelChange)="maxPrice.set($event === '' || $event === null ? null : +$event)" />
+              <app-select [options]="currencyOptions()" [value]="priceCurrency()" (valueChange)="priceCurrency.set($any($event))" [sort]="false" />
+            </div>
+            <label class="chk">
+              <input type="checkbox" [checked]="collapse()" (change)="collapse.set($any($event.target).checked)" />
+              <span>{{ 'live.trade.collapse' | t }}</span>
+            </label>
+          }
+        </div>
+
+        <div class="det-acts">
+          <div class="act-btns">
+            <button class="btn small primary" type="button" [disabled]="live.stdBusy()" (click)="runStandard()">
+              <app-icon name="search" [size]="15" />
+              {{ (editingId() ? 'tradeModal.saveAndSearch' : 'live.searchNow') | t }}
+            </button>
+            <button class="btn small" type="button" (click)="saveOnly()">
+              <app-icon name="bookmark" [size]="15" />
+              {{ (editingId() ? 'live.updateStart' : 'tradeModal.saveOnly') | t }}
+            </button>
+          </div>
+          <button class="link" type="button" (click)="clearDetailedFilters()">
+            {{ (editingId() ? 'live.cancelEdit' : 'live.clearFilters') | t }}
+          </button>
+        </div>
+        @if (formError(); as err) {
+          <p class="err">{{ err }}</p>
+        }
+      </div>
+
+      <div class="sec-head">
+        <h3>{{ 'live.searches' | t }}</h3>
+        <span class="muted">{{ live.searches().length }}</span>
+      </div>
+
+      <div class="s-list">
+        @for (s of live.searches(); track s.id) {
+          <div class="s-item" [class.live]="live.activeSearchId() === s.id">
+            <div class="s-main">
+              <div class="s-title">
+                <strong [title]="s.name">{{ s.name }}</strong>
+              </div>
+              <div class="s-meta">
+                <span>{{ s.league }}</span>
+                @if (s.lastTotal !== undefined) {
+                  <span>·</span>
+                  <span>{{ 'live.hits' | t: { n: s.lastTotal } }}</span>
+                }
+              </div>
+            </div>
+            <div class="s-acts">
+              <button class="ic" type="button" (click)="runSavedStandard(s)" [title]="'live.runStd' | t">
+                <app-icon name="reset" [size]="15" />
+              </button>
+              @if (s.spec) {
+                <button class="ic" type="button" (click)="editSearch(s)" [title]="'live.editSearch' | t">
+                  <app-icon name="edit" [size]="15" />
+                </button>
+              }
+              @if (s.queryId) {
+                <button class="ic" type="button" (click)="openSearchLive(s)" [title]="'live.openLive' | t">
+                  <app-icon name="bolt" [size]="15" />
+                </button>
+              }
+              <button class="ic" type="button" (click)="openSearch(s)" [title]="'live.openSite' | t">
+                <app-icon name="globe" [size]="15" />
+              </button>
+              <button class="ic" type="button" (click)="live.removeSearch(s.id)" [title]="'tools.remove' | t">
+                <app-icon name="trash" [size]="15" />
+              </button>
+            </div>
+          </div>
+        } @empty {
+          <p class="muted pad">{{ 'live.noSearches' | t }}</p>
+        }
+      </div>
+    </section>
+
+    <!-- Coluna direita: Resultados da busca padrão + Feed Ao vivo espelhado -->
+    <section class="card feed-col">
+      <div class="feed-head">
+        <div class="rtabs">
+          <button type="button" [class.on]="resultTab() === 'std'" (click)="setResultTab('std')">
+            {{ live.activeSearchName() || ('live.tabResults' | t) }}
+            @if (live.stdTotal() > 0) {
+              <span class="cnt">{{ live.stdTotal() }}</span>
+            }
+          </button>
+          <button type="button" [class.on]="resultTab() === 'live'" [class.unread]="live.liveUnread() > 0" (click)="setResultTab('live')">
+            <app-icon name="bolt" [size]="14" />
+            <span>{{ 'live.tabLive' | t }}</span>
+            @if (live.liveItems().length > 0) {
+              <span class="cnt">{{ live.liveItems().length }}</span>
+            }
+          </button>
+        </div>
+
+        <div class="feed-ctrls">
+          @if (resultTab() === 'std') {
+            <app-select [options]="sortOptions()" [value]="live.stdSort()" (valueChange)="live.changeStandardSort($any($event))" [sort]="false" />
+            @if (stdSiteUrl()) {
+              <button class="ic" type="button" (click)="openStdLive()" [title]="'live.openLive' | t">
+                <app-icon name="bolt" [size]="15" />
+              </button>
+              <button class="ic" type="button" (click)="openStdSite()" [title]="'price.openSite' | t">
+                <app-icon name="globe" [size]="15" />
+              </button>
+            }
+          } @else if (live.liveItems().length) {
+            <button class="btn small" type="button" (click)="live.clearLiveFeed()">{{ 'live.clearFeed' | t }}</button>
+          }
+
+          <div class="view-sw" role="group">
+            @for (vm of viewModes; track vm.id) {
+              <button type="button" [class.on]="live.settings().viewMode === vm.id" (click)="setViewMode(vm.id)" [title]="vm.title | t">
+                <app-icon [name]="vm.icon" [size]="15" />
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      @if (resultTab() === 'std' && live.stdError(); as err) {
+        <p class="err">{{ err }}</p>
+      }
+      @let feedList = resultTab() === 'live' ? live.liveItems() : live.stdItems();
+      <div class="feed-list" [class]="'mode-' + live.settings().viewMode">
+        @for (it of feedList; track it.uid) {
+          @let vm = live.settings().viewMode;
+          <article class="f-item" [class]="'r-' + it.rarity + ' vm-' + vm">
+            <div class="f-left">
+              @if (it.icon) {
+                <img [src]="it.icon" alt="" class="f-ico" />
+              } @else {
+                <div class="f-ico placeholder"></div>
+              }
+            </div>
+
+            <div class="f-body">
+              <div class="f-head">
+                <span class="f-name" [class]="'r-' + it.rarity" [title]="it.itemName">{{ it.itemName }}</span>
+                @if (vm === 'default' && it.baseType && it.baseType !== it.itemName) {
+                  <span class="f-base">{{ it.baseType }}</span>
+                }
+                @if (it.ilvl) {
+                  <span class="tag">{{ vm === 'default' ? 'iLvl ' : '' }}{{ it.ilvl }}</span>
+                }
+                @if (it.dps) {
+                  <span class="tag">DPS {{ it.dps }}</span>
+                }
+                @if (it.corrupted) {
+                  <span class="tag bad">{{ vm === 'default' ? ('price.corrupted' | t) : 'Corr' }}</span>
+                }
+                @if (it.instant) {
+                  <span class="tag good">{{ vm === 'default' ? ('price.instant' | t) : '⚡' }}</span>
+                }
+              </div>
+
+              @if (vm === 'default') {
+                @if (it.mods.length) {
+                  <ul class="f-mods">
+                    @for (m of it.mods; track $index) {
+                      <li>{{ m }}</li>
+                    }
+                  </ul>
+                }
+              } @else if (it.mods.length) {
+                <div class="f-mods-line" [title]="it.mods.join('\n')">{{ modsSummary(it) }}</div>
+              }
+
+              <div class="f-meta">
+                @if (resultTab() === 'live' && it.searchName) {
+                  <span class="tag">{{ it.searchName }}</span>
+                }
+                <span class="seller">
+                  <i class="st-dot" [class]="it.status"></i>
+                  {{ it.ign || it.account }}
+                </span>
+              </div>
+
+              @if (it.bought || it.buyError) {
+                <div class="f-fb">
+                  @if (it.bought === 'hideout') {
+                    <span class="ok">{{ 'live.sentHideout' | t }}</span>
+                  } @else if (it.bought === 'whisper') {
+                    <span class="ok">{{ 'live.sentWhisper' | t }}</span>
+                  } @else if (it.bought === 'copied') {
+                    <span class="ok">{{ 'live.copied' | t }}</span>
+                  }
+                  @if (it.buyError) {
+                    <span class="err">{{ it.buyError }}</span>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="f-right">
+              <div class="f-price" [title]="it.div !== null && it.currency !== 'divine' ? price.format(it.div) : ''">
+                @if (it.currencyImage) {
+                  <img [src]="it.currencyImage" alt="" class="cur-ico" />
+                }
+                @if (it.amount > 0) {
+                  <strong>{{ it.amount }}{{ vm === 'default' ? ' ' + (it.currencyText || it.currency) : '' }}</strong>
+                } @else {
+                  <span class="muted">{{ 'live.noPrice' | t }}</span>
+                }
+              </div>
+              @if (vm === 'default' && it.div !== null && it.currency !== 'divine') {
+                <span class="muted norm">({{ price.format(it.div) }})</span>
+              }
+
+              <div class="f-actions">
+                @if (vm === 'default') {
+                  <button class="btn small primary" type="button" [disabled]="it.buying" (click)="live.buyItem(it.uid)">
+                    {{ primaryBuyLabel(it) }}
+                  </button>
+                } @else {
+                  <button class="ic buy-ic" type="button" [disabled]="it.buying" (click)="live.buyItem(it.uid)" [title]="primaryBuyLabel(it)">
+                    <app-icon [name]="live.extReady() && it.hideoutToken ? 'bolt' : 'arrowRight'" [size]="15" />
+                  </button>
+                }
+                <div class="f-sub-acts">
+                  <button class="ic" type="button" (click)="live.copyWhisper(it.uid)" [title]="'live.buyCopy' | t">
+                    <app-icon name="copy" [size]="14" />
+                  </button>
+                  <button class="ic" type="button" (click)="live.openItemSite(it.uid)" [title]="'live.openSite' | t">
+                    <app-icon name="globe" [size]="14" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </article>
+        } @empty {
+          @if (resultTab() === 'live') {
+            <p class="muted pad full-row">
+              {{ live.liveTabs().length ? ('live.waitingLive' | t: { n: live.liveTabs().length }) : ('live.noLiveTabs' | t) }}
+            </p>
+          } @else {
+            <p class="muted pad full-row">{{ live.stdBusy() ? ('price.searching' | t) : ('live.noResults' | t) }}</p>
+          }
+        }
+      </div>
+      @if (resultTab() === 'std' && live.stdHasMore()) {
+        <div class="more-row">
+          <button class="btn small" type="button" [disabled]="live.stdBusy()" (click)="live.loadMoreStandard()">
+            {{ live.stdBusy() ? ('price.searching' | t) : ('live.loadMore' | t) }}
+          </button>
+        </div>
+      }
+    </section>
+  </div>
+</div>

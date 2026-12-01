@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Guia do Exilado — Trade 2</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 14px;
+      width: 280px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #120e0b;
+      color: #f3ede4;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: #e3b277;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 6px 0;
+      font-size: 13px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #e8785c;
+      flex: none;
+    }
+    .dot.ok {
+      background: #9fd8a8;
+    }
+    .btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    button, a {
+      flex: 1;
+      text-align: center;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px solid #5a4733;
+      background: rgba(194, 122, 67, 0.22);
+      color: #f4ebde;
+      font-size: 12px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button:hover, a:hover {
+      border-color: #d49a5c;
+    }
+  </style>
+</head>
+<body>
+  <h1>Guia do Exilado — Trade 2</h1>
+  <div class="row"><i id="d-app" class="dot"></i><span id="t-app">Verificando app...</span></div>
+  <div class="row"><i id="d-poe" class="dot"></i><span id="t-poe">Verificando sessão PoE...</span></div>
+  <div class="row"><i id="d-live" class="dot"></i><span id="t-live">Nenhuma aba /live aberta</span></div>
+  <div class="btns">
+    <button id="reconn" type="button">Reconectar</button>
+    <a href="https://www.pathofexile.com/trade2" target="_blank" rel="noreferrer">Abrir trade2</a>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

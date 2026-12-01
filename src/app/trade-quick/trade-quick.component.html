@@ -1,0 +1,351 @@
+<div class="card">
+  <!-- Barra superior (arrastável para mover a janela; clique duplo centraliza) -->
+  <header
+    class="topbar"
+    [class.dragging]="dragging()"
+    (pointerdown)="dragStart($event)"
+    (pointerup)="dragEnd($event)"
+    (pointercancel)="dragEnd($event)"
+    (dblclick)="resetPosition($event)"
+  >
+    <div class="tb-left">
+      <app-icon name="swap" [size]="15" />
+      <span class="title">{{ 'tradeModal.title' | t }}</span>
+      @if (hotkeyLabel()) {
+        <kbd class="hk">{{ hotkeyLabel() }}</kbd>
+      }
+      @if (live.extReady()) {
+        <span class="pill on"><i class="dot"></i>{{ 'live.extReady' | t }}</span>
+      } @else if (live.extStatus().connected) {
+        <span class="pill warn"><i class="dot"></i>{{ 'live.extNeedLogin' | t }}</span>
+      } @else {
+        <span class="pill"><i class="dot"></i>{{ 'live.extOff' | t }}</span>
+      }
+      @if (live.liveTabs().length) {
+        <span class="pill on"><i class="dot"></i>{{ 'live.activeTabsPill' | t: { n: live.liveTabs().length } }}</span>
+      }
+    </div>
+    <div class="tb-right">
+      <button class="tbtn" type="button" (click)="openFullApp()" [title]="'tradeModal.openAppHint' | t">
+        <app-icon name="sliders" [size]="14" />
+        <span>{{ 'tradeModal.openApp' | t }}</span>
+      </button>
+      <button class="x" type="button" (click)="close()" [title]="'price.close' | t" aria-label="close">×</button>
+    </div>
+  </header>
+
+  <div class="body">
+    <!-- Coluna esquerda: buscas salvas -->
+    <aside class="saved-col">
+      <div class="saved-top">
+        <input
+          class="flt"
+          type="text"
+          [placeholder]="'tradeModal.filterPh' | t"
+          [ngModel]="searchFilter()"
+          (ngModelChange)="searchFilter.set($event)"
+          (mousedown)="focusModal()"
+          (focus)="focusModal()"
+          (blur)="blurModal()"
+        />
+        <button class="btn-new" type="button" (click)="openNew()" [title]="'tradeModal.newSearch' | t">
+          <app-icon name="plus" [size]="14" />
+          <span>{{ 'tradeModal.newBtn' | t }}</span>
+        </button>
+      </div>
+
+      <div class="saved-list">
+        @for (s of filteredSearches(); track s.id) {
+          <div class="s-card" [class.active]="live.activeSearchId() === s.id" (click)="runSaved(s)">
+            <div class="s-info">
+              <div class="s-name" [title]="s.name">{{ s.name }}</div>
+              <div class="s-meta">{{ searchSummary(s) }}</div>
+            </div>
+            <div class="s-acts">
+              <button class="ic" type="button" (click)="runSaved(s); $event.stopPropagation()" [title]="'live.runStd' | t">
+                <app-icon name="reset" [size]="14" />
+              </button>
+              <button class="ic" type="button" (click)="editSaved(s, $event)" [title]="'live.editSearch' | t">
+                <app-icon name="edit" [size]="14" />
+              </button>
+              @if (s.queryId) {
+                <button class="ic" type="button" (click)="openSavedLive(s, $event)" [title]="'live.openLive' | t">
+                  <app-icon name="bolt" [size]="14" />
+                </button>
+              }
+              <button class="ic" type="button" (click)="openSavedSite(s, $event)" [title]="'live.openSite' | t">
+                <app-icon name="globe" [size]="14" />
+              </button>
+              <button class="ic danger" type="button" (click)="removeSaved(s.id, $event)" [title]="'tools.remove' | t">
+                <app-icon name="trash" [size]="14" />
+              </button>
+            </div>
+          </div>
+        } @empty {
+          <p class="empty">{{ 'live.noSearches' | t }}</p>
+        }
+      </div>
+    </aside>
+
+    <!-- Coluna direita: resultados OU editor rápido inline -->
+    <section class="main-col">
+      @if (editorOpen()) {
+        <div class="ed-wrap" (mousedown)="focusModal()">
+          <div class="ed-head">
+            <h3>{{ (editingId() ? 'live.editSearch' : 'tradeModal.newSearch') | t }}</h3>
+            @if (editingId()) {
+              <button class="link" type="button" (click)="openFullApp(editingId()!)">{{ 'tradeModal.advancedEdit' | t }} ↗</button>
+            }
+          </div>
+
+          <div class="ed-grid">
+            <input type="text" maxlength="60" [placeholder]="'live.namePh' | t" [ngModel]="edLabel()" (ngModelChange)="edLabel.set($event)" (focus)="focusModal()" />
+            @if (leagueOptions().length) {
+              <app-select [options]="leagueOptions()" [value]="edLeague()" (valueChange)="edLeague.set($any($event))" [sort]="false" />
+            }
+          </div>
+
+          @if (!editingRaw()) {
+            <div class="ac-wrap">
+              <input
+                type="text"
+                [placeholder]="'live.itemPh' | t"
+                [ngModel]="edItemQuery()"
+                (ngModelChange)="onItemInput($event)"
+                (focus)="focusModal(); edItemAc.set(true)"
+                (blur)="edItemAc.set(false)"
+                (keydown.escape)="edItemAc.set(false)"
+              />
+              @if (itemSuggestions().length) {
+                <ul class="ac-list">
+                  @for (sug of itemSuggestions(); track sug.label) {
+                    <li>
+                      <button type="button" (mousedown)="$event.preventDefault()" (click)="pickItem(sug)">
+                        <span>{{ sug.label }}</span>
+                        @if (sug.unique) {
+                          <small class="uniq">{{ 'price.rarity.unique' | t }}</small>
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+
+            <div class="ed-grid">
+              <app-select [options]="categoryOptions()" [value]="edCategory()" (valueChange)="edCategory.set($any($event))" [sort]="false" />
+              <app-select [options]="rarityOptions()" [value]="edRarity()" (valueChange)="edRarity.set($any($event))" [sort]="false" />
+            </div>
+
+            <div class="ed-price">
+              <app-select [options]="listingOptions()" [value]="edListing()" (valueChange)="edListing.set($any($event))" [sort]="false" />
+              <input type="number" min="0" step="any" [placeholder]="'live.minPrice' | t" [ngModel]="edMinPrice()" (ngModelChange)="edMinPrice.set($event === '' || $event === null ? null : +$event)" (focus)="focusModal()" />
+              <input type="number" min="0" step="any" [placeholder]="'live.maxPrice' | t" [ngModel]="edMaxPrice()" (ngModelChange)="edMaxPrice.set($event === '' || $event === null ? null : +$event)" (focus)="focusModal()" />
+              <app-select [options]="currencyOptions()" [value]="edCurrency()" (valueChange)="edCurrency.set($any($event))" [sort]="false" />
+            </div>
+
+            <div class="ed-mods">
+              @for (grp of edStatGroups(); track grp.id) {
+                @for (f of grp.filters; track $index) {
+                  <div class="st-row">
+                    <span class="st-tag" [class]="'t-' + f.type">{{ f.type }}</span>
+                    <span class="st-txt" [title]="f.text">{{ f.text }}</span>
+                    @if (!f.options?.length) {
+                      <input class="tiny" type="number" step="any" [placeholder]="'price.min' | t" [ngModel]="f.min" (ngModelChange)="setStatBound(grp.id, $index, 'min', $event)" (focus)="focusModal()" />
+                      <input class="tiny" type="number" step="any" [placeholder]="'price.max' | t" [ngModel]="f.max" (ngModelChange)="setStatBound(grp.id, $index, 'max', $event)" (focus)="focusModal()" />
+                    }
+                    <button class="ic" type="button" (click)="removeStat(grp.id, $index)">×</button>
+                  </div>
+                }
+              }
+
+              <div class="mp-row">
+                <div class="ac-wrap grow">
+                  <input
+                    type="text"
+                    [placeholder]="'live.modSearchPh' | t"
+                    [ngModel]="edModQuery()"
+                    (ngModelChange)="onModInput($event)"
+                    (focus)="focusModal(); edModAc.set(edModQuery().trim().length >= 2)"
+                    (blur)="edModAc.set(false)"
+                    (keydown.escape)="edModAc.set(false)"
+                  />
+                  @if (statSuggestions().length) {
+                    <ul class="ac-list">
+                      @for (st of statSuggestions(); track st.id) {
+                        <li>
+                          <button type="button" (mousedown)="$event.preventDefault()" (click)="pickStat(st)">
+                            <span class="st-ac-txt">{{ st.text }}</span>
+                            <small class="st-tag" [class]="'t-' + st.type">{{ st.type }}</small>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+                <app-select [options]="modTypeOptions()" [value]="edModType()" (valueChange)="edModType.set($any($event))" [sort]="false" />
+              </div>
+            </div>
+          }
+
+          @if (edError(); as err) {
+            <p class="err">{{ err }}</p>
+          }
+
+          <div class="ed-acts">
+            <button class="btn primary" type="button" (click)="saveAndRun()">
+              <app-icon name="search" [size]="14" />
+              {{ 'tradeModal.saveAndSearch' | t }}
+            </button>
+            <button class="btn" type="button" (click)="saveOnly()">{{ 'tradeModal.saveOnly' | t }}</button>
+            <span class="grow"></span>
+            <button class="link" type="button" (click)="cancelEdit()">{{ 'live.cancelEdit' | t }}</button>
+          </div>
+        </div>
+      } @else {
+        <div class="res-head">
+          <div class="qtabs">
+            <button type="button" [class.on]="resTab() === 'std'" (click)="setResTab('std')">
+              <span class="qt-lbl" [title]="live.activeSearchName() || ('live.tabStdShort' | t)">
+                {{ live.activeSearchName() || ('live.tabStdShort' | t) }}
+              </span>
+              @if (live.stdTotal() > 0) {
+                <span class="cnt">{{ live.stdTotal() }}</span>
+              }
+            </button>
+            <button type="button" [class.on]="resTab() === 'live'" [class.unread]="live.liveUnread() > 0" (click)="setResTab('live')">
+              <app-icon name="bolt" [size]="13" />
+              <span>{{ 'live.tabLive' | t }}</span>
+              @if (live.liveItems().length > 0) {
+                <span class="cnt">{{ live.liveItems().length }}</span>
+              }
+            </button>
+          </div>
+          <div class="res-ctrls">
+            @if (resTab() === 'std') {
+              <app-select [options]="sortOptions()" [value]="live.stdSort()" (valueChange)="live.changeStandardSort($any($event))" [sort]="false" />
+            } @else if (live.liveItems().length) {
+              <button class="btn" type="button" (click)="live.clearLiveFeed()">{{ 'live.clearFeed' | t }}</button>
+            }
+            <button class="ic" type="button" [class.on]="compact()" (click)="compact.set(!compact())" [title]="'live.view.compact' | t">
+              <app-icon [name]="compact() ? 'viewDefault' : 'viewCompact'" [size]="15" />
+            </button>
+            @if (resTab() === 'std' && stdSiteUrl()) {
+              <button class="ic" type="button" (click)="openStdLive()" [title]="'live.openLive' | t">
+                <app-icon name="bolt" [size]="15" />
+              </button>
+              <button class="ic" type="button" (click)="openStdSite()" [title]="'price.openSite' | t">
+                <app-icon name="globe" [size]="15" />
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (resTab() === 'std' && live.stdError(); as err) {
+          <p class="err">{{ err }}</p>
+        }
+
+        @let feedList = resTab() === 'live' ? live.liveItems() : live.stdItems();
+        <div class="res-list" [class.compact]="compact()">
+          @for (it of feedList; track it.uid) {
+            <article class="r-item" [class]="'r-' + it.rarity">
+              @if (it.icon) {
+                <img [src]="it.icon" alt="" class="r-ico" />
+              } @else {
+                <div class="r-ico placeholder"></div>
+              }
+
+              <div class="r-body">
+                <div class="r-head">
+                  <span class="r-name" [class]="'r-' + it.rarity" [title]="it.itemName">{{ it.itemName }}</span>
+                  @if (!compact() && it.baseType && it.baseType !== it.itemName) {
+                    <span class="r-base">{{ it.baseType }}</span>
+                  }
+                  @if (it.ilvl) {
+                    <span class="tag">iLvl {{ it.ilvl }}</span>
+                  }
+                  @if (it.dps) {
+                    <span class="tag">DPS {{ it.dps }}</span>
+                  }
+                  @if (it.corrupted) {
+                    <span class="tag bad">{{ compact() ? 'Corr' : ('price.corrupted' | t) }}</span>
+                  }
+                  @if (it.instant) {
+                    <span class="tag good">⚡</span>
+                  }
+                </div>
+
+                @if (!compact() && it.mods.length) {
+                  <ul class="r-mods">
+                    @for (m of it.mods; track $index) {
+                      <li>{{ m }}</li>
+                    }
+                  </ul>
+                } @else if (compact() && it.mods.length) {
+                  <div class="r-mods-line" [title]="it.mods.join('\n')">{{ it.mods.slice(0, 3).join(' · ') }}</div>
+                }
+
+                <div class="r-meta">
+                  @if (resTab() === 'live' && it.searchName) {
+                    <span class="tag">{{ it.searchName }}</span>
+                  }
+                  <span class="seller"><i class="st-dot" [class]="it.status"></i>{{ it.ign || it.account }}</span>
+                  @if (it.bought === 'hideout') {
+                    <span class="ok">{{ 'live.sentHideout' | t }}</span>
+                  } @else if (it.bought === 'whisper') {
+                    <span class="ok">{{ 'live.sentWhisper' | t }}</span>
+                  } @else if (it.bought === 'copied') {
+                    <span class="ok">{{ 'live.copied' | t }}</span>
+                  }
+                  @if (it.buyError) {
+                    <span class="err-inline">{{ it.buyError }}</span>
+                  }
+                </div>
+              </div>
+
+              <div class="r-right">
+                <div class="r-price" [title]="it.div !== null && it.currency !== 'divine' ? price.format(it.div) : ''">
+                  @if (it.currencyImage) {
+                    <img [src]="it.currencyImage" alt="" class="cur-ico" />
+                  }
+                  @if (it.amount > 0) {
+                    <b>{{ it.amount }} {{ it.currencyText || it.currency }}</b>
+                  } @else {
+                    <span class="muted">{{ 'live.noPrice' | t }}</span>
+                  }
+                </div>
+                <div class="r-acts">
+                  <button class="btn-buy" type="button" [disabled]="it.buying" (click)="live.buyItem(it.uid)">
+                    {{ primaryBuyLabel(it) }}
+                  </button>
+                  <button class="ic" type="button" (click)="live.copyWhisper(it.uid)" [title]="'live.buyCopy' | t">
+                    <app-icon name="copy" [size]="14" />
+                  </button>
+                  <button class="ic" type="button" (click)="live.openItemSite(it.uid)" [title]="'live.openSite' | t">
+                    <app-icon name="globe" [size]="14" />
+                  </button>
+                </div>
+              </div>
+            </article>
+          } @empty {
+            @if (resTab() === 'live') {
+              <p class="empty">
+                {{ live.liveTabs().length ? ('live.waitingLive' | t: { n: live.liveTabs().length }) : ('live.noLiveTabs' | t) }}
+              </p>
+            } @else {
+              <p class="empty">{{ live.stdBusy() ? ('price.searching' | t) : ('tradeModal.pickHint' | t) }}</p>
+            }
+          }
+        </div>
+
+        @if (resTab() === 'std' && live.stdHasMore()) {
+          <div class="more-row">
+            <button class="btn" type="button" [disabled]="live.stdBusy()" (click)="live.loadMoreStandard()">
+              {{ live.stdBusy() ? ('price.searching' | t) : ('live.loadMore' | t) }}
+            </button>
+          </div>
+        }
+      }
+    </section>
+  </div>
+</div>

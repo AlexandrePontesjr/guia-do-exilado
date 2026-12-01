@@ -109,7 +109,7 @@ export interface AppConfig {
     scale: number;
     position?: { x: number; y: number };
   };
-  hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string; regexMenu: string; priceCheck: string; priceLocked: string };
+  hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string; regexMenu: string; tradeSearch: string; priceCheck: string; priceLocked: string };
   /** Checagem de preço (modelo do Exiled Exchange 2). */
   price: { enabled: boolean; league: string; statRange: number; exact: boolean; listing: 'securable' | 'available' | 'online' | 'any'; coreCurrency: 'exalted' | 'chaos'; showSeller: boolean };
   macros: { items: ChatMacro[] };
@@ -228,7 +228,7 @@ export interface HudSnapshot {
   opacity: number;
 }
 
-/** Overlays de alarme e de notas fixas (janelinhas por cima do jogo). */
+/** Overlays de alarme e notas fixas (janelinhas por cima do jogo). */
 export type WidgetKind = 'alarm' | 'note';
 
 export interface WidgetSnapshot {

@@ -33,6 +33,7 @@ Angular é a dona do **estado do jogo** (guia, cronômetro, nível) e publica um
 | `channel.cjs` | Selo da live: lê um JSON público do GitHub (ver [TWITCH_STATUS.md](TWITCH_STATUS.md)) |
 | `obs-server.cjs` | Servidor local que serve os overlays e o app aberto, ao vivo, para o OBS (sem imagens) |
 | `trade.cjs` | Checagem de preço: site de trade da GGG e poe.ninja (hosts fechados, limites `X-Rate-Limit-*`, cache). `statsPt()` baixa modificadores, itens e moedas do `br.pathofexile.com` (só dados, cache de 12 h) para traduzir itens de um cliente em português |
+| `live-bridge.cjs` / `live-trade.cjs` | Ponte WebSocket local (`127.0.0.1:47632..47636`) para a extensão opcional (`extension/`) e buscas padrão do Mercado (`trade-searches.json`) |
 
 Atalhos: `registerHotkeys()` só registra com o jogo em foco; `tryRegister()` guarda em `hotkeyConflicts` as teclas que o Windows recusou (outro programa as usa), enviadas no `env:update` e mostradas em Configurações → Atalhos. O `debug.log` (`userData`) registra recusas e a estratégia de detecção usada. A área de transferência só é lida com o PoE2 em foco (`clipboardTickInner`).
 
@@ -78,7 +79,7 @@ carregada num `iframe` dentro do OBS, que recebe os mesmos dados da janela real.
 | --- | --- |
 | `core/` | Serviços: `LogWatcherService`, `GuideEngine`, `TimerService`, `LevelService`, `HudSyncService`, `ConfigService`, `DataService`, `MapInfoService`, i18n |
 | `pages/` | `campaign` (Progressão, Recompensas, Desempenho), `regex`, `maps`, `macros`, `settings`, `coming-soon` (Profit e Craft) |
-| `hud/`, `item/`, `macros/`, `quick-regex/`, `price/` | Overlays do jogo (`price/` = checagem de preço; lógica em `core/price/`) |
+| `hud/`, `item/`, `macros/`, `quick-regex/`, `price/`, `trade-quick/` | Overlays do jogo (`price/` = checagem de preço; `trade-quick/` = modal F7 de buscas salvas do Mercado; lógica em `core/price/` e `core/live-search.service.ts`) |
 | `shared/` | Ícones, texto do guia, recompensas, selo do canal, `overlay-menu.scss` (visual comum dos menus rápidos de regex e macros), `hotkey-field` (campo de atalho) e `feature-settings` (painéis de ajustes de cada aba) |
 | `shell/` | Menu superior e barra de status |
 
@@ -95,7 +96,7 @@ Há um teste de simulação (motor real com serviços falsos) descrito em [funci
 
 ### Config (`core/config.service.ts`)
 
-`CONFIG_VERSION` sobe quando um padrão muda; as migrações ficam em `load()`. Versão 7: interesse do Map-info em 3 estrelas.
+`CONFIG_VERSION` sobe quando um padrão muda; as migrações ficam em `load()`. Versão 9: atalho `hotkeys.tradeSearch` (`F7` padrão) para a modal do Mercado no jogo.
 
 ## Dados (`public/data/`)
 

@@ -46,7 +46,7 @@ export class SettingsComponent {
 
   protected readonly hotkeyGroups: { id: string; keys: HotkeyName[] }[] = [
     { id: 'campaign', keys: ['next', 'prev', 'pause', 'toggleHud'] },
-    { id: 'game', keys: ['omnikey', 'priceLocked', 'priceCheck', 'regexMenu', 'macroMenu', 'hideout'] },
+    { id: 'game', keys: ['omnikey', 'priceLocked', 'priceCheck', 'tradeSearch', 'regexMenu', 'macroMenu', 'hideout'] },
   ];
 
   protected readonly appScale = computed(() => this.cfg.config().ui.appScale ?? 1.1);

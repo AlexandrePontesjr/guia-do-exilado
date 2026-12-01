@@ -7,6 +7,8 @@ Em desenvolvimento: nada além da 0.6.5 (o que ainda não saiu fica em [releases
 Este arquivo é o ponto de partida para retomar o trabalho (inclusive num chat novo). **Mantenha-o curto (até ~70 linhas)**: o que
 não for "estado atual" tem lugar próprio, listado em "Onde está cada coisa".
 
+> Em desenvolvimento (branch `feat/trade-market`, pós-0.5.3): **Ferramentas → Mercado** (busca padrão detalhada no Trade 2 com construtor de filtros, buscas salvas em `trade-searches.json`, extensão opcional Chrome/Edge em `extension/` via `127.0.0.1` para teleporte em 1 clique ao hideout) e **modal no jogo (`F7` padrão, editável em Configurações → Atalhos)** em `#/trade-quick` (arrastável pela barra superior com posição salva em `widgets.json`, lista de buscas salvas, atalhos para pesquisar de novo, editar inline, abrir no site, abrir `/live` no navegador, remover e comprar/teleportar). O WebSocket em Service Worker foi descartado após bloqueio `403`; no lugar dele, a extensão espelha passivamente pela aba `/live` aberta no navegador (`page-hook.js` + `content.js`) os itens novos para a aba **Ao vivo** do Mercado e da modal `F7`, com som opcional e teleporte sem Alt-Tab.
+
 ## Para retomar rápido
 
 1. **A última Release é a v0.6.5** (portátil + instalador; tag `v0.6.5` no commit da versão). Código e docs estão em `main`. Próxima versão:
@@ -24,7 +26,8 @@ não for "estado atual" tem lugar próprio, listado em "Onde está cada coisa".
 
 ## Em desenvolvimento (sem número)
 
-A 0.6.5 está publicada; o que vier depois entra em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md). Regras de trabalho:
+- **Mercado e modal `F7` (`feat/trade-market`):** atalho `F7` (e edição em Configurações → Atalhos), arrasto/duplo clique da modal, buscas salvas, editor rápido inline, edição avançada, busca padrão com e sem extensão no Chrome/Edge, espelhamento da aba `/live` aberta no navegador (aba **Ao vivo**, som e abertura automática no `F7` ao pingar) e teleporte 1-clique ao hideout.
+- A 0.6.5 está publicada; o que vier depois entra em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md). Regras de trabalho:
 pedir ao autor **textos reais copiados do jogo** antes de mexer em price check, leitura de item, regex ou idioma; "PoE Overlay" é o app de **PoE 2 instalado no PC do autor**
 (`%LOCALAPPDATA%\Programs\PoE Overlay II Standalone`, referência de comportamento; não copiar código). A issue #3 (cliente em português) está atendida (tradutor de item desde a 0.5.4,
 runas e pedras-guia confirmadas com textos reais em 01/12/2026); falta o autor confirmar no jogo e responder na issue.

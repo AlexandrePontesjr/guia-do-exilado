@@ -34,10 +34,28 @@ interface OptionStat {
 }
 interface RawStatGroup {
   id: string;
+  label?: string;
   entries: RawStat[];
 }
+
+export interface TradeStatOption {
+  id: string;
+  text: string;
+  type: string;
+  typeLabel: string;
+  options?: { id: number | string; text: string }[];
+}
 interface RawItemGroup {
-  entries: { name?: string; type?: string; flags?: { unique?: boolean } }[];
+  id?: string;
+  label?: string;
+  entries: { name?: string; type?: string; text?: string; flags?: { unique?: boolean } }[];
+}
+
+export interface TradeItemOption {
+  label: string;
+  name?: string;
+  type: string;
+  unique: boolean;
 }
 interface RawStaticGroup {
   id: string;
@@ -80,6 +98,8 @@ export class PriceDataService {
   private staticById = new Map<string, StaticEntry>();
   private optionStats: OptionStat[] = [];
   private uniqueByBase = new Map<string, string[]>();
+  private allItems: TradeItemOption[] = [];
+  private allStats: TradeStatOption[] = [];
   private augmentList: Promise<Augment[]> | null = null;
   private anointData: Promise<AnointData> | undefined;
   private loading: Promise<string | null> | null = null;
@@ -95,7 +115,15 @@ export class PriceDataService {
     const r = await bridge.price.data();
     if (!r.ok) return r.error;
     for (const g of r.data.stats as RawStatGroup[]) {
+      const typeLabel = g.label || g.id;
       for (const e of g.entries) {
+        this.allStats.push({
+          id: e.id,
+          text: e.text,
+          type: g.id,
+          typeLabel,
+          ...(e.option?.options?.length ? { options: e.option.options } : {}),
+        });
         const key = normalizeTrade(e.text);
         let m = this.statByKey.get(key);
         if (!m) this.statByKey.set(key, (m = new Map()));
@@ -106,9 +134,18 @@ export class PriceDataService {
         }
       }
     }
+    const seen = new Set<string>();
     for (const g of r.data.items as RawItemGroup[]) {
       for (const e of g.entries ?? []) {
-        if (!e.flags?.unique || !e.name || !e.type) continue;
+        if (!e.type) continue;
+        const unique = !!e.flags?.unique;
+        const label = unique && e.name ? `${e.name} (${e.type})` : e.text || e.type;
+        const dedupe = `${e.name ?? ''}|${e.type}|${unique ? 1 : 0}`;
+        if (!seen.has(dedupe)) {
+          seen.add(dedupe);
+          this.allItems.push({ label, ...(e.name ? { name: e.name } : {}), type: e.type, unique });
+        }
+        if (!unique || !e.name) continue;
         const k = e.type.toLowerCase();
         const list = this.uniqueByBase.get(k) ?? [];
         if (!list.includes(e.name)) list.push(e.name);
@@ -160,6 +197,38 @@ export class PriceDataService {
   /** Únicos possíveis para uma base (resolver de itens não identificados). */
   uniquesOf(base: string): string[] {
     return this.uniqueByBase.get(base.toLowerCase()) ?? [];
+  }
+
+  /** Busca itens/bases conhecidas pelo site de trade para autocomplete da busca ao vivo. */
+  searchItems(query: string, limit = 15): TradeItemOption[] {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    const starts: TradeItemOption[] = [];
+    const contains: TradeItemOption[] = [];
+    for (const it of this.allItems) {
+      const l = it.label.toLowerCase();
+      if (l.startsWith(q)) starts.push(it);
+      else if (l.includes(q)) contains.push(it);
+      if (starts.length >= limit) break;
+    }
+    return [...starts, ...contains].slice(0, limit);
+  }
+
+  /** Busca modificadores oficiais do site de trade por palavras (suporta múltiplos termos). */
+  searchStats(query: string, typeFilter = '', limit = 25): TradeStatOption[] {
+    const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!tokens.length && !typeFilter) return [];
+    const out: TradeStatOption[] = [];
+    for (const s of this.allStats) {
+      if (typeFilter && s.type !== typeFilter) continue;
+      if (tokens.length) {
+        const lower = s.text.toLowerCase();
+        if (!tokens.every((t) => lower.includes(t))) continue;
+      }
+      out.push(s);
+      if (out.length >= limit) break;
+    }
+    return out;
   }
 
   /** Runas, núcleos d'alma e ídolos (carregado só quando o editor de runas abre). */

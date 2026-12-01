@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "Guia do Exilado — Trade 2 Bridge",
+  "version": "1.0.0",
+  "description": "Conecta sua sessão autenticada de Path of Exile 2 Trade ao Guia do Exilado para buscas autenticadas e teleporte ao hideout.",
+  "permissions": ["cookies", "declarativeNetRequest", "alarms"],
+  "host_permissions": [
+    "https://*.pathofexile.com/*",
+    "https://pathofexile.com/*",
+    "http://127.0.0.1/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "poe_headers",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.pathofexile.com/trade2/*",
+        "https://pathofexile.com/trade2/*",
+        "https://br.pathofexile.com/trade2/*"
+      ],
+      "js": ["page-hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://www.pathofexile.com/trade2/*",
+        "https://pathofexile.com/trade2/*",
+        "https://br.pathofexile.com/trade2/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "world": "ISOLATED"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Guia do Exilado — Trade 2"
+  },
+  "icons": {
+    "128": "icon.png"
+  }
+}

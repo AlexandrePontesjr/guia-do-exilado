@@ -5,8 +5,8 @@ import type { WidgetSnapshot } from './models';
 import { ToolsService, clock } from './tools.service';
 
 /**
- * A janela principal é a dona dos alarmes e das notas; esta classe publica o que os overlays
- * (alarme e notas fixas) mostram e executa os botões deles (pausar, parar, fechar...).
+ * A janela principal é a dona dos alarmes e notas; esta classe publica o que os overlays
+ * (alarme e notas fixas) mostram e executa os botões deles.
  */
 @Injectable({ providedIn: 'root' })
 export class WidgetSyncService {

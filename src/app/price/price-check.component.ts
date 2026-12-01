@@ -6,7 +6,7 @@ import { TPipe, I18n } from '../core/i18n/i18n';
 import { parseItem, type ParsedItem } from '../core/item-parser';
 import { ItemLangService } from '../core/item-lang.service';
 import { IconsService } from '../core/icons.service';
-import { CURRENCY_OPTIONS, LISTED_OPTIONS, applyQuality, applyRange, buildPlan, withRange, type ItemFilterState, type Listing, type ListedOption, type NumFilter, type PricePlan, type StatFilter } from '../core/price/price-build';
+import { CURRENCY_OPTIONS, LISTED_OPTIONS, applyQuality, applyRange, buildPlan, buildSearchQuery, withRange, type ItemFilterState, type Listing, type ListedOption, type NumFilter, type PricePlan, type StatFilter } from '../core/price/price-build';
 import { PriceDataService, type AnointData, type Augment } from '../core/price/price-data.service';
 import { PriceService, type ListingRow } from '../core/price/price.service';
 import { ClickOutsideDirective } from '../shared/click-outside.directive';
@@ -56,6 +56,7 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
   protected readonly problem = signal<string | null>(null);
   protected readonly showHidden = signal(false);
   protected readonly collapsed = signal(false);
+  protected readonly liveAdded = signal(false);
   /** Lista aberta (anúncio, data ou moeda): uma por vez. */
   protected readonly dd = signal<'' | 'listing' | 'listed' | 'currency'>('');
   protected readonly listings: Listing[] = ['securable', 'available', 'online', 'any'];
@@ -386,6 +387,7 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     this.showHidden.set(false);
     this.collapsed.set(false);
     this.dirty.set(false);
+    this.liveAdded.set(false);
     this.plan.set(null);
     this.tipId.set('');
     this.augOpen.set(false);
@@ -436,6 +438,7 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     const plan = this.plan();
     if (!plan || this.svc.busy()) return;
     this.dirty.set(false);
+    this.liveAdded.set(false);
     this.tipId.set('');
     bridge.price.tip(null, 0);
     await this.svc.run(plan, this.listing());
@@ -603,6 +606,17 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
   protected openTrade(): void {
     const url = this.svc.tradeUrl();
     if (url) void bridge.files.openExternal(url);
+  }
+
+  protected addLive(): void {
+    const queryId = this.svc.queryId();
+    const league = this.svc.league();
+    const plan = this.plan();
+    if (!queryId || !league || !plan || plan.mode !== 'search') return;
+    const name = plan.title || queryId;
+    const queryObj = buildSearchQuery(plan, this.listing());
+    bridge.live.addFromPrice({ league, queryId, name, queryObj });
+    this.liveAdded.set(true);
   }
 
   protected openNinja(url: string): void {

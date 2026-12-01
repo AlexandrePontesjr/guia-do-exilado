@@ -5,6 +5,7 @@ import { HelpService } from '../core/help.service';
 import { HudSyncService } from '../core/hud-sync.service';
 import { I18n, TPipe } from '../core/i18n/i18n';
 import { LevelService } from '../core/level.service';
+import { LiveSearchService } from '../core/live-search.service';
 import { LogWatcherService } from '../core/log-watcher.service';
 import { TimerService } from '../core/timer.service';
 import { MapTrackerService } from '../core/map-tracker.service';
@@ -51,6 +52,8 @@ export class ShellComponent {
   private readonly widgetSync = inject(WidgetSyncService);
   /** Registra as passadas de mapa (Atlas) o tempo todo, mesmo sem abrir a aba. */
   private readonly mapTracker = inject(MapTrackerService);
+  /** Mantém as buscas ao vivo e notificações rodando em segundo plano. */
+  protected readonly live = inject(LiveSearchService);
 
   protected readonly nav = [
     { path: '/campanha', icon: 'map', label: 'nav.campaign' },
@@ -64,6 +67,10 @@ export class ShellComponent {
 
   constructor() {
     inject(HudSyncService).init(() => void this.router.navigateByUrl('/campanha'));
+    bridge.live.onFocusTab((searchId) => {
+      if (searchId) this.live.pendingEditId.set(searchId);
+      void this.router.navigateByUrl('/ferramentas?tab=live');
+    });
   }
 
   protected openRelease(url?: string): void {
