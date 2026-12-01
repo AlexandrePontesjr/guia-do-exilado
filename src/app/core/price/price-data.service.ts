@@ -11,6 +11,12 @@ interface RawStat {
 }
 
 /** Runa, núcleo d'alma ou ídolo e o efeito que dá em cada tipo de equipamento (dados do Exiled Exchange 2, MIT). */
+/** Óleos (emoções destiladas) de uma unção, pelo índice usado em `map`. */
+export interface AnointData {
+  oils: { id: string; en: string; pt: string; icon: string }[];
+  map: Record<string, number[]>;
+}
+
 export interface Augment {
   name: string;
   kind: 'rune' | 'soulcore' | 'idol' | 'other';
@@ -75,6 +81,7 @@ export class PriceDataService {
   private optionStats: OptionStat[] = [];
   private uniqueByBase = new Map<string, string[]>();
   private augmentList: Promise<Augment[]> | null = null;
+  private anointData: Promise<AnointData> | undefined;
   private loading: Promise<string | null> | null = null;
 
   /** Carrega uma vez; devolve a mensagem de erro (ou null). */
@@ -161,6 +168,14 @@ export class PriceDataService {
       .then((r) => r.json() as Promise<Augment[]>)
       .catch(() => []);
     return this.augmentList;
+  }
+
+  /** Unções ("Allocates X" → 3 óleos na ordem certa); carregado uma vez, só quando um item com unção aparece. */
+  anoints(): Promise<AnointData> {
+    this.anointData ??= fetch('data/anoints.json')
+      .then((r) => r.json() as Promise<AnointData>)
+      .catch(() => ({ oils: [], map: {} }));
+    return this.anointData;
   }
 
   currency(textOrId: string): StaticEntry | undefined {

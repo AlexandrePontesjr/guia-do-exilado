@@ -75,6 +75,41 @@ const ENHANCEMENT = /^\{\s*(Corruption Enhancement|Enhancement)\s*(?:—\s*(.+?)
 
 const RANGE = /([+-]?\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)[-–](-?\d+(?:\.\d+)?)\)/g;
 
+/**
+ * Qualidade que aumenta modificadores (ex.: "Caster Modifiers +40%"): o Ctrl+Alt+C traz o valor ANTES do bônus e marca o
+ * cabeçalho com "— 40% Increased". O jogo (e o site de trade) mostram o valor depois do bônus: 28 vira 39, +3 vira +4.
+ * A faixa do tier também é escalada; a posição da rolagem (barra) fica como veio.
+ */
+function scaleByQuality(parts: ModPart[], tags: string | undefined): void {
+  const m = /(\d+(?:\.\d+)?)%\s*Increased/i.exec(tags ?? '');
+  if (!m) return;
+  const k = 1 + parseFloat(m[1]) / 100;
+  const scale = (v: number, dp: number) => {
+    const f = 10 ** dp;
+    return Math.round(v * k * f) / f;
+  };
+  // Linha sem faixa ("+3 to Level of all Spell Skills"): o número está no próprio texto.
+  if (!parts.some((x) => x.value !== undefined)) {
+    for (const p of parts) {
+      if (p.text === undefined) continue;
+      p.text = p.text.replace(/\d+(?:\.\d+)?/g, (n) => {
+        const dp = (/\.(\d+)/.exec(n)?.[1] ?? '').length;
+        return String(scale(parseFloat(n), dp));
+      });
+    }
+    return;
+  }
+  for (const p of parts) {
+    if (p.value === undefined) continue;
+    const dp = (/\.(\d+)/.exec(p.shown ?? '')?.[1] ?? '').length;
+    const v = scale(p.value, dp);
+    p.value = v;
+    if (p.min !== undefined) p.min = scale(p.min, dp);
+    if (p.max !== undefined) p.max = scale(p.max, dp);
+    p.shown = (p.shown?.startsWith('+') && v >= 0 ? '+' : '') + String(v);
+  }
+}
+
 function parseLine(line: string): { parts: ModPart[]; rolls: number[] } {
   const parts: ModPart[] = [];
   const rolls: number[] = [];
@@ -209,6 +244,7 @@ export function parseItem(raw: string): ParsedItem | null {
         }
         const { text: t } = cleanSuffix(l.replace(/\s+—\s+Unscalable Value$/, '').replace(LEGACY_RANGE, ''));
         const { parts, rolls } = parseLine(t);
+        scaleByQuality(parts, cur.tags);
         cur.lines.push(parts);
         if (rolls.length) cur.roll = ((cur.roll ?? 0) * (cur.lines.length - 1) + rolls.reduce((a, b) => a + b, 0) / rolls.length) / cur.lines.length;
       }

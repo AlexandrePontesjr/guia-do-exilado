@@ -70,8 +70,8 @@ function priceZoom() {
 }
 const PRICE_FONT_BOOST = 1.07;
 function priceWidth() {
-  // Janela real ~13% mais estreita que a antiga (575 → 500 do zoom antigo): em px de design, 500 / boost.
-  return Math.round((500 / PRICE_FONT_BOOST) * priceZoom());
+  // Janela real ~13% mais estreita que a antiga (575 → 500 do zoom antigo) e mais 16% agora (420), depois +5% (441): em px de design, 441 / boost.
+  return Math.round((441 / PRICE_FONT_BOOST) * priceZoom());
 }
 /** Tamanho do texto da janela principal (Configurações → Idioma e texto). */
 function appZoom() {
@@ -154,7 +154,7 @@ function tryRegister(accel, fn) {
   hotkeyConflicts.add(accel);
   return false;
 }
-const priceState = { visible: false, locked: false, engaged: false, holdMods: [], anchor: { x: 0, y: 0 }, shownAt: 0, height: 400, pending: null, lastKey: 0, prevFg: null, gameHwnd: null, guardUntil: 0 };
+const priceState = { visible: false, locked: false, engaged: false, holdMods: [], anchor: { x: 0, y: 0 }, shownAt: 0, height: 400, pending: null, lastKey: 0, prevFg: null, gameHwnd: null, guardUntil: 0, pinned: false, moved: null };
 let priceWatch = null;
 let pricePoll = null;
 const itemState = { visible: false, anchor: { x: 0, y: 0 }, shownAt: 0, height: 300 };
@@ -1135,7 +1135,22 @@ function placePriceWindow() {
   const panel = Math.round(bounds.height * (986 / 1600));
   const x = c.x - bounds.x > bounds.width / 2 ? bounds.x + bounds.width - panel - w : bounds.x + panel;
   const y = bounds.y + 6;
+  // Janela arrastada pelo jogador: mantém o lugar (só ajusta a altura) até a próxima checagem.
+  if (priceState.moved) {
+    const m = priceState.moved;
+    const d = screen.getDisplayNearestPoint({ x: m.x, y: m.y }).bounds;
+    const mh = Math.min(priceState.height, d.height - 12);
+    return priceWin.setBounds({ x: Math.round(Math.min(Math.max(d.x, m.x), d.x + d.width - w)), y: Math.round(Math.min(Math.max(d.y, m.y), d.y + d.height - mh)), width: w, height: mh });
+  }
   priceWin.setBounds({ x: Math.round(Math.max(bounds.x, x)), y, width: w, height: h });
+}
+
+/** Arrastar a janela de preço pela barra de cima: ela segue o cursor até o botão ser solto. */
+let priceDragTimer = null;
+function endPriceDrag() {
+  if (!priceDragTimer) return;
+  clearInterval(priceDragTimer);
+  priceDragTimer = null;
 }
 
 let priceBooting = false;
@@ -1169,6 +1184,9 @@ function doShowPrice(text, locked) {
   priceState.locked = !!locked;
   priceState.engaged = false;
   priceState.guardUntil = Date.now() + 1500;
+  priceState.pinned = false;
+  priceState.moved = null;
+  endPriceDrag();
   priceState.holdMods = modifiersOf(locked ? config?.hotkeys?.priceLocked : config?.hotkeys?.priceCheck);
   startPriceWatch();
   send(priceWin, 'price:show', { text, locked: !!locked });
@@ -1177,6 +1195,7 @@ function doShowPrice(text, locked) {
 }
 
 function hidePrice() {
+  endPriceDrag();
   if (!priceWin || !priceState.visible) return;
   priceState.visible = false;
   stopPriceWatch();
@@ -1242,6 +1261,12 @@ function priceTick() {
   if (Date.now() < priceState.guardUntil && priceState.gameHwnd && !priceWin.isFocused() && !foregroundInfo().poeFocused) restoreForeground(priceState.gameHwnd);
   // Clique do botão esquerdo fora da janela = "hide-on-blur" do Exiled Exchange 2.
   const click = isKeyDown(0x01);
+  // Fixada (alfinete): só fecha pelo ×, Esc ou desafixando (como "Require using the close button" do PoE Overlay II).
+  // Serve para tirar print: nem o clique fora nem o mouse longe fecham a janela.
+  if (priceState.pinned) {
+    priceKeyWasDown = click;
+    return;
+  }
   if (click && !priceKeyWasDown && !inside && age > 500 && !priceWin.isFocused()) {
     priceKeyWasDown = true;
     return hidePrice();
@@ -1886,6 +1911,37 @@ function registerIpc() {
     if (priceState.visible) placePriceWindow();
   });
   ipcMain.on('price:close', () => hidePrice());
+  ipcMain.on('price:drag-start', () => {
+    if (!priceWin || priceWin.isDestroyed() || !priceState.visible) return;
+    endPriceDrag();
+    hidePriceTip();
+    const cur = screen.getCursorScreenPoint();
+    const b0 = priceWin.getBounds();
+    const off = { x: cur.x - b0.x, y: cur.y - b0.y };
+    let lx = null;
+    let ly = null;
+    const t0 = Date.now();
+    priceDragTimer = setInterval(() => {
+      if (!priceWin || priceWin.isDestroyed() || !priceState.visible) return endPriceDrag();
+      if (Date.now() - t0 > 250 && !isKeyDown(0x01)) return endPriceDrag();
+      const p = screen.getCursorScreenPoint();
+      const x = p.x - off.x;
+      const y = p.y - off.y;
+      if (x === lx && y === ly) return;
+      lx = x;
+      ly = y;
+      // Só passa a valer como "arrastada" depois que o cursor se mexe de verdade (clique simples não move).
+      if (!priceState.moved && Math.hypot(p.x - cur.x, p.y - cur.y) < 4) return;
+      priceState.moved = { x, y };
+      priceState.engaged = true;
+      const w = priceWin.getBounds();
+      priceWin.setBounds({ x: Math.round(x), y: Math.round(y), width: w.width, height: w.height });
+    }, 16);
+  });
+  ipcMain.on('price:drag-end', () => endPriceDrag());
+  ipcMain.on('price:pin', (_e, on) => {
+    priceState.pinned = !!on;
+  });
   // Prévia do anúncio sob o mouse: item = objeto simples; null = mouse saiu da linha.
   ipcMain.on('price:tip', (_e, item, rowTop) => {
     if (!priceTipWin || priceTipWin.isDestroyed() || !priceState.visible) return;

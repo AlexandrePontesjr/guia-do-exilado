@@ -1,6 +1,6 @@
 <div class="card">
   <!-- Barra superior: liga e fechar -->
-  <div class="topbar">
+  <div class="topbar" (mousedown)="barDown($event)">
     <button class="lg" (click)="toggleLeagueMenu()" [title]="(svc.autoLeague() ? 'price.leagueAutoHint' : 'price.leagueSwitch') | t">
       {{ svc.league() || ('price.title' | t) }}
       @if (svc.autoLeague()) {
@@ -17,6 +17,9 @@
         }
       </div>
     }
+    <button class="pin" [class.on]="pinned()" (click)="togglePin()" [title]="(pinned() ? 'price.unpin' : 'price.pin') | t" aria-label="pin">
+      <svg viewBox="0 0 16 16" width="13" height="13"><path d="M9.5 1.5l5 5-1.4 1.4-1-.3-2.6 2.6.3 2.2-1.2 1.2-2.7-2.7L2 14.2 1.8 14l3.3-3.4L2.4 7.9l1.2-1.2 2.2.3 2.6-2.6-.3-1z" fill="currentColor"/></svg>
+    </button>
     <button class="x" (click)="close()" [title]="'price.close' | t" aria-label="close">×</button>
   </div>
 
@@ -30,34 +33,19 @@
 
     @if (plan(); as p) {
       <div class="ihead" [class.hero]="p.mode === 'search'">
-        @if (p.mode === 'search') {
-          <span class="frame" [class]="rarityClass()"><app-game-icon [name]="catIcon()" [size]="30" /></span>
-        }
         <div class="ititle">
-          <div class="iname" [class]="rarityClass()">{{ p.title }}</div>
-          @if (p.subtitle) {
+          <div class="iname" [class]="rarityClass()">
+            @if (headIcon(); as ic) {
+              <img [src]="ic" alt="" class="hico" />
+            }
+            {{ headTitle() }}
+          </div>
+          @if (p.subtitle && headTitle() === p.title) {
             <div class="ibase">{{ p.subtitle }}</div>
           } @else if (p.subtitleLevel) {
             <div class="ibase">{{ 'price.gemLevelN' | t: { n: p.subtitleLevel } }}</div>
           }
         </div>
-        @if (p.mode === 'search' && !p.isWaystone) {
-          <button class="state" [class]="'state s-' + p.filters.corrupted + (p.filters.twiceCorrupted === 'yes' ? ' two' : '')" (click)="cycleCorrupted()" [title]="'price.corrHint' | t">
-            @if (p.filters.corrupted === 'yes') {
-              @if (icon('Vaal Orb'); as v) {
-                <img [src]="v" alt="" />
-                @if (p.filters.twiceCorrupted === 'yes') {
-                  <img [src]="v" alt="" />
-                }
-              }
-              <span>{{ (p.filters.twiceCorrupted === 'yes' ? 'price.twice' : 'price.corrupted') | t }}</span>
-            } @else if (p.filters.corrupted === 'no') {
-              <span>✓ {{ 'price.clean' | t }}</span>
-            } @else {
-              <span>{{ 'price.corruptedAny' | t }}</span>
-            }
-          </button>
-        }
       </div>
 
       <!-- ============== Câmbio (moedas, fragmentos...) ============== -->
@@ -124,68 +112,73 @@
         @if (p.reason) {
           <p class="note">{{ p.reason | t: { cls: p.reasonArg ?? '?' } }}</p>
         }
-        <div class="cbar">
-          @if (p.canToggleBase) {
-            <button class="cp on" (click)="setFilter('byBase', !p.filters.byBase)" [title]="'price.catHint' | t">
-              {{ p.filters.byBase ? p.baseType : p.categoryLabel }}
-            </button>
-          } @else {
-            <span class="cp on static">{{ p.fixedLabel }}</span>
-          }
-          @if (p.filters.corrupted === 'yes') {
-            <button class="cp red" [class.on]="p.filters.twiceCorrupted === 'yes'" (click)="toggleTwice()" [title]="'price.twiceHint' | t">
-              @if (icon('Vaal Orb'); as v) {
-                <img [src]="v" alt="" class="ico s" />
-              }
-              {{ (p.filters.twiceCorrupted === 'yes' ? 'price.twice' : 'price.twiceOff') | t }}
-            </button>
-          }
+        <div class="fgrid">
+          <div class="fr">
+            <span class="fl">{{ 'price.category' | t }}</span>
+            @if (p.canToggleBase) {
+              <button class="fv" (click)="setFilter('byBase', !p.filters.byBase)" [title]="'price.catHint' | t">{{ p.filters.byBase ? p.baseType : p.categoryLabel }} <i>⌄</i></button>
+            } @else {
+              <span class="fv static">{{ p.fixedLabel }}</span>
+            }
+          </div>
           @if (showFlags()) {
-            <button class="cp" [class.on]="p.filters.rarity.enabled" (click)="cycleRarity()" [title]="'price.rarityHint' | t">
-              {{ (p.filters.rarity.enabled ? 'price.rarity.' + p.filters.rarity.value : 'price.rarityAnyShort') | t }}
-            </button>
+            <div class="fr">
+              <span class="fl">{{ 'price.rarityLabel' | t }}</span>
+              <button class="fv" [class.on]="p.filters.rarity.enabled" (click)="cycleRarity()" [title]="'price.rarityHint' | t">{{ (p.filters.rarity.enabled ? 'price.rarity.' + p.filters.rarity.value : 'price.rarityAnyShort') | t }} <i>⌄</i></button>
+            </div>
           }
           @for (c of numChips(); track c.key) {
             @let nf = p.filters[c.key];
-            <span class="cp" [class.on]="nf.enabled">
-              <span class="cl" (click)="toggleNum(c.key)">{{ c.label | t }}{{ c.maxOnly ? ' ≤' : '' }}</span>
-              @if (!c.maxOnly) {
-                <app-num [inline]="true" [value]="nf.min" [hint]="'price.numHint' | t" [placeholder]="'price.min' | t" (valueChange)="setNum(c.key, { min: $event })" />
+            <div class="fr" [class.off]="!nf.enabled">
+              <span class="fl tg-l" (click)="toggleNum(c.key)">{{ c.label | t }}{{ c.maxOnly ? ' ≤' : '' }}</span>
+              <span class="fn">
+                @if (!c.maxOnly) {
+                  <app-num [inline]="true" [value]="nf.min" [hint]="'price.numHint' | t" [placeholder]="'price.min' | t" (valueChange)="setNum(c.key, { min: $event })" />
+                }
+                @if (c.max || c.maxOnly) {
+                  <app-num [inline]="true" [value]="nf.max" [hint]="'price.numHint' | t" [placeholder]="'price.max' | t" (valueChange)="setNum(c.key, { max: $event })" />
+                }
+              </span>
+            </div>
+          }
+          @if (p.canBase) {
+            <div class="fr">
+              <span class="fl">{{ 'price.presetLabel' | t }}</span>
+              <button class="fv" [class.on]="p.preset === 'base'" (click)="togglePreset()" [title]="'price.presetBaseHint' | t">{{ (p.preset === 'base' ? 'price.presetBase' : 'price.presetMods') | t }} <i>⌄</i></button>
+            </div>
+          }
+        </div>
+        <div class="srow">
+          @if (!p.isWaystone) {
+            <button class="cp" [class.on]="p.filters.corrupted !== 'any'" [class.red]="p.filters.corrupted === 'yes'" [class.grn]="p.filters.corrupted === 'no'" (click)="cycleCorrupted()" [title]="'price.corrHint' | t">
+              @if (icon('Vaal Orb'); as v) {
+                <img [src]="v" alt="" class="ico s" />
               }
-              @if ((c.max && showMax()) || c.maxOnly) {
-                <app-num [inline]="true" [value]="nf.max" [hint]="'price.numHint' | t" [placeholder]="'price.max' | t" (valueChange)="setNum(c.key, { max: $event })" />
-              }
-            </span>
+              {{ (p.filters.corrupted === 'yes' ? 'price.corrupted' : p.filters.corrupted === 'no' ? 'price.clean' : 'price.corruptedAny') | t }}
+            </button>
           }
           @if (showFlags()) {
-            <button class="cp" [class.on]="p.filters.noMirrored" (click)="toggleFlag('noMirrored')">{{ 'price.noMirrored' | t }}</button>
-            <button class="cp" [class.on]="p.filters.noSanctified" (click)="toggleFlag('noSanctified')">{{ 'price.noSanctified' | t }}</button>
+            <button class="cp" [class.on]="p.filters.mirrored !== 'any'" [class.red]="p.filters.mirrored === 'yes'" [class.grn]="p.filters.mirrored === 'no'" (click)="cycleFlag('mirrored')" [title]="'price.flagHint' | t">
+              @if (icon('Mirror of Kalandra'); as v) {
+                <img [src]="v" alt="" class="ico s" />
+              }
+              {{ 'price.mirrored.' + p.filters.mirrored | t }}
+            </button>
+            <button class="cp" [class.on]="p.filters.sanctified !== 'any'" [class.red]="p.filters.sanctified === 'yes'" [class.grn]="p.filters.sanctified === 'no'" (click)="cycleFlag('sanctified')" [title]="'price.flagHint' | t">
+              @if (icon('Omen of Sanctification'); as v) {
+                <img [src]="v" alt="" class="ico s" />
+              }
+              {{ 'price.sanctified.' + p.filters.sanctified | t }}
+            </button>
           }
-          <button class="cp" [class.on]="moreOpen()" (click)="moreOpen.set(!moreOpen())">{{ 'price.more' | t }} ▾</button>
         </div>
-        @if (moreOpen()) {
-          <div class="opts">
-            <div class="dd">
-              <button class="dd-b" (click)="toggleDd('listed')" [title]="'price.listedLabel' | t">{{ 'price.listed.' + (p.filters.listed || 'any') | t }} ▾</button>
-              @if (dd() === 'listed') {
-                <div class="dd-l">
-                  @for (l of listedOptions; track l) {
-                    <button class="dd-i" [class.on]="l === p.filters.listed" (click)="setListed(l)">{{ 'price.listed.' + (l || 'any') | t }}</button>
-                  }
-                </div>
-              }
-            </div>
-            <div class="dd">
-              <button class="dd-b" (click)="toggleDd('currency')" [title]="'price.currencyLabel' | t">{{ 'price.currency.' + (p.filters.currency || 'any') | t }} ▾</button>
-              @if (dd() === 'currency') {
-                <div class="dd-l">
-                  @for (c of currencyOptions; track c) {
-                    <button class="dd-i" [class.on]="c === p.filters.currency" (click)="setCurrency(c)">{{ 'price.currency.' + (c || 'any') | t }}</button>
-                  }
-                </div>
-              }
-            </div>
-          </div>
+        @if (totalCount()) {
+          <button class="mhead" (click)="collapsed.set(!collapsed())">
+            <span class="mt">{{ 'price.filtersTitle' | t }}</span>
+            <span class="grow"></span>
+            <span class="mc">{{ 'price.countOf' | t: { n: enabledCount(), m: totalCount() } }}</span>
+            <i [class.up]="!collapsed()">⌄</i>
+          </button>
         }
 
         @if (p.candidates.length) {
@@ -193,16 +186,6 @@
             <span class="rel-t">{{ 'price.candidates' | t }}</span>
             @for (c of p.candidates; track c) {
               <button class="tg" (click)="pickUnique(c)">{{ c }}</button>
-            }
-          </div>
-        }
-        @if (canQuality()) {
-          <div class="qed">
-            <span class="rel-t">{{ 'price.simQuality' | t }}</span>
-            <app-num [inline]="true" [value]="p.simQuality ?? p.itemQuality" [hint]="'price.numHint' | t" (valueChange)="setSimQuality($event)" />
-            <span class="to">%</span>
-            @if (p.simQuality !== null) {
-              <button class="tg on" (click)="resetQuality()">{{ 'price.simReset' | t: { q: p.itemQuality } }}</button>
             }
           </div>
         }
@@ -280,11 +263,21 @@
                     <div class="roll"><i [style.width.%]="s.roll * 100"></i></div>
                   }
                 </div>
+                @if (oilsOf(s); as an) {
+                  <span class="oils">
+                    @for (o of an.oils; track $index) {
+                      <img [src]="o.icon" [title]="o.name" alt="" />
+                    }
+                    @if (an.div !== null) {
+                      <span class="oc">→ {{ svc.format(an.div) }}</span>
+                    }
+                  </span>
+                }
                 @if (s.value !== null) {
+                  <span class="mm">
                   <span class="mn"><small>≥</small><app-num [inline]="true" [value]="s.min" [hint]="'price.numHint' | t" [placeholder]="'price.min' | t" [floor]="-9999" (valueChange)="setMin(s, $event === null ? '' : '' + $event)" /></span>
-                  @if (showMax()) {
-                    <span class="mn"><small>≤</small><app-num [inline]="true" [value]="s.max" [hint]="'price.numHint' | t" [placeholder]="'price.max' | t" [floor]="-9999" (valueChange)="setMax(s, $event === null ? '' : '' + $event)" /></span>
-                  }
+                  <span class="mn"><small>≤</small><app-num [inline]="true" [value]="s.max" [hint]="'price.numHint' | t" [placeholder]="'price.max' | t" [floor]="-9999" (valueChange)="setMax(s, $event === null ? '' : '' + $event)" /></span>
+                  </span>
                 }
               </div>
             }
@@ -293,13 +286,20 @@
 
         @if (totalCount()) {
           <div class="mrow">
-            <span>{{ 'price.countOf' | t: { n: enabledCount(), m: totalCount() } }}</span>
-            <span class="grow"></span>
             @if (hiddenCount()) {
               <button class="lnk" [class.on]="showHidden()" (click)="showHidden.set(!showHidden())">{{ 'price.hidden' | t }} ({{ hiddenCount() }})</button>
             }
-            <button class="lnk" [class.on]="showMax()" (click)="showMax.set(!showMax())">{{ 'price.showMax' | t }}</button>
-            <button class="lnk" [class.on]="collapsed()" (click)="collapsed.set(!collapsed())">{{ (collapsed() ? 'price.expand' : 'price.collapse') | t }}</button>
+            <span class="grow"></span>
+            @if (canQuality()) {
+              <span class="qed">
+                <span>{{ 'price.simQuality' | t }}</span>
+                <app-num [inline]="true" [value]="p.simQuality ?? p.itemQuality" [hint]="'price.numHint' | t" (valueChange)="setSimQuality($event)" />
+                <span>%</span>
+                @if (p.simQuality !== null) {
+                  <button class="lnk" (click)="resetQuality()">{{ 'price.simReset' | t: { q: p.itemQuality } }}</button>
+                }
+              </span>
+            }
           </div>
         }
         @if (p.statsIgnored) {
@@ -310,27 +310,21 @@
         }
       }
 
-      <!-- ============== Barra de resultados ============== -->
+      <!-- ============== Barra de ação ============== -->
+      @if (p.mode === 'search' && p.stats.length && !p.fixedRange) {
+        <div class="rmode">
+          <button class="rm" [class.on]="isExact()" (click)="setExact(true)" [title]="'price.rangeExactHint' | t"><i></i>{{ 'price.rangeExact' | t }}</button>
+          <button class="rm" [class.on]="!isExact()" (click)="setExact(false)" [title]="'price.rangeBroadHint' | t: { n: broadPct() }"><i></i>{{ 'price.rangeBroad' | t: { n: broadPct() } }}</button>
+        </div>
+      }
       <div class="matched">
         <span class="m-l">
           @if (p.mode === 'search') {
-            {{ 'price.matched' | t }}: <b>{{ rate(svc.total()) }}</b>
+            <b>{{ rate(svc.total()) }}</b> {{ 'price.listingsN' | t }}
           } @else {
             {{ 'price.cheapest' | t }}
           }
         </span>
-        @if (p.mode === 'bulk' || p.mode === 'search') {
-        <div class="dd">
-          <button class="dd-b" (click)="toggleDd('listing')" [title]="'price.listing' | t">{{ 'price.listing.' + listing() | t }} ▾</button>
-          @if (dd() === 'listing') {
-            <div class="dd-l">
-              @for (l of listings; track l) {
-                <button class="dd-i" [class.on]="l === listing()" (click)="setListing(l)">{{ 'price.listing.' + l | t }}</button>
-              }
-            </div>
-          }
-        </div>
-        }
         <span class="grow"></span>
         @if (svc.tradeUrl()) {
           <button class="trade" (click)="openTrade()" [title]="'price.openSiteHint' | t">{{ 'price.openSite' | t }} ↗</button>
@@ -341,11 +335,59 @@
       </div>
 
       @if (estimate(); as est) {
-        <div class="est" [class]="'lv-' + est.level">
-          <span class="rel-t">{{ 'price.estimate' | t }}</span>
-          <b>{{ svc.format(est.mid) }}</b>
-          <span class="er">({{ svc.format(est.low) }} – {{ svc.format(est.high) }})</span>
-          <span class="ec">{{ 'price.conf.' + est.level | t }}</span>
+        <div class="est2" [class]="'lv-' + est.level">
+          <div class="eh">
+            <span class="rel-t">{{ 'price.estimate' | t }}</span>
+            <span class="ec">{{ 'price.conf.' + est.level | t }}</span>
+          </div>
+          @let ev = svc.parts(est.mid);
+          <div class="ev">
+            ≈ <b>{{ ev.n }}</b>
+            @if (svc.image(ev.id)) {
+              <img [src]="svc.image(ev.id)" alt="" class="ico" [title]="ev.text" />
+            }
+            <span class="evn">{{ ev.id === 'divine' ? 'div' : svc.core() === 'exalted' ? 'ex' : 'c' }}</span>
+          </div>
+          <div class="ei">{{ 'price.interval' | t }}: {{ svc.format(est.low) }} – {{ svc.format(est.high) }}</div>
+        </div>
+      }
+
+      @if (p.mode === 'search' || p.mode === 'bulk') {
+        <div class="drow">
+          @if (p.mode === 'search') {
+            <div class="dd">
+              <button class="dd-b" (click)="toggleDd('currency')" [title]="'price.currencyLabel' | t">{{ 'price.currency.' + (p.filters.currency || 'any') | t }} <i>⌄</i></button>
+              @if (dd() === 'currency') {
+                <div class="dd-l">
+                  @for (c of currencyOptions; track c) {
+                    <button class="dd-i" [class.on]="c === p.filters.currency" (click)="setCurrency(c)">{{ 'price.currency.' + (c || 'any') | t }}</button>
+                  }
+                </div>
+              }
+            </div>
+          }
+          <div class="dd">
+            <button class="dd-b" (click)="toggleDd('listing')" [title]="'price.listing' | t">{{ 'price.listing.' + listing() | t }} <i>⌄</i></button>
+            @if (dd() === 'listing') {
+              <div class="dd-l">
+                @for (l of listings; track l) {
+                  <button class="dd-i" [class.on]="l === listing()" (click)="setListing(l)">{{ 'price.listing.' + l | t }}</button>
+                }
+              </div>
+            }
+          </div>
+          @if (p.mode === 'search') {
+            <div class="dd">
+              <button class="dd-b" (click)="toggleDd('listed')" [title]="'price.listedLabel' | t">{{ 'price.listed.' + (p.filters.listed || 'any') | t }} <i>⌄</i></button>
+              @if (dd() === 'listed') {
+                <div class="dd-l">
+                  @for (l of listedOptions; track l) {
+                    <button class="dd-i" [class.on]="l === p.filters.listed" (click)="setListed(l)">{{ 'price.listed.' + (l || 'any') | t }}</button>
+                  }
+                </div>
+              }
+            </div>
+          }
         </div>
       }
 

@@ -258,18 +258,6 @@
 
         <div class="set-row">
           <div class="set-label">
-            <span class="t">{{ 'set.price.range' | t }}</span>
-            <span class="d">{{ 'set.price.range.d' | t }}</span>
-          </div>
-          <div class="set-ctrl">
-            <input type="range" min="0" max="30" step="1" [value]="c().price.statRange" (change)="patchPrice({ statRange: +$any($event.target).value })" />
-            <span class="val">{{ c().price.statRange }}%</span>
-            <button class="icon-btn" [title]="'set.reset' | t" (click)="patchPrice({ statRange: 10 })"><app-icon name="reset" [size]="17" /></button>
-          </div>
-        </div>
-
-        <div class="set-row">
-          <div class="set-label">
             <span class="t">{{ 'set.price.core' | t }}</span>
             <span class="d">{{ 'set.price.core.d' | t }}</span>
           </div>

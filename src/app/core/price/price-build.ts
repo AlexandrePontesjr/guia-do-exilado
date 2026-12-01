@@ -97,6 +97,9 @@ export interface StatFilter {
   anyOrigin?: boolean;
   /** A linha do item tem faixa de rolagem (valor variável). */
   ranged?: boolean;
+  /** Faixa mín–máx do tier (para refazer o mínimo ao trocar entre busca exata e ampla). */
+  lo?: number;
+  hi?: number;
   /** Variante do único (ex.: Legacy of Silver do Mageblood): sem número, só existe ou não. */
   variant?: boolean;
 }
@@ -133,13 +136,18 @@ export interface ItemFilterState {
   corrupted: 'any' | 'yes' | 'no';
   /** Corrompido duas vezes ("Twice Corrupted"). */
   twiceCorrupted: 'any' | 'yes';
-  /** Esconde itens espelhados. */
-  noMirrored: boolean;
-  /** Esconde itens santificados. */
-  noSanctified: boolean;
+  /** Espelhado: qualquer, só espelhados ou nenhum. */
+  mirrored: 'any' | 'yes' | 'no';
+  /** Santificado: qualquer, só santificados ou nenhum. */
+  sanctified: 'any' | 'yes' | 'no';
+  /** Esconde itens fraturados (predefinição "Base do item", como o Exiled Exchange 2). */
+  noFractured: boolean;
   listed: ListedOption;
   currency: string;
 }
+
+/** Predefinição dos filtros: "pseudo" (padrão, mods somados) ou "base" (preço da base: ilvl, implícitos e mods de tier alto). */
+export type PricePreset = 'pseudo' | 'base';
 
 export type PriceMode = 'bulk' | 'search' | 'unsupported';
 
@@ -179,8 +187,13 @@ export interface PricePlan {
   itemQuality: number;
   /** Quantas linhas do item não foram reconhecidas pelo site. */
   unmatched: string[];
+  /** Faixa fixa (tablets): a busca exata/ampla não mexe nos mínimos. */
+  fixedRange?: boolean;
   /** Item corrompido duas vezes: os modificadores não entram na busca por padrão (o preço vem do tipo do item). */
   statsIgnored?: boolean;
+  /** Predefinição ativa e se o item permite a outra (base com valor para craft). */
+  preset: PricePreset;
+  canBase: boolean;
   /** Chave do dicionário (i18n) do motivo; `reasonArg` entra no lugar de {cls}. */
   reason?: string;
   reasonArg?: string;
@@ -215,12 +228,12 @@ function bounds(parts: ModPart[]): { lo: number; hi: number } | null {
 }
 
 /**
- * Valor mínimo da busca (como o Exiled Exchange 2): quando a rolagem tem faixa de tier, desce uma fração da faixa
- * (não do valor); sem faixa, desce uma porcentagem do valor. Arredonda para baixo.
+ * Valor mínimo da busca: desce a porcentagem pedida ("Amplo (-10%)") do valor que o jogo mostra, arredondando para baixo.
+ * Vale também para mods com faixa de tier e para os que a qualidade aumentou (62 → 55; 38 → 34): a faixa não entra na conta,
+ * senão a busca ampla quase não mudava o mínimo (62 → 61).
  */
-export function withRange(v: number, percent: number, b?: { lo: number; hi: number } | null): { min: number; max: number | null } {
+export function withRange(v: number, percent: number, _b?: { lo: number; hi: number } | null): { min: number; max: number | null } {
   const f = percent / 100;
-  if (b && b.hi > b.lo && v > 0) return { min: Math.max(Math.floor(b.lo), Math.floor(v - (b.hi - b.lo) * f)), max: null };
   if (v >= 0) return { min: Math.floor(v * (1 - f)), max: null };
   return { min: Math.floor(v * (1 + f)), max: null };
 }
@@ -229,6 +242,13 @@ const PSEUDO = {
   ele: 'pseudo.pseudo_total_elemental_resistance',
   chaos: 'pseudo.pseudo_total_chaos_resistance',
   life: 'pseudo.pseudo_total_life',
+  mana: 'pseudo.pseudo_total_mana',
+  es: 'pseudo.pseudo_total_energy_shield',
+  esInc: 'pseudo.pseudo_increased_energy_shield',
+  move: 'pseudo.pseudo_increased_movement_speed',
+  str: 'pseudo.pseudo_total_strength',
+  dex: 'pseudo.pseudo_total_dexterity',
+  int: 'pseudo.pseudo_total_intelligence',
 };
 
 /** Linhas de resistência: quanto cada uma soma em elemental e em caos. */
@@ -247,44 +267,77 @@ const RES: Record<string, { ele: number; chaos: number }> = {
   '#% to lightning and chaos resistances': { ele: 1, chaos: 1 },
 };
 
+/** Linhas de atributo: quanto cada uma soma em força, destreza e inteligência. */
+const ATTR: Record<string, { str: number; dex: number; int: number }> = {
+  '# to strength': { str: 1, dex: 0, int: 0 },
+  '# to dexterity': { str: 0, dex: 1, int: 0 },
+  '# to intelligence': { str: 0, dex: 0, int: 1 },
+  '# to all attributes': { str: 1, dex: 1, int: 1 },
+  '# to strength and dexterity': { str: 1, dex: 1, int: 0 },
+  '# to strength and intelligence': { str: 1, dex: 0, int: 1 },
+  '# to dexterity and intelligence': { str: 0, dex: 1, int: 1 },
+};
+
 /**
- * Pseudo-mods como no Exiled Exchange 2: somam resistências e vida num filtro só. Ficam marcados:
- * resistência elemental total, resistência a caos e vida total. Os mods somados saem da lista (ficam em "Ocultos").
+ * Pseudo-mods como no Exiled Exchange 2: somam resistências, vida, mana e atributos num filtro só.
+ * Ficam marcados: resistência elemental total, resistência a caos, vida total e velocidade de movimento
+ * (esta só quando não vem apenas do implícito da base). Mana, energia, atributos ficam desligados.
+ * Cada força soma 2 de vida e cada inteligência 2 de mana (regra do PoE 2, igual ao EE2 e ao site).
+ * Os mods somados saem da lista (ficam em "Ocultos").
  */
 function pseudoFilters(stats: StatFilter[], range: number): StatFilter[] {
-  let ele = 0;
-  let chaos = 0;
-  let life = 0;
-  let eleSrc: StatFilter[] = [];
-  let chaosSrc: StatFilter[] = [];
-  let lifeSrc: StatFilter[] = [];
+  const sum = { ele: 0, chaos: 0, life: 0, mana: 0, es: 0, esInc: 0, str: 0, dex: 0, int: 0, move: 0 };
+  const src: Record<keyof typeof sum, StatFilter[]> = { ele: [], chaos: [], life: [], mana: [], es: [], esInc: [], str: [], dex: [], int: [], move: [] };
+  let moveOnlyImplicit = true;
+  const add = (k: keyof typeof sum, n: number, s: StatFilter) => {
+    sum[k] += n;
+    if (!src[k].includes(s)) src[k].push(s);
+  };
   for (const s of stats) {
     if (s.kind !== 'stat' || s.value === null || s.tag === 'rune') continue;
     const r = RES[s.key];
+    const a = ATTR[s.key];
     if (r) {
-      if (r.ele) {
-        ele += s.value * r.ele;
-        eleSrc.push(s);
-      }
-      if (r.chaos) {
-        chaos += s.value * r.chaos;
-        chaosSrc.push(s);
-      }
-    } else if (s.key === '# to maximum life') {
-      life += s.value;
-      lifeSrc.push(s);
+      if (r.ele) add('ele', s.value * r.ele, s);
+      if (r.chaos) add('chaos', s.value * r.chaos, s);
+    } else if (a) {
+      if (a.str) add('str', s.value, s);
+      if (a.dex) add('dex', s.value, s);
+      if (a.int) add('int', s.value, s);
+    } else if (s.key === '# to maximum life') add('life', s.value, s);
+    else if (s.key === '# to maximum mana') add('mana', s.value, s);
+    else if (s.key === '# to maximum energy shield') add('es', s.value, s);
+    else if (s.key === '#% increased maximum energy shield') add('esInc', s.value, s);
+    else if (s.key === '#% increased movement speed') {
+      add('move', s.value, s);
+      if (s.tag !== 'implicit') moveOnlyImplicit = false;
     }
   }
+  // Força vira vida e inteligência vira mana, mas só se o item tem o mod de vida/mana (como o EE2: "required").
+  const lifeTotal = sum.life > 0 ? sum.life + sum.str * 2 : 0;
+  const manaTotal = sum.mana > 0 ? sum.mana + sum.int * 2 : 0;
   const out: StatFilter[] = [];
-  const push = (id: string, text: string, v: number, src: StatFilter[]) => {
+  const push = (id: string, text: string, v: number, enabled: boolean, from: StatFilter[]) => {
     const r = withRange(v, range);
-    out.push({ key: id, kind: 'stat', tradeId: id, tag: 'pseudo', text, value: v, enabled: true, min: r.min, max: r.max });
-    for (const x of src) x.hidden = true;
+    out.push({ key: id, kind: 'stat', tradeId: id, tag: 'pseudo', text, value: v, enabled, min: r.min, max: r.max });
+    if (enabled) for (const x of from) x.hidden = true; // pseudo desligado não esconde os mods originais
   };
-  if (ele > 0) push(PSEUDO.ele, `+${ele}% total Elemental Resistance`, ele, eleSrc);
-  if (chaos > 0) push(PSEUDO.chaos, `+${chaos}% total to Chaos Resistance`, chaos, chaosSrc);
-  if (life > 0) push(PSEUDO.life, `+${life} total maximum Life`, life, lifeSrc);
-  eleSrc = chaosSrc = lifeSrc = [];
+  if (sum.ele > 0) push(PSEUDO.ele, `+${sum.ele}% total Elemental Resistance`, sum.ele, true, src.ele);
+  if (sum.chaos > 0) push(PSEUDO.chaos, `+${sum.chaos}% total to Chaos Resistance`, sum.chaos, true, src.chaos);
+  if (lifeTotal > 0) push(PSEUDO.life, `+${lifeTotal} total maximum Life`, lifeTotal, true, [...src.life, ...src.str]);
+  if (manaTotal > 0) push(PSEUDO.mana, `+${manaTotal} total maximum Mana`, manaTotal, false, [...src.mana, ...src.int]);
+  if (sum.es > 0) push(PSEUDO.es, `+${sum.es} total maximum Energy Shield`, sum.es, false, src.es);
+  if (sum.esInc > 0) push(PSEUDO.esInc, `${sum.esInc}% total increased maximum Energy Shield`, sum.esInc, false, src.esInc);
+  if (sum.move > 0 && !moveOnlyImplicit) push(PSEUDO.move, `${sum.move}% increased Movement Speed`, sum.move, true, src.move);
+  // Atributos: só os que o item tem e que não são pequenos perto do maior (como o EE2); desligados.
+  const attrs: [keyof typeof sum, string, string][] = [['str', PSEUDO.str, 'Strength'], ['dex', PSEUDO.dex, 'Dexterity'], ['int', PSEUDO.int, 'Intelligence']];
+  const biggest = Math.max(sum.str, sum.dex, sum.int);
+  for (const [k, id, label] of attrs) {
+    if (sum[k] <= 0) continue;
+    if (src[k].every((x) => x.hidden)) continue; // já usado na vida/mana: sem repetir
+    if (sum[k] / biggest < 0.3) continue; // pequeno perto do maior: fica só o mod original
+    push(id, `+${sum[k]} total to ${label}`, sum[k], false, src[k]);
+  }
   return out;
 }
 
@@ -298,6 +351,12 @@ function avgRange(text: string): number {
   const m = [...text.matchAll(/(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)/g)];
   return m.reduce((a, x) => a + (parseFloat(x[1]) + parseFloat(x[2])) / 2, 0);
 }
+
+/** Suportes em que o nível pesa muito no preço (EE2). */
+const SPECIAL_SUPPORT = new Set(['Empower Support', 'Enlighten Support', 'Enhance Support']);
+
+/** Armas em que o dano físico por segundo define o preço (EE2: machados, espadas, maças, arcos, bastões, bestas, lanças, mangais). */
+const PDPS_CLASSES = new Set(['One Hand Axes', 'Two Hand Axes', 'One Hand Swords', 'Two Hand Swords', 'One Hand Maces', 'Two Hand Maces', 'Bows', 'Quarterstaves', 'Crossbows', 'Spears', 'Flails']);
 
 /** Propriedades da base: defesa (armaduras) e dano por segundo (armas), como o Exiled Exchange 2. */
 function propertyFilters(item: ParsedItem, range: number): StatFilter[] {
@@ -325,10 +384,14 @@ function propertyFilters(item: ParsedItem, range: number): StatFilter[] {
     const edps = ele * aps;
     const dps = pdps + edps;
     if (dps > 0) {
+      // Como o EE2: com dano elemental o DPS total entra marcado; o físico só nas armas em que ele importa.
+      if (edps > 0) out.push(mk('dps', `Total DPS: ${dps.toFixed(1)}`, dps, true));
       if (edps > 0) out.push(mk('edps', `Elemental DPS: ${edps.toFixed(1)}`, edps, edps / dps >= 0.15));
-      if (pdps > 0) out.push(mk('pdps', `Physical DPS: ${pdps.toFixed(1)}`, pdps, pdps / dps >= 0.67));
+      if (pdps > 0) out.push(mk('pdps', `Physical DPS: ${pdps.toFixed(1)}`, pdps, PDPS_CLASSES.has(item.itemClass) && pdps / dps >= 0.67));
     }
   }
+  const spirit = num(prop(/^Spirit$/));
+  if (spirit && spirit > 0) out.push(mk('spirit', `Spirit: ${spirit}`, spirit, true));
   return out;
 }
 
@@ -388,10 +451,31 @@ export function applyQuality(plan: PricePlan, item: ParsedItem, quality: number 
     const shown = s.propKey === 'pdps' ? v.toFixed(1) : String(Math.round(v));
     return { ...s, value: v, text: `${label}: ${shown}`, min: r.min, max: r.max };
   });
-  return { ...plan, stats, simQuality: quality === null || newQ === oldQ ? null : newQ };
+  // DPS total = físico (na qualidade simulada) + elemental.
+  const pd = stats.find((s) => s.propKey === 'pdps');
+  const ed = stats.find((s) => s.propKey === 'edps');
+  const out = stats.map((s) => {
+    if (s.propKey !== 'dps' || s.orig === undefined) return s;
+    const v = (pd?.value ?? 0) + (ed?.value ?? 0);
+    const r = withRange(v, range);
+    return { ...s, value: v, text: `Total DPS: ${v.toFixed(1)}`, min: r.min, max: r.max };
+  });
+  return { ...plan, stats: out, simQuality: quality === null || newQ === oldQ ? null : newQ };
 }
 
-export function buildPlan(item: ParsedItem, data: PriceDataService, range: number): PricePlan {
+/** Refaz o mínimo de todos os filtros para outra margem: 0 = correspondência exata, 10 = ampla (-10%). */
+export function applyRange(plan: PricePlan, percent: number): PricePlan {
+  if (plan.fixedRange) return plan;
+  const stats = plan.stats.map((s) => {
+    if (s.value === null || s.option !== undefined) return s;
+    const b = s.lo !== undefined && s.hi !== undefined ? { lo: s.lo, hi: s.hi } : null;
+    const r = withRange(s.value, percent, b);
+    return { ...s, min: r.min, max: r.max };
+  });
+  return { ...plan, stats };
+}
+
+export function buildPlan(item: ParsedItem, data: PriceDataService, range: number, preset: PricePreset = 'pseudo'): PricePlan {
   const rarity = item.rarity;
   const prop = (label: string) => item.properties.find((p) => p.label === label)?.value;
   const stack = /^(\d+)/.exec(prop('Stack Size') ?? '')?.[1];
@@ -423,8 +507,9 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
       reqLevel: { enabled: false, min: null, max: item.levelReq ?? null },
       corrupted: 'any',
       twiceCorrupted: 'any',
-      noMirrored: rarity === 'Normal' || rarity === 'Magic' || rarity === 'Rare',
-      noSanctified: rarity === 'Normal' || rarity === 'Magic' || rarity === 'Rare',
+      mirrored: 'any',
+      sanctified: 'any',
+      noFractured: false,
       listed: '',
       currency: '',
     },
@@ -435,7 +520,17 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
     simQuality: null,
     itemQuality: item.quality ?? 0,
     unmatched: [],
+    preset: 'pseudo',
+    canBase: false,
   };
+
+  // Gemas não lapidadas: o mercado de câmbio tem uma entrada por nível ("Uncut Skill Gem (Level 5)").
+  const uncut = /^Uncut (Skill|Support|Spirit) Gem$/i.exec(item.name || item.base || '');
+  const uncutLvl = Number(/(\d+)/.exec(prop('Level') ?? '')?.[1]) || 0;
+  if (uncut && uncutLvl) {
+    const u = data.currency(`${uncut[0]} (Level ${uncutLvl})`);
+    if (u) return { ...base, mode: 'bulk', title: u.text, subtitle: stack ? `x${stack}` : '', bulk: { id: u.id, text: u.text, image: u.image, group: u.group, stack: Number(stack) || 1 } };
+  }
 
   // Moedas, fragmentos, essências...: mercado de câmbio.
   const cur = (item.name && data.currency(item.name)) || (item.base && data.currency(item.base)) || undefined;
@@ -454,7 +549,8 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
       baseType: null,
       subtitle: '',
       subtitleLevel: lvl ?? undefined,
-      filters: { ...base.filters, gemLevel: nf(lvl, !!lvl && lvl > 1), quality: nf(item.quality, !!item.quality && item.quality >= 10), corrupted: item.corrupted ? 'yes' : 'no', noMirrored: false, noSanctified: false },
+      // Limiares do Exiled Exchange 2: nível só conta de 19 para cima (3 nos suportes especiais) e qualidade a partir de 16.
+      filters: { ...base.filters, gemLevel: nf(lvl, !!lvl && lvl >= (SPECIAL_SUPPORT.has(item.name) ? 3 : 19)), quality: nf(item.quality, !!item.quality && item.quality >= 16), corrupted: 'any', mirrored: 'any', sanctified: 'any' },
     };
   }
 
@@ -481,21 +577,22 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
   if (isWaystone && tier) {
     plan.filters.tier = { enabled: true, min: tier, max: tier };
     plan.filters.byBase = false;
-    plan.filters.noMirrored = false;
-    plan.filters.noSanctified = false;
+    plan.filters.mirrored = 'any';
+    plan.filters.sanctified = 'any';
   }
   if (isUnique) {
-    plan.filters.noMirrored = false;
-    plan.filters.noSanctified = false;
+    plan.filters.mirrored = 'any';
+    plan.filters.sanctified = 'any';
   }
   // Normal: a raridade exata já vem ligada (só ele aceita Chance Orb, como no Exiled Exchange 2).
   if (rarity === 'Normal' && !isWaystone) plan.filters.rarity.enabled = true;
   plan.canToggleBase = !!plan.baseType && !!plan.category && !isUnique && !isWaystone && !item.unidentified;
   if (isUnique) plan.fixedLabel = plan.baseType ?? '';
   if (!plan.canToggleBase && !plan.fixedLabel) plan.fixedLabel = plan.baseType ?? plan.categoryLabel;
-  // Waystone: corrompido não importa para o preço; nos demais, o estado do item.
-  plan.filters.corrupted = isWaystone ? 'any' : item.corrupted ? 'yes' : 'no';
-  plan.filters.twiceCorrupted = !isWaystone && item.twiceCorrupted ? 'yes' : 'any';
+  // Corrompido, espelhado e santificado começam desligados (qualquer); o jogador liga o chip que quiser.
+  // "Corrompido" já inclui os corrompidos duas vezes: não há filtro separado para eles.
+  plan.filters.corrupted = 'any';
+  plan.filters.twiceCorrupted = 'any';
 
   if (!plan.category && !plan.unique && !plan.filters.byBase && !plan.gem) {
     return { ...plan, mode: 'unsupported', reason: 'price.r.unsupported', reasonArg: item.itemClass || '?' };
@@ -523,7 +620,7 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
       if (values.length === 0 && stats.some((x) => x.tradeId === hit.id)) continue;
       const v = value(values);
       const b = bounds(parts);
-      const r = v === null ? { min: null as number | null, max: null as number | null } : withRange(v, range, b);
+      const r = v === null ? { min: null as number | null, max: null as number | null } : withRange(v, item.itemClass === 'Tablets' ? 0 : range, b);
       // Origem especial (fraturado, craftado, profanado) ou melhoria de corrupção: etiqueta e, se houver, o id "normal" do mesmo mod.
       const origin: StatFilter['origin'] =
         hit.type === 'fractured' ? 'fractured' : hit.type === 'crafted' ? 'crafted' : hit.type === 'desecrated' ? 'desecrated' : hit.type === 'enchant' && mod.origin === 'corrupted' ? 'corrupted' : undefined;
@@ -544,16 +641,50 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
         hidden: isWaystone || undefined,
         origin,
         alt: alt && alt !== hit.id ? alt : undefined,
-        anyOrigin: false,
+        // Padrão: qualquer (o modificador especial OU o normal); "só este tipo" é escolha do jogador.
+        anyOrigin: !!(alt && alt !== hit.id),
         ranged: !!b && b.hi > b.lo,
+        lo: b?.lo,
+        hi: b?.hi,
         variant: isUnique && values.length === 0 && /^legacy of /i.test(text) ? true : undefined,
       });
     }
   }
-  // Únicos não usam pseudo-mods (o preço depende de cada mod); waystones só usam as propriedades.
-  const pseudo = isWaystone || isUnique ? [] : pseudoFilters(stats, range);
-  const props = isWaystone ? mapFilters(item, range) : propertyFilters(item, range);
+  // Base com valor para craft (EE2: "Base do item"): ilvl alto, fraturado ou qualidade excepcional, sem estar pronto nem corrompido.
+  const fractured = item.mods.some((m) => m.origin === 'fractured');
+  const crafted = item.mods.some((m) => m.origin === 'crafted');
+  const craftingValue = (item.itemLevel ?? 0) >= 67 || fractured || (item.quality ?? 0) > 20;
+  const finished = crafted || (item.quality ?? 0) === 20;
+  plan.canBase = !!plan.category && !isUnique && !isWaystone && !item.unidentified && !item.corrupted && (rarity === 'Rare' || rarity === 'Magic') && craftingValue && !finished && !/Charm|Relic|Tablet|Flask/.test(item.itemClass);
+  const baseMode = preset === 'base' && plan.canBase;
+  plan.preset = baseMode ? 'base' : 'pseudo';
+  // Únicos não usam pseudo-mods (o preço depende de cada mod); waystones só usam as propriedades; a base não soma nada.
+  const pseudo = isWaystone || isUnique || baseMode || item.itemClass === 'Tablets' ? [] : pseudoFilters(stats, range);
+  const props = isWaystone ? mapFilters(item, range) : baseMode ? [] : propertyFilters(item, range);
   plan.stats = [...pseudo, ...props, ...stats];
+  if (baseMode) {
+    const f = plan.filters;
+    const explicitCount = stats.filter((x) => x.tag === 'explicit').length;
+    f.byBase = true;
+    f.ilvl = { enabled: !!item.itemLevel, min: item.itemLevel ? Math.min(item.itemLevel, 82) : null, max: null };
+    f.rarity = { enabled: true, value: rarity === 'Magic' ? 'magic' : 'nonunique' };
+    f.noFractured = !fractured;
+    for (const x of stats) {
+      if (x.tag === 'explicit') {
+        // Rare com 5 ou mais mods: o preço da base não depende deles (como o EE2); senão só os de tier 1 e 2.
+        const skip = rarity === 'Rare' && explicitCount >= 5;
+        if (skip) x.hidden = true;
+        x.enabled = !skip && !fractured && (x.tier ?? 9) <= 2;
+      } else x.enabled = x.tag !== 'rune' && (x.tag !== 'implicit' || !fractured);
+    }
+  }
+  // Charms, relíquias e tablets: todos os mods contam (EE2).
+  if (!isUnique && /^(Charms|Relics|Tablets)$/.test(item.itemClass)) for (const x of stats) if (!x.hidden) x.enabled = true;
+  // Qualidade (EE2): charm de 10 para cima, frasco acima de 20 e equipamento excepcional (acima de 20; raros não).
+  const q = item.quality ?? 0;
+  if (item.itemClass === 'Charms') plan.filters.quality.enabled = q >= 10;
+  else if (/Flasks$/.test(item.itemClass)) plan.filters.quality.enabled = q > 20;
+  else if (AUG_CLASSES.has(item.itemClass) && q > 20 && rarity !== 'Rare') plan.filters.quality.enabled = true;
   // Únicos: marcamos os modificadores de valor variável (o que diferencia um do outro) e as variantes (Legacy of Silver...);
   // os de valor fixo e as runas não mudam o preço. Poucos mods e nenhum variável: todos marcados.
   if (isUnique) {
@@ -562,13 +693,18 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
     if (!visible.some((s) => s.enabled) && visible.length && visible.length <= 3) for (const s of visible) s.enabled = true;
   }
   // Melhoria de corrupção: faz parte do preço (como no Exiled Exchange 2 e no PoE Overlay II).
-  for (const s of plan.stats) if (s.origin === 'corrupted' && !isWaystone) s.enabled = true;
+  for (const s of plan.stats) if (s.origin === 'corrupted' && !isWaystone && !s.hidden) s.enabled = true;
   // Corrompido duas vezes: o preço vem do tipo do item; nenhum modificador entra por padrão (dá para ligar à mão).
   if (item.twiceCorrupted) {
     plan.statsIgnored = true;
     for (const s of plan.stats) if (s.kind === 'stat') s.enabled = false;
   }
   plan.unmatched = unmatched;
+  plan.fixedRange = item.itemClass === 'Tablets';
+  // Defesa e dano físico comparados na qualidade 20 (EE2): o item de 0% é buscado como se fosse de 20%.
+  if (!baseMode && AUG_CLASSES.has(item.itemClass) && q < 20 && plan.stats.some((x) => x.kind === 'prop' && x.propKey && ['ar', 'ev', 'es', 'pdps'].includes(x.propKey))) {
+    return applyQuality(plan, item, 20, range);
+  }
   return plan;
 }
 
@@ -612,8 +748,10 @@ export function buildSearchQuery(plan: PricePlan, listing: Listing, currencyOpti
   setRange('map_filters', 'map_tier', f.tier);
   if (f.corrupted !== 'any') set('misc_filters', 'corrupted', { option: f.corrupted === 'yes' ? 'true' : 'false' });
   if (f.twiceCorrupted === 'yes' && f.corrupted === 'yes') set('misc_filters', 'twice_corrupted', { option: 'true' });
-  if (f.noMirrored) set('misc_filters', 'mirrored', { option: 'false' });
-  if (f.noSanctified && f.corrupted !== 'yes') set('misc_filters', 'sanctified', { option: 'false' });
+  if (f.mirrored !== 'any') set('misc_filters', 'mirrored', { option: f.mirrored === 'yes' ? 'true' : 'false' });
+  if (f.noFractured) set('misc_filters', 'fractured_item', { option: 'false' });
+  if (f.sanctified === 'yes') set('misc_filters', 'sanctified', { option: 'true' });
+  else if (f.sanctified === 'no' && f.corrupted !== 'yes') set('misc_filters', 'sanctified', { option: 'false' });
   const cur = f.currency || currencyOption;
   if (cur) set('trade_filters', 'price', { option: cur });
   if (f.listed) set('trade_filters', 'indexed', { option: f.listed });

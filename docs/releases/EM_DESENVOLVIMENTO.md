@@ -43,3 +43,14 @@ Wireframe aprovado: [wireframes/price-check-proposta-3.html](../wireframes/price
 - **Modificadores:** linha com botão redondo, ícone do jogo por tipo (Vaal = melhoria de corrupção, Fracturing Orb = fraturado, osso = profanado, essência = craftado, runa), faixa colorida, números em negrito, selo de tier (T1 dourado), barra de rolagem na faixa do tier e campo ≥ mínimo. "só este tipo / ou normal" fica junto do mod fraturado/craftado/profanado.
 - **Barra de ações** fixa no pé da janela (Encontrados, tipo de listagem, Trade, Pesquisar) e resultados com preço em destaque, o mais barato marcado e até 10 linhas ("Ver os N anúncios no site").
 - Corrigido: nomes de únicos de cliente em português perdiam o apóstrofo ("Alphas Howl") e davam "Unknown item name" no site; agora o nome exato do site é usado.
+
+## Price check alinhado ao EE2 e ao PoE Overlay II (01/12/2026)
+- Botão **Base do item**, novos pseudo-mods (mana, ES, atributos, velocidade de movimento; vida soma Força), DPS total e Espírito, defesa/dano físico em qualidade 20, limiares do EE2 para gemas e qualidade, mods ligados em charms/relíquias/tablets e gemas não lapidadas pelo câmbio. Detalhes em [funcionalidades/checagem-preco.md](../funcionalidades/checagem-preco.md).
+
+## Price check: ajustes de uso (01/12/2026)
+- Corrompido, espelhado e santificado começam em "qualquer" e alternam entre qualquer, sim e não, todos numa linha; o filtro "2×" saiu.
+- Campos de mínimo e máximo sempre à vista; nível do item, soquetes e qualidade só com mínimo.
+- Janela 5% mais larga, ícone do item no título e janela arrastável pela barra de cima.
+- Linha de unção ("Allocates X") com os 3 óleos na ordem certa e o custo.
+- Itens com qualidade que aumenta modificadores agora mostram o mesmo valor do jogo.
+- "Amplo (-10%)" passou a descontar 10% do valor em todos os mods.

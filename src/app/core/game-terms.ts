@@ -35,6 +35,7 @@ export const GAME_TERMS: Record<string, GameTerm> = {
   corrupted: { en: 'Corrupted', pt: 'Corrompido', ptF: 'Corrompida', ptPl: 'Corrompidos', ptFPl: 'Corrompidas', enPl: 'Corrupted' },
   unidentified: { en: 'Unidentified', pt: 'Não identificado', ptF: 'Não identificada', ptPl: 'Não identificados', ptFPl: 'Não identificadas', enPl: 'Unidentified' },
   mirrored: { en: 'Mirrored', pt: 'Espelhado', ptF: 'Espelhada', ptPl: 'Espelhados', ptFPl: 'Espelhadas', enPl: 'Mirrored' },
+  sanctified: { en: 'Sanctified', pt: 'Santificado', ptF: 'Santificada', ptPl: 'Santificados', ptFPl: 'Santificadas', enPl: 'Sanctified' },
   desecrated: { en: 'Desecrated', pt: 'Profanado', ptF: 'Profanada', ptPl: 'Profanados', ptFPl: 'Profanadas', enPl: 'Desecrated' },
   twiceCorrupted: { en: 'Twice Corrupted', pt: 'Corrompido Duas Vezes' },
   fractured: { en: 'Fractured', pt: 'Fraturado', ptF: 'Fraturada', ptPl: 'Fraturados', ptFPl: 'Fraturadas', enPl: 'Fractured' },

@@ -26,3 +26,30 @@ Modelo do Exiled Exchange 2 (estudo em [ESTUDO_PRICE_CHECK.md](../ESTUDO_PRICE_C
 - **Moedas (câmbio):** cabeçalho "1 moeda ⇄ valor" (poe.ninja), "Sua pilha", moeda de pagamento escolhida (com quantidade de anúncios), preço por unidade, **lote** (pago / itens) e estoque.
 - **Liga:** o nome no topo é um seletor; a liga automática é a "indexada" do poe.ninja (pode ser a liga nova enquanto o jogador ainda está na antiga); escolher grava em Configurações.
 - **Referências:** PoE Overlay II (instalado no PC do autor) e Exiled Exchange 2. Faltam, em relação a eles: pseudo "Duplicates" do Mageblood, estimativa de corrupção (Σ) e etiquetas P/S de prefixo/sufixo.
+
+## Comparação com EE2 0.16.3 e PoE Overlay II 1.70 (01/12/2026, sem versão)
+
+Lidos o código-fonte do EE2 instalado (via mapa de fontes do próprio app) e os pacotes do PoE Overlay II instalado. Alinhado agora:
+- **Pseudo-mods:** vida total soma 2 por Força, mana total soma 2 por Inteligência (desligado), energia/ES %, atributos (desligados, escondidos se pequenos) e velocidade de movimento (ligada, exceto só o implícito).
+- **Armas:** DPS total (ligado com dano elemental), físico só nas armas em que ele define o preço, Espírito (cetros).
+- **Defesa e dano físico em qualidade 20** (item de 0% é buscado como de 20%; "Qualidade simulada" mostra e dá para voltar).
+- **Gemas:** nível só de 19 para cima (3 nos suportes Empower/Enlighten/Enhance), qualidade de 16. Charm de 10; frasco acima de 20; equipamento acima de 20 (não raros).
+- **Charms, relíquias e tablets:** todos os mods ligados; tablets com faixa exata.
+- **Base do item (botão novo):** ilvl (até 82), raridade, sem fraturado, implícitos, mods de tier 1 e 2 (raros com 5+ mods ficam só na base). Aparece em raros/mágicos com ilvl 67+, fraturado ou qualidade acima de 20, sem corrupção e sem estar prontos.
+- **Gemas não lapidadas:** vão ao câmbio como "Uncut Skill Gem (Level N)".
+- **Ainda sem equivalente** (decisão: fora ou depois): previsão de preço do poeprices.info (manda o item a terceiros), "soquete vazio de afixo" (has_empty_modifier), unguento/anoint, catalisadores, área de Trials/Logbook/Atzoatl, filtro de conta/venda do PoE Overlay, pontuação por tier/peso, sussurro/viagem ao esconderijo (ação de jogo; fora pela regra de uma tecla = uma ação).
+
+### Ajustes de 01/12/2026 (2)
+- **Print:** EE2 e PoE Overlay II não têm tratamento especial para captura de tela. O EE2 fecha ao afastar o mouse/perder o foco; o PoE Overlay II oferece "Require using the close button" e "Disable click-away closing". Seguimos o segundo: botão de **alfinete** no topo da janela (fixa: só fecha com ×, Esc ou desafixando).
+- **Exata ou ampla (-10%):** perfis "Exact Match" e "Broad (-10%)" do PoE Overlay II (mínimo = valor, ou valor − 10%). Padrão: exata; a margem deixou de ser configuração.
+- **Fraturado/craftado/profanado:** padrão "qualquer" (o mod especial ou o normal); "só este tipo" é escolha do jogador.
+- **Janela ~16% mais estreita** (420 px) e espaçamentos menores, mesma letra; moeda do preço sempre visível junto de "Correspondência exata".
+- **Imagem do item:** vem de um anúncio do mesmo tipo (o site devolve a arte); sem anúncio igual, cai no desenho da categoria.
+
+### Ajustes de 01/12/2026 (3)
+- **Estados do item:** Corrompido, Espelhado e Santificado começam em "qualquer" e alternam qualquer → sim → não, numa linha só. O filtro "2×" saiu: "Corrompido: sim" já inclui os corrompidos duas vezes.
+- **Mínimo e máximo:** os campos de mínimo e máximo dos modificadores aparecem sempre; nível do item, soquetes e qualidade só têm mínimo (esse valor ou mais).
+- **Janela:** 5% mais larga (441 px), ícone pequeno do item no título e arrastável pela barra de cima (com ou sem alfinete); a posição vale até a próxima checagem.
+- **Unção ("Allocates X"):** a linha mostra os 3 óleos na ordem certa e o custo somado (dados do EE2 em `public/data/anoints.json`, preço do poe.ninja). Para atualizar os dados: `scripts/import-ee2-anoints.mjs`.
+- **Qualidade que aumenta modificadores** (ex.: "Caster Modifiers +40%"): o Ctrl+Alt+C traz o valor sem o bônus e marca o cabeçalho com "— 40% Increased". O app aplica o bônus e mostra o mesmo número do jogo (28 → 39).
+- **Amplo (-10%):** o mínimo desce 10% do valor do jogo em todos os mods (antes, nos mods com faixa de tier, descia só 10% da largura da faixa).

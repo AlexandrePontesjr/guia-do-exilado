@@ -98,6 +98,9 @@ export class PriceService {
   readonly searched = signal(false);
   /** Moedas (id → valor em Divine) e taxas do poe.ninja. */
   private values = new Map<string, number>();
+  /** Preço (em Divine) das emoções destiladas, para o custo da unção; carregado só quando um item com unção aparece. */
+  readonly oilValues = signal<Record<string, number>>({});
+  private oilLeague = '';
   private rates: Record<string, number> = {};
   private token = 0;
   private leagueFromSetting = false;
@@ -184,6 +187,20 @@ export class PriceService {
     this.rates = r.data.rates;
     for (const [id, l] of Object.entries(r.data.lines)) this.values.set(id, l.value);
     this.values.set(r.data.primary || 'divine', 1);
+  }
+
+  async loadOils(): Promise<void> {
+    const lg = this.league();
+    if (!lg || this.oilLeague === lg) return;
+    this.oilLeague = lg;
+    const r = await bridge.price.ninja(lg, 'Delirium');
+    if (!r.ok || !r.data) {
+      this.oilLeague = '';
+      return;
+    }
+    const out: Record<string, number> = {};
+    for (const [id, l] of Object.entries(r.data.lines)) out[id] = l.value;
+    this.oilValues.set(out);
   }
 
   /** Valor de `amount` unidades da moeda `id`, em Divine. */

@@ -42,6 +42,10 @@ export interface ExiladoPriceApi {
   onShow(cb: (p: { text: string; locked: boolean }) => void): Unsub;
   size(height: number): void;
   close(): void;
+  /** Fixa a janela: ela só fecha pelo ×, Esc ou desafixando (útil para tirar print). */
+  pin(on: boolean): void;
+  dragStart(): void;
+  dragEnd(): void;
   /** Prévia do anúncio sob o mouse (null = saiu da linha); `rowTop` = topo da linha na janela de preço, em px. */
   tip(item: unknown | null, rowTop: number): void;
   onTip(cb: (item: unknown) => void): Unsub;
@@ -192,6 +196,9 @@ function browserFallback(): ExiladoBridge {
       onShow: noop,
       size: () => {},
       close: () => {},
+      pin: () => {},
+      dragStart: () => {},
+      dragEnd: () => {},
       tip: () => {},
       onTip: noop,
       tipSize: () => {},

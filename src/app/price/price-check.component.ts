@@ -6,9 +6,8 @@ import { TPipe, I18n } from '../core/i18n/i18n';
 import { parseItem, type ParsedItem } from '../core/item-parser';
 import { ItemLangService } from '../core/item-lang.service';
 import { IconsService } from '../core/icons.service';
-import { GameIconComponent } from '../shared/game-icon.component';
-import { CURRENCY_OPTIONS, LISTED_OPTIONS, applyQuality, buildPlan, withRange, type ItemFilterState, type Listing, type ListedOption, type NumFilter, type PricePlan, type StatFilter } from '../core/price/price-build';
-import { PriceDataService, type Augment } from '../core/price/price-data.service';
+import { CURRENCY_OPTIONS, LISTED_OPTIONS, applyQuality, applyRange, buildPlan, withRange, type ItemFilterState, type Listing, type ListedOption, type NumFilter, type PricePlan, type StatFilter } from '../core/price/price-build';
+import { PriceDataService, type AnointData, type Augment } from '../core/price/price-data.service';
 import { PriceService, type ListingRow } from '../core/price/price.service';
 import { NumFieldComponent } from './num-field.component';
 
@@ -30,7 +29,7 @@ interface NumChip {
  */
 @Component({
   selector: 'app-price-check',
-  imports: [TPipe, FormsModule, NumFieldComponent, GameIconComponent],
+  imports: [TPipe, FormsModule, NumFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './price-check.component.html',
   styleUrl: './price-check.component.scss',
@@ -46,7 +45,6 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
   /** Carrega o mapa de ícones do jogo (Vaal, Fracturing Orb, osso, essência...). */
   private readonly iconsReady = this.icons.load();
   protected readonly moreOpen = signal(false);
-  protected readonly showMax = signal(false);
 
   protected readonly item = signal<ParsedItem | null>(null);
   protected readonly plan = signal<PricePlan | null>(null);
@@ -83,8 +81,29 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
   /** Colunas da tabela de anúncios: olho, preço, [nível, Q], [DPS], [iLvl], [conta], listado. */
   protected readonly cols = computed(() => {
     const p = this.plan();
-    return ['26px', 'minmax(0,1fr)', ...(this.hasGemCols() ? ['40px', '40px'] : []), ...(this.hasDps() ? ['52px'] : []), ...(p?.isWaystone ? [] : ['50px']), ...(this.cfgSeller() ? ['104px'] : []), '84px'].join(' ');
+    return ['22px', 'minmax(0,1fr)', ...(this.hasGemCols() ? ['34px', '34px'] : []), ...(this.hasDps() ? ['46px'] : []), ...(p?.isWaystone ? [] : ['36px']), ...(this.cfgSeller() ? ['88px'] : []), '74px'].join(' ');
   });
+
+  /** Margem da busca: 0 na correspondência exata; senão a margem das configurações (padrão 10%, "Amplo"). */
+  protected readonly broadPct = computed(() => 10);
+  protected readonly isExact = computed(() => !!this.cfg.config().price.exact);
+  protected rangePct(): number {
+    return this.isExact() ? 0 : this.broadPct();
+  }
+
+  /** Alterna entre correspondência exata e ampla (-10%) e refaz os mínimos de todos os mods. */
+  protected setExact(exact: boolean): void {
+    if (exact === this.isExact()) return;
+    this.cfg.patch('price', { exact });
+    const p = this.plan();
+    if (!p) return;
+    const it = this.item();
+    const q = p.simQuality;
+    let next = applyRange(p, this.rangePct());
+    if (it && q !== null) next = applyQuality(next, it, q, this.rangePct());
+    this.plan.set(next);
+    void this.search();
+  }
 
   /* ---------- Editor de qualidade ---------- */
   /** Tem defesa ou dano físico por segundo para recalcular? */
@@ -94,7 +113,7 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     const p = this.plan();
     const it = this.item();
     if (!p || !it) return;
-    this.plan.set(applyQuality(p, it, v === null ? null : Math.min(30, Math.max(0, v)), this.cfg.config().price.statRange));
+    this.plan.set(applyQuality(p, it, v === null ? null : Math.min(30, Math.max(0, v)), this.rangePct()));
     this.dirty.set(true);
   }
 
@@ -106,7 +125,7 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
   protected pickUnique(name: string): void {
     const p = this.plan();
     if (!p) return;
-    this.plan.set({ ...p, unique: { name, type: p.baseType ?? '' }, title: name, subtitle: p.baseType ?? '', candidates: [], reason: undefined, canToggleBase: false, fixedLabel: p.baseType ?? '', filters: { ...p.filters, byBase: false, noMirrored: false, noSanctified: false } });
+    this.plan.set({ ...p, unique: { name, type: p.baseType ?? '' }, title: name, subtitle: p.baseType ?? '', candidates: [], reason: undefined, canToggleBase: false, fixedLabel: p.baseType ?? '', filters: { ...p.filters, byBase: false, mirrored: 'any', sanctified: 'any' } });
     void this.search();
   }
 
@@ -197,11 +216,11 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     if (!p || p.mode !== 'search') return [];
     const f = p.filters;
     const out: NumChip[] = [];
-    if (f.ilvl.min !== null && !p.unique && !p.gem && !p.isWaystone) out.push({ key: 'ilvl', label: 'price.ilvl', max: true });
+    if (f.ilvl.min !== null && !p.unique && !p.gem && !p.isWaystone) out.push({ key: 'ilvl', label: 'price.ilvl', max: false });
     if (p.isWaystone && f.tier.min) out.push({ key: 'tier', label: 'price.tier', max: true });
     if (p.gem) out.push({ key: 'gemLevel', label: 'price.gemLevel', max: true });
-    if (f.quality.min) out.push({ key: 'quality', label: 'price.quality', max: true });
-    if (f.sockets.min) out.push({ key: 'sockets', label: 'price.sockets', max: true });
+    if (f.quality.min) out.push({ key: 'quality', label: 'price.quality', max: false });
+    if (f.sockets.min) out.push({ key: 'sockets', label: 'price.sockets', max: false });
     if (f.reqLevel.max && !p.gem && !p.unique && !p.isWaystone) out.push({ key: 'reqLevel', label: 'price.reqLevel', max: false, maxOnly: true });
     return out;
   });
@@ -279,6 +298,77 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     this.ro?.disconnect();
   }
 
+  /** Arrastar a janela pela barra de cima (com ou sem alfinete). Um clique sem mexer continua sendo clique. */
+  protected barDown(e: MouseEvent): void {
+    const t = e.target as HTMLElement | null;
+    if (e.button !== 0 || t?.closest('.pin, .x, .lg-menu')) return;
+    const sx = e.screenX;
+    const sy = e.screenY;
+    let moved = false;
+    const onMove = (m: MouseEvent) => {
+      if (!moved && Math.hypot(m.screenX - sx, m.screenY - sy) > 4) moved = true;
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove, true);
+      window.removeEventListener('mouseup', onUp, true);
+      bridge.price.dragEnd();
+      if (!moved) return;
+      // Soltar depois de arrastar não pode contar como clique no botão da liga.
+      const eat = (c: Event) => {
+        c.stopPropagation();
+        c.preventDefault();
+      };
+      window.addEventListener('click', eat, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', eat, true), 0);
+    };
+    window.addEventListener('mousemove', onMove, true);
+    window.addEventListener('mouseup', onUp, true);
+    bridge.price.dragStart();
+  }
+
+  /** Fixada: não fecha sozinha (para tirar print). */
+  protected readonly pinned = signal(false);
+  protected togglePin(): void {
+    this.pinned.update((v) => !v);
+    bridge.price.pin(this.pinned());
+  }
+
+  /** Título numa linha só: raros e mágicos mostram só a base (o nome sorteado não ajuda no preço); únicos e o resto mantêm o nome. */
+  /** Dados das unções (óleos de cada "Allocates X"); chega quando o item tem um encantamento. */
+  protected readonly anoints = signal<AnointData | null>(null);
+
+  /** Os 3 óleos da unção na ordem certa, com ícone e o custo somado em Divine (se o poe.ninja já respondeu). */
+  protected oilsOf(s: StatFilter): { oils: { name: string; icon: string }[]; div: number | null } | null {
+    const a = this.anoints();
+    if (!a || s.tag !== 'enchant') return null;
+    const ids = a.map[s.text.toLowerCase().trim()];
+    if (!ids?.length) return null;
+    const pt = this.cfg.config().ui?.gameNames === 'pt';
+    const prices = this.svc.oilValues();
+    let sum: number | null = 0;
+    const oils = ids.map((i) => {
+      const o = a.oils[i];
+      const v = prices[o?.id ?? ''];
+      sum = sum !== null && v !== undefined ? sum + v : null;
+      return { name: o ? (pt ? o.pt : o.en) : '', icon: o?.icon ?? '' };
+    });
+    return { oils, div: sum };
+  }
+
+  /** Ícone pequeno do item no título: vem do primeiro anúncio já carregado (nenhum pedido a mais). Só quando a busca é da mesma base. */
+  protected readonly headIcon = computed(() => {
+    const p = this.plan();
+    if (!p || p.mode !== 'search') return '';
+    if (!(p.unique || p.filters.byBase || !p.canToggleBase)) return '';
+    return this.svc.listings().find((r) => r.tip?.icon)?.tip?.icon ?? '';
+  });
+
+  protected headTitle(): string {
+    const p = this.plan();
+    if (!p) return '';
+    return p.mode === 'search' && !p.unique && (p.rarity === 'Rare' || p.rarity === 'Magic') && p.subtitle ? p.subtitle : p.title;
+  }
+
   @HostListener('document:keydown.escape')
   protected close(): void {
     bridge.price.close();
@@ -290,6 +380,7 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
 
   private async start(text: string, locked: boolean): Promise<void> {
     this.locked.set(locked);
+    this.pinned.set(false);
     this.problem.set(null);
     this.showHidden.set(false);
     this.collapsed.set(false);
@@ -326,8 +417,12 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
       this.problem.set(err);
       return;
     }
-    const plan = buildPlan(parsed, this.data, this.cfg.config().price.statRange);
+    const plan = buildPlan(parsed, this.data, this.rangePct());
     this.plan.set(plan);
+    if (plan.stats.some((s) => s.tag === 'enchant')) {
+      void this.data.anoints().then((a) => this.anoints.set(a));
+      void this.svc.loadOils();
+    }
     if (plan.mode === 'unsupported') {
       this.problem.set(plan.reason ? this.i18n.t(plan.reason, { cls: plan.reasonArg ?? '?' }) : this.i18n.t('price.unsupported'));
       return;
@@ -367,7 +462,7 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
 
   protected resetRange(s: StatFilter): void {
     if (s.value === null) return;
-    const r = withRange(s.value, this.cfg.config().price.statRange);
+    const r = withRange(s.value, this.rangePct());
     s.min = r.min;
     s.max = r.max;
     this.touch();
@@ -425,11 +520,6 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     this.touch();
   }
 
-  /** Chip "Corrompido duas vezes". */
-  protected toggleTwice(): void {
-    this.setFilter('twiceCorrupted', this.plan()?.filters.twiceCorrupted === 'yes' ? 'any' : 'yes');
-  }
-
   /** Chip "Corrompido": alterna qualquer → sim → não. */
   protected cycleCorrupted(): void {
     const order: ItemFilterState['corrupted'][] = ['any', 'yes', 'no'];
@@ -458,9 +548,21 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     else this.setFilter('rarity', { enabled: false, value: exact });
   }
 
-  protected toggleFlag(key: 'noMirrored' | 'noSanctified'): void {
-    const cur = this.plan()?.filters[key];
-    this.setFilter(key, !cur);
+  /** Alterna entre a predefinição "pseudo" (padrão) e "Base do item" e refaz a busca. */
+  protected async togglePreset(): Promise<void> {
+    const p = this.plan();
+    const it = this.item();
+    if (!p || !it || this.svc.busy()) return;
+    this.plan.set(buildPlan(it, this.data, this.rangePct(), p.preset === 'base' ? 'pseudo' : 'base'));
+    this.augPicked.set('');
+    await this.search();
+  }
+
+  /** Espelhado/santificado: alterna qualquer → sim → não (como o corrompido). */
+  protected cycleFlag(key: 'mirrored' | 'sanctified'): void {
+    const order: ('any' | 'yes' | 'no')[] = ['any', 'yes', 'no'];
+    const cur = this.plan()?.filters[key] ?? 'any';
+    this.setFilter(key, order[(order.indexOf(cur) + 1) % order.length]);
   }
 
   protected setListed(v: ListedOption): void {
