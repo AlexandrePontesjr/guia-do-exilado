@@ -51,6 +51,8 @@ export function normalizeModLine(line: string): string {
     .toLowerCase()
     .replace(/\((-?\d+(?:\.\d+)?)[-–](-?\d+(?:\.\d+)?)\)/g, '')
     .replace(/[+-]?\d+(?:\.\d+)?%?/g, '#')
+    // Texto traduzido de uma linha sem número no original ("chance de envenenar"): sobra o "#%" do modelo em inglês.
+    .replace(/#%/g, '#')
     .replace(/\s+/g, ' ')
     .trim();
 }

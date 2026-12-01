@@ -93,6 +93,8 @@ function buildMapTokensPt(defs: MapModDef[]): Map<string, string> {
     const banned = [...texts.filter((t) => t.id !== id).flatMap((t) => t.lines), ...COMMON_PT].map((b) => b.replace(/#/g, ' '));
     const ok = (tok: string) => {
       if (!/^[a-z][a-z.' -]*[a-z]$/.test(tok) || (tok.match(/\./g) ?? []).length > 2) return false;
+      // Trecho que atravessa espaço: cada pedaço com pelo menos 2 letras ("da d" acerta texto demais).
+      if (tok.split(' ').some((w) => w.length === 1)) return false;
       const rx = new RegExp(tok);
       return lines.every((l) => segments(l).some((s) => rx.test(s))) && !banned.some((b) => rx.test(b));
     };

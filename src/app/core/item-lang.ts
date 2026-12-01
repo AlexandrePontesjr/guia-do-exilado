@@ -20,6 +20,8 @@ export interface PtDicts {
   items: Map<string, string>;
   /** Itens, gemas, únicos e moedas das listas do trade (português → inglês). */
   names: Map<string, string>;
+  /** Nome em inglês exato do site (com apóstrofos), pelo nome sem apóstrofo e em minúsculas. */
+  exact?: Map<string, string>;
 }
 
 export interface StatCand {
@@ -181,7 +183,10 @@ export function buildDicts(
   tradeNames: Map<string, string> = new Map(),
 ): PtDicts {
   const rev = (o: Record<string, string> = {}) => new Map(Object.entries(o).map(([en, pt]) => [pt, en]));
-  return { statPtToEn, classes: rev(names.classes), bases: rev(names.bases), uniques: rev(names.uniques), items: rev(names.items), names: tradeNames };
+  // Os nomes do poe2db não trazem apóstrofo ("Alphas Howl"); o site de trade exige o nome exato ("Alpha's Howl").
+  const exact = new Map<string, string>();
+  for (const en of tradeNames.values()) exact.set(en.toLowerCase().replace(/[’']/g, ''), en);
+  return { statPtToEn, classes: rev(names.classes), bases: rev(names.bases), uniques: rev(names.uniques), items: rev(names.items), names: tradeNames, exact };
 }
 
 /** Rótulo "Chave: valor" em português → inglês. Usado nas linhas de propriedade. */
@@ -205,6 +210,7 @@ const LABELS: Record<string, string> = {
   'Escudo de Energia': 'Energy Shield',
   'Chance de Bloqueio': 'Block chance',
   'Espaços de Patuás': 'Charm Slots',
+  'Salvaguarda Rúnica': 'Runic Ward',
   Espírito: 'Spirit',
   'Tempo de Recarregamento': 'Reload Time',
   'Concede Habilidade': 'Grants Skill',
@@ -226,16 +232,35 @@ const FLAGS: Record<string, string> = {
   Corrompido: 'Corrupted',
   Espelhado: 'Mirrored',
   'Não identificado': 'Unidentified',
+  'Corrompido Duas Vezes': 'Twice Corrupted',
+  'Sem Identificação': 'Unidentified',
   'Não Identificado': 'Unidentified',
   Santificado: 'Sanctified',
 };
 
 const ATTR: Record<string, string> = { For: 'Str', Des: 'Dex', Int: 'Int', Força: 'Strength', Destreza: 'Dexterity', Inteligência: 'Intelligence' };
 
-const SUFFIX_KIND: Record<string, string> = { implícito: 'implicit', runa: 'rune', melhoria: 'enchant', profanado: 'desecrated', criado: 'crafted', rompido: 'fractured' };
+// O cliente em português escreve o sufixo ora em português ((runa)), ora já em inglês ((rune), como nos itens copiados no jogo).
+const SUFFIX_KIND: Record<string, string> = {
+  implícito: 'implicit',
+  runa: 'rune',
+  melhoria: 'enchant',
+  profanado: 'desecrated',
+  criado: 'crafted',
+  rompido: 'fractured',
+  implicit: 'implicit',
+  rune: 'rune',
+  enchant: 'enchant',
+  desecrated: 'desecrated',
+  crafted: 'crafted',
+  fractured: 'fractured',
+};
 
 /** Cabeçalho de modificador do Ctrl+Alt+C: { Modificador de Prefixo "Nome" (Nível: 1) — Tags } → formato em inglês. */
 function translateHeader(line: string): string {
+  // "{ Melhoria de Corrupção — Vida }" e "{ Melhoria }": sem a palavra "Modificador" (no inglês: Corruption Enhancement / Enhancement).
+  const enh = /^\{\s*Melhoria(\s+de\s+Corrup[çc][ãa]o)?\s*(?:—\s*(.+?))?\s*\}$/i.exec(line);
+  if (enh) return `{ ${enh[1] ? 'Corruption Enhancement' : 'Enhancement'}${enh[2] ? ` — ${enh[2]}` : ''} }`;
   const m = /^\{\s*(.*?)\s*(?:"([^"]+)")?\s*(?:\((?:Nível|Nivel|Categoria|Tier|Rank)\s*:\s*(\d+)\))?\s*(?:—\s*(.+?))?\s*\}$/i.exec(line);
   if (!m) return line;
   const words = m[1].toLowerCase();
@@ -252,22 +277,25 @@ function translateModLine(line: string, d: PtDicts): string {
   const clean = line.replace(/ㅤ/g, '').trim();
   let body = clean;
   let suffix = '';
-  const sm = /\s\((implícito|runa|melhoria|profanado|criado|rompido)\)$/i.exec(clean);
+  const sm = /\s\((implícito|runa|melhoria|profanado|criado|rompido|implicit|rune|enchant|desecrated|crafted|fractured)\)$/i.exec(clean);
   if (sm) {
     body = clean.slice(0, sm.index);
     suffix = ` (${SUFFIX_KIND[sm[1].toLowerCase()]})`;
   }
+  // "Legado de Prata(Ametista-Topázio)": o intervalo de cores não faz parte do texto do modificador.
+  body = body.replace(/\s*\((?:[^\d()\s]+)-(?:[^\d()\s]+)\)/, '');
   let unscal = '';
   const um = /\s+—\s+Valor não escalável$/.exec(body);
   if (um) {
     body = body.slice(0, um.index);
     unscal = ' — Unscalable Value';
   }
-  const cands = d.statPtToEn.get(statKey(body));
-  if (!cands) return line;
+  const tryBody = (text: string): string => {
+  const cands = d.statPtToEn.get(statKey(text));
+  if (!cands) return '';
   let filled = '';
   for (const c of cands) {
-    const m = candRegex(c).exec(body.trim());
+    const m = candRegex(c).exec(text.trim());
     if (!m) continue;
     // Os números do item (com a faixa "45(40-49)" quando há) entram no lugar dos "#" do texto em inglês.
     // Texto em português com "-#" (sentido invertido: "-7% de dano" = "7% less Damage"): o número entra sem o sinal.
@@ -279,6 +307,10 @@ function translateModLine(line: string, d: PtDicts): string {
     });
     break;
   }
+  return filled;
+  };
+  // "Tem 2 espaços de patuá" no item, "Tem # espaço de patuá" no site: sem achar, tenta de novo com as palavras no singular.
+  const filled = tryBody(body) || tryBody(body.replace(/\b(\p{L}{3,})s\b/gu, '$1'));
   if (!filled) return line;
   return filled + unscal + suffix;
 }
@@ -326,7 +358,7 @@ export function translateItemText(raw: string, d: PtDicts): string {
       nameLines++;
       const known = d.uniques.get(line) ?? d.bases.get(line) ?? d.items.get(line) ?? d.names.get(line);
       // Nome aleatório de raro não está nas listas: fica como veio.
-      out.push(known ?? line);
+      out.push(known ? (d.exact?.get(known.toLowerCase().replace(/[’']/g, '')) ?? known) : line);
       continue;
     }
     if (FLAGS[line]) {
