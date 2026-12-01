@@ -36,4 +36,4 @@ Ele traz a tabela "Onde está cada coisa". Leia só o que o trabalho pedir:
 - guia da campanha / GuideEngine: docs/funcionalidades/guide-engine.md;
 - o que o autor precisa testar: docs/TESTES_PENDENTES.md; limitações: docs/LIMITACOES.md;
 - histórico: docs/CHANGELOG.md e docs/releases/ (o que ainda não saiu: docs/releases/EM_DESENVOLVIMENTO.md).
-Última versão no GitHub: 0.6.0 (a versão atual está no topo do STATUS).
+Última versão no GitHub: 0.6.5 (a versão atual está no topo do STATUS).

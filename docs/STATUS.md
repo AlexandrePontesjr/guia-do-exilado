@@ -1,15 +1,15 @@
 # Estado do projeto
 
-Última atualização: 01/12/2026 · versão **0.6.0** (notas em [releases/v0.6.0.md](releases/v0.6.0.md)); última Release publicada: **v0.6.0**
+Última atualização: 01/12/2026 · versão **0.6.5** (notas em [releases/v0.6.5.md](releases/v0.6.5.md)); última Release publicada: **v0.6.5**
 
-Em desenvolvimento (01/12/2026, ainda sem versão; tudo commitado em `main`, nada no GitHub): **idioma do jogo em todo o app**, **regex em português** (vendedor, biblioteca e waystones), **itens em português** (issue #3) e **price check** (corrompidos/Twice Corrupted/fraturados/únicos, moedas, liga, janela redesenhada). Detalhes em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md); o que testar no jogo em [TESTES_PENDENTES.md](TESTES_PENDENTES.md). EXE de teste em `release-teste/` (0.6.0).
+Em desenvolvimento: nada além da 0.6.5 (o que ainda não saiu fica em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md), hoje vazio). O que testar no jogo: [TESTES_PENDENTES.md](TESTES_PENDENTES.md).
 
 Este arquivo é o ponto de partida para retomar o trabalho (inclusive num chat novo). **Mantenha-o curto (até ~70 linhas)**: o que
 não for "estado atual" tem lugar próprio, listado em "Onde está cada coisa".
 
 ## Para retomar rápido
 
-1. **A última Release é a v0.6.0** (portátil + instalador; tag `v0.6.0` no commit da versão). Código e docs estão em `main`. Próxima versão:
+1. **A última Release é a v0.6.5** (portátil + instalador; tag `v0.6.5` no commit da versão). Código e docs estão em `main`. Próxima versão:
    só quando o autor pedir. Este chat ficou para **caçar bugs** (relatos de jogadores); as melhorias são tratadas em outro chat.
 2. **Subir só quando o autor mandar.** Fluxo: varredura de privacidade → commit (identidade `zahduk`, termina com a linha
    `Co-Authored-By` pedida pelo ambiente) → `git push origin main` → `scripts/publish-release.ps1 -Tag vX.Y.Z -NotesFile docs/releases/vX.Y.Z.md`
@@ -24,7 +24,7 @@ não for "estado atual" tem lugar próprio, listado em "Onde está cada coisa".
 
 ## Em desenvolvimento (sem número)
 
-A 0.6.0 está publicada; o que veio depois está em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md) (5 commits locais desde a 0.6.0, sem push). Regras de trabalho novas:
+A 0.6.5 está publicada; o que vier depois entra em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md). Regras de trabalho:
 pedir ao autor **textos reais copiados do jogo** antes de mexer em price check, leitura de item, regex ou idioma; "PoE Overlay" é o app de **PoE 2 instalado no PC do autor**
 (`%LOCALAPPDATA%\Programs\PoE Overlay II Standalone`, referência de comportamento; não copiar código). A issue #3 (cliente em português) está atendida (tradutor de item desde a 0.5.4,
 runas e pedras-guia confirmadas com textos reais em 01/12/2026); falta o autor confirmar no jogo e responder na issue.

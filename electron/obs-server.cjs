@@ -66,7 +66,7 @@ const PAGE = `<!doctype html>
     f.style.transform = 'scale(' + sc + ')';
   }
   /* Janelas gravadas (app aberto, checagem de preço e prévia do anúncio): reproduz ao vivo os eventos gravados pela própria janela (rrweb), sem imagens. */
-  var recs = {}, early = {}, rrLoading = false, rrQueue = [];
+  var recs = {}, early = {}, earlyMeta = {}, rrLoading = false, rrQueue = [];
   function loadCss(href) { var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = href; document.head.appendChild(c); }
   function withRr(cb) {
     if (window.rrweb) return cb();
@@ -77,6 +77,7 @@ const PAGE = `<!doctype html>
     var sc = document.createElement('script');
     sc.src = 'obs-api/rrweb.js?key=' + encodeURIComponent(key);
     sc.onload = function () { var q = rrQueue; rrQueue = []; q.forEach(function (f) { f(); }); };
+    sc.onerror = function () { rrLoading = false; rrQueue = []; };
     document.head.appendChild(sc);
   }
   function ensureApp(l) {
@@ -105,7 +106,12 @@ const PAGE = `<!doctype html>
   }
   function feedApp(name, m) {
     var rec = recs[name];
-    if (!rec) { (early[name] = early[name] || []).push(m); if (m.type === 2) early[name] = [m]; return; }
+    if (!rec) {
+      if (m.type === 4) earlyMeta[name] = m;
+      (early[name] = early[name] || []).push(m);
+      if (m.type === 2) early[name] = earlyMeta[name] ? [earlyMeta[name], m] : [m];
+      return;
+    }
     if (m.type === 4 && m.data) { rec.meta = m; rec.dims = { w: m.data.width, h: m.data.height }; if (live[name]) placeLive(live[name]); }
     if (m.type === 3 && m.data && m.data.source === 4) { rec.dims = { w: m.data.width, h: m.data.height }; if (live[name]) placeLive(live[name]); }
     if (!rec.replayer) { if (m.type === 2) rec.buf = rec.meta ? [rec.meta] : []; rec.buf.push(m); return; }

@@ -9,17 +9,22 @@ import { bridge } from './bridge';
 @Injectable({ providedIn: 'root' })
 export class ObsAppViewService {
   private stop: (() => void) | undefined;
+  /** Intenção atual do OBS (ligar/desligar): vale mesmo que chegue durante o carregamento do rrweb. */
+  private wanted = false;
   private rr: typeof import('rrweb') | null = null;
 
   start(): void {
-    bridge.obs.onAppView((on) => void (on ? this.begin() : this.end()));
+    bridge.obs.onAppView((on) => {
+      this.wanted = on;
+      void (on ? this.begin() : this.end());
+    });
     bridge.obs.onAppSnapshot(() => this.rr?.record.takeFullSnapshot(true));
   }
 
   private async begin(): Promise<void> {
     if (this.stop) return;
     this.rr ??= await import('rrweb');
-    if (this.stop) return;
+    if (this.stop || !this.wanted) return;
     this.stop = this.rr.record({
       emit: (event) => bridge.obs.appEvent({ base: document.baseURI, event }),
       // O app principal tem campos sensíveis (Configurações); a checagem de preço só tem filtros de busca.
