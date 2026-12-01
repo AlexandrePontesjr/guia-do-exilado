@@ -42,6 +42,9 @@ export interface ParsedItem {
   sockets?: string;
   mods: ItemMod[];
   corrupted: boolean;
+  /** "Twice Corrupted": corrompido duas vezes (também marca `corrupted`). */
+  twiceCorrupted: boolean;
+  sanctified: boolean;
   unidentified: boolean;
   mirrored: boolean;
   advanced: boolean;
@@ -64,6 +67,12 @@ function headerKind(words: string): { kind: ModKind; origin: ModOrigin } {
   const kind: ModKind = /prefix/.test(w) ? 'prefix' : /suffix/.test(w) ? 'suffix' : /implicit/.test(w) ? 'implicit' : /unique/.test(w) ? 'unique' : /rune/.test(w) ? 'rune' : /enchant/.test(w) ? 'enchant' : origin === 'desecrated' ? 'desecrated' : 'explicit';
   return { kind, origin };
 }
+/**
+ * Cabeçalho sem a palavra "Modifier": { Corruption Enhancement — Life } (melhoria de corrupção) e { Enhancement } (melhoria).
+ * Os dois são do tipo "enchant" no site de trade (como no PoE Overlay II).
+ */
+const ENHANCEMENT = /^\{\s*(Corruption Enhancement|Enhancement)\s*(?:—\s*(.+?))?\s*\}$/i;
+
 const RANGE = /([+-]?\d+(?:\.\d+)?)\((-?\d+(?:\.\d+)?)[-–](-?\d+(?:\.\d+)?)\)/g;
 
 function parseLine(line: string): { parts: ModPart[]; rolls: number[] } {
@@ -82,6 +91,9 @@ function parseLine(line: string): { parts: ModPart[]; rolls: number[] } {
   if (last < line.length) parts.push({ text: line.slice(last) });
   return { parts, rolls };
 }
+
+/** "Legacy of Silver(Amethyst-Topaz)": o intervalo de cores do Legado do Mago não faz parte do texto do modificador. */
+const LEGACY_RANGE = /\s*\((?:[^\d()\s]+)-(?:[^\d()\s]+)\)/;
 
 function cleanSuffix(line: string): { text: string; kind?: ModKind } {
   const m = /\s\((implicit|rune|enchant|desecrated|crafted|fractured)\)$/i.exec(line);
@@ -114,6 +126,8 @@ export function parseItem(raw: string): ParsedItem | null {
     properties: [],
     mods: [],
     corrupted: false,
+    twiceCorrupted: false,
+    sanctified: false,
     unidentified: false,
     mirrored: false,
     advanced: false,
@@ -125,10 +139,12 @@ export function parseItem(raw: string): ParsedItem | null {
   let afterItemLevel = false;
   for (const sec of sections.slice(1)) {
     const first = sec[0];
-    if (sec.length === 1 && /^(Corrupted|Unidentified|Mirrored)$/.test(first)) {
+    if (sec.length === 1 && /^(Corrupted|Twice Corrupted|Unidentified|Mirrored|Sanctified)$/.test(first)) {
       if (first === 'Corrupted') item.corrupted = true;
+      if (first === 'Twice Corrupted') item.corrupted = item.twiceCorrupted = true;
       if (first === 'Unidentified') item.unidentified = true;
       if (first === 'Mirrored') item.mirrored = true;
+      if (first === 'Sanctified') item.sanctified = true;
       continue;
     }
     if (first.startsWith('Item Level: ')) {
@@ -166,6 +182,12 @@ export function parseItem(raw: string): ParsedItem | null {
       item.advanced = true;
       let cur: ItemMod | null = null;
       for (const l of sec) {
+        const en = ENHANCEMENT.exec(l);
+        if (en) {
+          cur = { kind: 'enchant', origin: /^corruption/i.test(en[1]) ? 'corrupted' : undefined, tags: en[2], lines: [] };
+          item.mods.push(cur);
+          continue;
+        }
         const h = HEADER.exec(l);
         if (h) {
           const { kind, origin } = headerKind(h[1] || '');
@@ -185,7 +207,7 @@ export function parseItem(raw: string): ParsedItem | null {
           cur = { kind: 'explicit', lines: [] };
           item.mods.push(cur);
         }
-        const { text: t } = cleanSuffix(l.replace(/\s+—\s+Unscalable Value$/, ''));
+        const { text: t } = cleanSuffix(l.replace(/\s+—\s+Unscalable Value$/, '').replace(LEGACY_RANGE, ''));
         const { parts, rolls } = parseLine(t);
         cur.lines.push(parts);
         if (rolls.length) cur.roll = ((cur.roll ?? 0) * (cur.lines.length - 1) + rolls.reduce((a, b) => a + b, 0) / rolls.length) / cur.lines.length;
@@ -209,7 +231,7 @@ export function parseItem(raw: string): ParsedItem | null {
     // Ctrl+C básico: linhas de modificadores sem cabeçalho
     if (sec.every((l) => /\d|\(implicit\)|\(rune\)|\(enchant\)/.test(l))) {
       for (const l of sec) {
-        const { text: t, kind } = cleanSuffix(l);
+        const { text: t, kind } = cleanSuffix(l.replace(LEGACY_RANGE, ''));
         const { parts } = parseLine(t);
         item.mods.push({ kind: kind ?? (item.rarity === 'Unique' ? 'unique' : 'explicit'), lines: [parts] });
       }

@@ -121,11 +121,19 @@ export class PriceDataService {
 
   /** Id do site para um texto normalizado, preferindo os tipos na ordem dada. */
   statId(key: string, types: string[]): { id: string; text: string; type: string } | null {
-    const m = this.statByKey.get(key);
-    if (!m) return null;
-    for (const t of types) {
-      const hit = m.get(t);
-      if (hit) return { ...hit, type: t };
+    // O site traz "Has # Charm Slot" no singular; o item traz "Has 2 Charm Slots": sem achar, tenta com cada palavra no singular.
+    const words = key.split(' ');
+    const tries = [key];
+    words.forEach((w, i) => {
+      if (w.length > 3 && w.endsWith('s') && !w.includes('#')) tries.push([...words.slice(0, i), w.slice(0, -1), ...words.slice(i + 1)].join(' '));
+    });
+    for (const k of tries) {
+      const m = this.statByKey.get(k);
+      if (!m) continue;
+      for (const t of types) {
+        const hit = m.get(t);
+        if (hit) return { ...hit, type: t };
+      }
     }
     return null;
   }

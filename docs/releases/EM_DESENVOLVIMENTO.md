@@ -20,3 +20,12 @@ Notas do que já está no código mas ainda não saiu numa versão. Quando o aut
 
 - O tradutor de itens do cliente em português (desde a 0.5.4) agora também traduz as linhas de runa que o jogo escreve com `(rune)` (antes ficavam em português e o app não as lia) e o rótulo "Salvaguarda Rúnica" (Runic Ward). Testado por script com a cópia da issue e com 5 itens copiados no cliente em português (rotulos, bases, únicos, cabeçalhos Rompido/Profanado/Criou, faixas, runas).
 
+## Price check: varredura de itens corrompidos, fraturados e únicos (01/12/2026)
+
+Estudado o PoE Overlay II (PoE 2) instalado no PC do autor e comparado com o Exiled Exchange 2; casos de teste reais: Mageblood, Alpha's Howl, The Brass Dome e Breach Ring.
+- **Melhoria de corrupção:** o cabeçalho `{ Corruption Enhancement }` (e `{ Enhancement }`, `{ Melhoria de Corrupção }` em português) agora é lido como *enchant*. Antes caía em "formato desconhecido" e a linha virava explícita (era a linha errada do Mageblood/Alpha's Howl). Fica ligada por padrão e com a etiqueta CORROMPIDO.
+- **Corrompido duas vezes:** "Twice Corrupted" / "Corrompido Duas Vezes" é reconhecido; a busca manda `corrupted` e `twice_corrupted`, e os modificadores começam desligados (aviso na tela), como no EE2.
+- **Fraturado, craftado e profanado:** etiqueta de origem em cada modificador e, para esses, um botão "só este tipo / ou normal". "Ou normal" manda um grupo `count` (o modificador especial OU o normal, mínimo 1). Padrão: só o tipo especial, como antes. O site aceitou a consulta (testado).
+- **Únicos:** ligamos os modificadores de valor variável e as variantes; os de valor fixo e as runas ficam desligados. Mageblood: "Legacy of Silver/Gold/Sulphur" (variantes), "Has 2 Charm Slots" e o efeito dos Legados são reconhecidos (antes: 5 linhas não reconhecidas). O intervalo `(Amethyst-Topaz)` é ignorado e plurais ("Charm Slots") casam com o singular do site.
+- Falta: moedas no câmbio (valor errado), conferir tudo dentro do jogo.
+

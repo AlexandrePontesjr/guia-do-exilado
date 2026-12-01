@@ -87,6 +87,18 @@ export interface StatFilter {
   editor?: string;
   /** Escondido por padrão (somado num pseudo ou sem utilidade para o preço); aparece em "Ocultos". */
   hidden?: boolean;
+  /** Origem especial do modificador no item (mostrada como etiqueta): fraturado, craftado, profanado ou de corrupção. */
+  origin?: 'fractured' | 'crafted' | 'desecrated' | 'corrupted';
+  /**
+   * Id do mesmo modificador sem a origem especial (ex.: o "explicit" de um fraturado). Com `anyOrigin` ligado a busca aceita
+   * os dois (grupo "count" com mínimo 1): o modificador fraturado OU o normal.
+   */
+  alt?: string;
+  anyOrigin?: boolean;
+  /** A linha do item tem faixa de rolagem (valor variável). */
+  ranged?: boolean;
+  /** Variante do único (ex.: Legacy of Silver do Mageblood): sem número, só existe ou não. */
+  variant?: boolean;
 }
 
 /** Filtro numérico editável (mínimo e máximo), como os do Exiled Exchange 2. */
@@ -119,6 +131,8 @@ export interface ItemFilterState {
   /** Nível exigido (só o máximo conta). */
   reqLevel: NumFilter;
   corrupted: 'any' | 'yes' | 'no';
+  /** Corrompido duas vezes ("Twice Corrupted"). */
+  twiceCorrupted: 'any' | 'yes';
   /** Esconde itens espelhados. */
   noMirrored: boolean;
   /** Esconde itens santificados. */
@@ -165,6 +179,8 @@ export interface PricePlan {
   itemQuality: number;
   /** Quantas linhas do item não foram reconhecidas pelo site. */
   unmatched: string[];
+  /** Item corrompido duas vezes: os modificadores não entram na busca por padrão (o preço vem do tipo do item). */
+  statsIgnored?: boolean;
   /** Chave do dicionário (i18n) do motivo; `reasonArg` entra no lugar de {cls}. */
   reason?: string;
   reasonArg?: string;
@@ -406,6 +422,7 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
       sockets: nf(socketCount || null),
       reqLevel: { enabled: false, min: null, max: item.levelReq ?? null },
       corrupted: 'any',
+      twiceCorrupted: 'any',
       noMirrored: rarity === 'Normal' || rarity === 'Magic' || rarity === 'Rare',
       noSanctified: rarity === 'Normal' || rarity === 'Magic' || rarity === 'Rare',
       listed: '',
@@ -478,6 +495,7 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
   if (!plan.canToggleBase && !plan.fixedLabel) plan.fixedLabel = plan.baseType ?? plan.categoryLabel;
   // Waystone: corrompido não importa para o preço; nos demais, o estado do item.
   plan.filters.corrupted = isWaystone ? 'any' : item.corrupted ? 'yes' : 'no';
+  plan.filters.twiceCorrupted = !isWaystone && item.twiceCorrupted ? 'yes' : 'any';
 
   if (!plan.category && !plan.unique && !plan.filters.byBase && !plan.gem) {
     return { ...plan, mode: 'unsupported', reason: 'price.r.unsupported', reasonArg: item.itemClass || '?' };
@@ -501,20 +519,54 @@ export function buildPlan(item: ParsedItem, data: PriceDataService, range: numbe
         unmatched.push(text);
         continue;
       }
+      // Linha repetida sem número (ex.: dois "Legacy of Silver" do Mageblood): um filtro só.
+      if (values.length === 0 && stats.some((x) => x.tradeId === hit.id)) continue;
       const v = value(values);
-      const r = v === null ? { min: null as number | null, max: null as number | null } : withRange(v, range, bounds(parts));
+      const b = bounds(parts);
+      const r = v === null ? { min: null as number | null, max: null as number | null } : withRange(v, range, b);
+      // Origem especial (fraturado, craftado, profanado) ou melhoria de corrupção: etiqueta e, se houver, o id "normal" do mesmo mod.
+      const origin: StatFilter['origin'] =
+        hit.type === 'fractured' ? 'fractured' : hit.type === 'crafted' ? 'crafted' : hit.type === 'desecrated' ? 'desecrated' : hit.type === 'enchant' && mod.origin === 'corrupted' ? 'corrupted' : undefined;
+      const alt = origin === 'fractured' || origin === 'crafted' || origin === 'desecrated' ? (data.statId(key, ['explicit'])?.id ?? undefined) : undefined;
       // Num waystone os mods (dano extra dos monstros etc.) não definem o preço: ficam ocultos e desligados.
-      stats.push({ key, kind: 'stat', tradeId: hit.id, tag: hit.type as StatFilter['tag'], text, value: v, tier: mod.tier, roll: mod.roll, enabled: false, min: r.min, max: r.max, hidden: isWaystone || undefined });
+      stats.push({
+        key,
+        kind: 'stat',
+        tradeId: hit.id,
+        tag: hit.type as StatFilter['tag'],
+        text,
+        value: v,
+        tier: mod.tier,
+        roll: mod.roll,
+        enabled: false,
+        min: r.min,
+        max: r.max,
+        hidden: isWaystone || undefined,
+        origin,
+        alt: alt && alt !== hit.id ? alt : undefined,
+        anyOrigin: false,
+        ranged: !!b && b.hi > b.lo,
+        variant: isUnique && values.length === 0 && /^legacy of /i.test(text) ? true : undefined,
+      });
     }
   }
   // Únicos não usam pseudo-mods (o preço depende de cada mod); waystones só usam as propriedades.
   const pseudo = isWaystone || isUnique ? [] : pseudoFilters(stats, range);
   const props = isWaystone ? mapFilters(item, range) : propertyFilters(item, range);
   plan.stats = [...pseudo, ...props, ...stats];
-  // Únicos com poucos mods: todos marcados (o preço depende deles).
+  // Únicos: marcamos os modificadores de valor variável (o que diferencia um do outro) e as variantes (Legacy of Silver...);
+  // os de valor fixo e as runas não mudam o preço. Poucos mods e nenhum variável: todos marcados.
   if (isUnique) {
-    const visible = plan.stats.filter((s) => !s.hidden);
-    if (visible.length && visible.length <= 3) for (const s of visible) s.enabled = true;
+    const visible = plan.stats.filter((s) => !s.hidden && s.kind === 'stat' && s.tag !== 'rune');
+    for (const s of visible) s.enabled = !!s.ranged || !!s.variant;
+    if (!visible.some((s) => s.enabled) && visible.length && visible.length <= 3) for (const s of visible) s.enabled = true;
+  }
+  // Melhoria de corrupção: faz parte do preço (como no Exiled Exchange 2 e no PoE Overlay II).
+  for (const s of plan.stats) if (s.origin === 'corrupted' && !isWaystone) s.enabled = true;
+  // Corrompido duas vezes: o preço vem do tipo do item; nenhum modificador entra por padrão (dá para ligar à mão).
+  if (item.twiceCorrupted) {
+    plan.statsIgnored = true;
+    for (const s of plan.stats) if (s.kind === 'stat') s.enabled = false;
   }
   plan.unmatched = unmatched;
   return plan;
@@ -559,6 +611,7 @@ export function buildSearchQuery(plan: PricePlan, listing: Listing, currencyOpti
   setRange('misc_filters', 'gem_level', f.gemLevel);
   setRange('map_filters', 'map_tier', f.tier);
   if (f.corrupted !== 'any') set('misc_filters', 'corrupted', { option: f.corrupted === 'yes' ? 'true' : 'false' });
+  if (f.twiceCorrupted === 'yes' && f.corrupted === 'yes') set('misc_filters', 'twice_corrupted', { option: 'true' });
   if (f.noMirrored) set('misc_filters', 'mirrored', { option: 'false' });
   if (f.noSanctified && f.corrupted !== 'yes') set('misc_filters', 'sanctified', { option: 'false' });
   const cur = f.currency || currencyOption;
@@ -573,7 +626,10 @@ export function buildSearchQuery(plan: PricePlan, listing: Listing, currencyOpti
     if (s.option !== undefined) value['option'] = s.option;
     if (s.min !== null) value['min'] = s.min;
     if (s.max !== null) value['max'] = s.max;
-    if (s.kind === 'stat') list.push({ id: s.tradeId, value, disabled: false });
+    if (s.kind === 'stat' && s.anyOrigin && s.alt) {
+      // Fraturado/craftado/profanado OU normal: grupo "count" com pelo menos um.
+      (query['stats'] as unknown[]).push({ type: 'count', value: { min: 1 }, filters: [{ id: s.tradeId, value, disabled: false }, { id: s.alt, value, disabled: false }] });
+    } else if (s.kind === 'stat') list.push({ id: s.tradeId, value, disabled: false });
     else if (s.kind === 'prop') set('equipment_filters', s.propKey!, value);
     else set('map_filters', s.propKey!, value);
   }
