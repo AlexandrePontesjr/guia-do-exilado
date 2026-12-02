@@ -67,8 +67,9 @@ export class ShellComponent {
 
   constructor() {
     inject(HudSyncService).init(() => void this.router.navigateByUrl('/campanha'));
-    bridge.live.onFocusTab((searchId) => {
-      if (searchId) this.live.pendingEditId.set(searchId);
+    bridge.live.onFocusTab((payload) => {
+      if (typeof payload === 'string') this.live.pendingEditId.set(payload);
+      else if (payload && typeof payload === 'object') this.live.importModalSnapshot(payload);
       void this.router.navigateByUrl('/ferramentas?tab=live');
     });
   }

@@ -326,6 +326,11 @@
           }
         </span>
         <span class="grow"></span>
+        @if (p.mode === 'search' && !p.isWaystone && !p.gem) {
+          <button class="trade up-ico" (click)="openUpgrade()" [title]="'price.upgradeHint' | t" [attr.aria-label]="'price.upgrade' | t">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18V5M6 11l6-6 6 6M5 21h14" /></svg>
+          </button>
+        }
         @if (svc.tradeUrl()) {
           <button class="trade" (click)="addLive()" [title]="'price.liveSearchHint' | t">
             {{ (liveAdded() ? 'price.liveAdded' : 'price.liveSearch') | t }}

@@ -56,6 +56,7 @@ export interface TradeItemOption {
   name?: string;
   type: string;
   unique: boolean;
+  bulkId?: string;
 }
 interface RawStaticGroup {
   id: string;
@@ -99,6 +100,7 @@ export class PriceDataService {
   private optionStats: OptionStat[] = [];
   private uniqueByBase = new Map<string, string[]>();
   private allItems: TradeItemOption[] = [];
+  private allStaticItems: TradeItemOption[] = [];
   private allStats: TradeStatOption[] = [];
   private augmentList: Promise<Augment[]> | null = null;
   private anointData: Promise<AnointData> | undefined;
@@ -157,6 +159,7 @@ export class PriceDataService {
         const entry: StaticEntry = { id: e.id, text: e.text, image: e.image ? 'https://web.poecdn.com' + e.image : '', group: g.id };
         this.staticByText.set(e.text.toLowerCase(), entry);
         this.staticById.set(e.id, entry);
+        this.allStaticItems.push({ label: e.text, type: e.text, unique: false, bulkId: e.id });
       }
     }
     this.loaded.set(true);
@@ -205,11 +208,13 @@ export class PriceDataService {
     if (!q) return [];
     const starts: TradeItemOption[] = [];
     const contains: TradeItemOption[] = [];
-    for (const it of this.allItems) {
-      const l = it.label.toLowerCase();
-      if (l.startsWith(q)) starts.push(it);
-      else if (l.includes(q)) contains.push(it);
-      if (starts.length >= limit) break;
+    for (const list of [this.allStaticItems, this.allItems]) {
+      for (const it of list) {
+        const l = it.label.toLowerCase();
+        if (l.startsWith(q)) starts.push(it);
+        else if (l.includes(q)) contains.push(it);
+        if (starts.length >= limit) break;
+      }
     }
     return [...starts, ...contains].slice(0, limit);
   }

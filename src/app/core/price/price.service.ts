@@ -142,8 +142,15 @@ export class PriceService {
   }
 
   /** O jogador escolheu a liga: fica salva em Configurações e vale para as próximas checagens. */
-  pickLeague(id: string): void {
-    if (!id || id === this.league()) return;
+  async pickLeague(id: string): Promise<void> {
+    if (!id) {
+      this.cfg.patch('price', { league: '' });
+      this.league.set('');
+      this.values.clear();
+      await this.resolveLeague();
+      return;
+    }
+    if (id === this.league() && !this.autoLeague()) return;
     this.league.set(id);
     this.autoLeague.set(false);
     this.leagueFromSetting = true;

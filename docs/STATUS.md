@@ -26,7 +26,7 @@ não for "estado atual" tem lugar próprio, listado em "Onde está cada coisa".
 
 ## Em desenvolvimento (sem número)
 
-- **Mercado e modal `F7` (`feat/trade-market`):** atalho `F7` (e edição em Configurações → Atalhos), arrasto/duplo clique da modal, buscas salvas, editor rápido inline, edição avançada, busca padrão com e sem extensão no Chrome/Edge, espelhamento da aba `/live` aberta no navegador (aba **Ao vivo**, som e abertura automática no `F7` ao pingar) e teleporte 1-clique ao hideout.
+- **Mercado, modal `F7` e Perfis de Melhoria (`feat/trade-market`):** detalhes em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md) (inclui busca `weight`, perfis de melhoria por slot, busca de moedas/exchange, barra de liga/moeda/preço máximo e ordenação por clique).
 - A 0.6.5 está publicada; o que vier depois entra em [releases/EM_DESENVOLVIMENTO.md](releases/EM_DESENVOLVIMENTO.md). Regras de trabalho:
 pedir ao autor **textos reais copiados do jogo** antes de mexer em price check, leitura de item, regex ou idioma; "PoE Overlay" é o app de **PoE 2 instalado no PC do autor**
 (`%LOCALAPPDATA%\Programs\PoE Overlay II Standalone`, referência de comportamento; não copiar código). A issue #3 (cliente em português) está atendida (tradutor de item desde a 0.5.4,

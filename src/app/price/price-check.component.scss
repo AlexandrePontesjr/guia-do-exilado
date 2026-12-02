@@ -1904,8 +1904,28 @@ input.num[readonly] {
 }
 .matched {
   flex-wrap: nowrap;
+  gap: 5px;
   .m-l {
     white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .grow {
+    min-width: 0;
+  }
+  .trade,
+  .go {
+    flex: none;
+  }
+  .trade {
+    padding: 4px 7px;
+  }
+  .trade.up-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 6px;
   }
 }
 .est2 {

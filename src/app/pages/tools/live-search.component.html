@@ -34,6 +34,26 @@
         <p class="muted">{{ 'live.subtitle' | t }}</p>
       </div>
       <div class="top-btns">
+        @if (leagues().length || selectedLeague()) {
+          <div class="tb-league" [title]="'live.leagueHint' | t">
+            <app-select [options]="topbarLeagueOptions()" [value]="topbarLeagueValue()" (valueChange)="pickTopbarLeague($any($event))" [sort]="false" />
+          </div>
+        }
+        <div class="tb-currency" [title]="'live.currencyHint' | t">
+          <app-select [options]="topbarCurrencyOptions()" [value]="topbarCurrencyValue()" (valueChange)="pickTopbarCurrency($any($event))" [sort]="false" />
+          <input
+            class="tb-max"
+            type="number"
+            min="0"
+            step="any"
+            [placeholder]="'live.maxPriceShort' | t"
+            [title]="'live.maxPriceHint' | t"
+            [ngModel]="topbarMaxDraft()"
+            (ngModelChange)="topbarMaxDraft.set($event === '' || $event === null ? null : +$event)"
+            (blur)="commitTopbarMaxPrice()"
+            (keydown.enter)="commitTopbarMaxPrice()"
+          />
+        </div>
         <button class="btn small" type="button" (click)="openOfficial()">{{ 'live.openOfficial' | t }} ↗</button>
         @if (!live.extReady()) {
           <button class="btn small primary" type="button" (click)="extHelpOpen.set(!extHelpOpen())">{{ 'live.extSetupBtn' | t }}</button>
@@ -70,6 +90,35 @@
     <!-- Coluna esquerda: construtor de busca e buscas salvas -->
     <section class="card side-col">
       <div class="add-box">
+        <div class="subsec-head">
+          <span>{{ 'live.builderTitle' | t }}</span>
+          <div class="top-btns">
+            <button class="btn small" type="button" (click)="clearAll()" [title]="'live.clearResultsHint' | t">
+              <app-icon name="reset" [size]="14" />
+              {{ 'live.clearResults' | t }}
+            </button>
+            <button class="btn small" type="button" (click)="upgradeOpen.set(!upgradeOpen())">
+              <app-icon name="spark" [size]="14" />
+              {{ 'live.upgradeProfileBtn' | t }}
+            </button>
+          </div>
+        </div>
+
+        @if (upgradeOpen()) {
+          <div class="mod-group active">
+            <app-upgrade-picker
+              [league]="selectedLeague() || price.league()"
+              [category]="category()"
+              [defaultCurrency]="topbarCurrencyValue()"
+              [defaultMaxPrice]="topbarMaxPrice()"
+              [showCancel]="true"
+              [actionLabel]="'upgrade.applyBtn'"
+              (picked)="applyUpgradeProfile($event)"
+              (cancelled)="upgradeOpen.set(false)"
+            />
+          </div>
+        }
+
         <!-- Nome da busca + Liga -->
         <div class="qgrid">
           <input type="text" maxlength="60" [placeholder]="'live.namePh' | t" [ngModel]="quickLabel()" (ngModelChange)="quickLabel.set($event)" />
@@ -97,6 +146,8 @@
                     <span>{{ sug.label }}</span>
                     @if (sug.unique) {
                       <small class="uniq">{{ 'price.rarity.unique' | t }}</small>
+                    } @else if (sug.bulkId) {
+                      <small class="cur-tag">{{ 'live.currencyTag' | t }}</small>
                     }
                   </button>
                 </li>
@@ -124,6 +175,8 @@
                 @if (grp.mode === 'count') {
                   <input class="tiny-num" type="number" min="1" [placeholder]="'price.min' | t" [ngModel]="grp.minCount" (ngModelChange)="setGroupCount(grp.id, 'minCount', $event)" />
                   <input class="tiny-num" type="number" min="1" [placeholder]="'price.max' | t" [ngModel]="grp.maxCount" (ngModelChange)="setGroupCount(grp.id, 'maxCount', $event)" />
+                } @else if (grp.mode === 'weight') {
+                  <input class="tiny-num" type="number" step="any" [placeholder]="'price.min' | t" [ngModel]="grp.minCount" (ngModelChange)="setGroupCount(grp.id, 'minCount', $event)" />
                 }
                 @if (statGroups().length > 1) {
                   <button class="ic" type="button" (click)="removeStatGroup(grp.id); $event.stopPropagation()" [title]="'tools.remove' | t">
@@ -139,6 +192,9 @@
                   @if (f.options?.length) {
                     <app-select [options]="statOptionChoices(f)" [value]="f.option ?? ''" (valueChange)="setStatOption(grp.id, $index, $event)" />
                   } @else {
+                    @if (grp.mode === 'weight') {
+                      <input class="tiny-num" type="number" step="any" [placeholder]="'live.weightPh' | t" [ngModel]="f.weight ?? 1" (ngModelChange)="setStatWeight(grp.id, $index, $event)" />
+                    }
                     <input class="tiny-num" type="number" step="any" [placeholder]="'price.min' | t" [ngModel]="f.min" (ngModelChange)="setStatBound(grp.id, $index, 'min', $event)" />
                     <input class="tiny-num" type="number" step="any" [placeholder]="'price.max' | t" [ngModel]="f.max" (ngModelChange)="setStatBound(grp.id, $index, 'max', $event)" />
                   }
@@ -333,7 +389,18 @@
         </div>
 
         <div class="feed-ctrls">
+          @if (live.itemSort(); as isort) {
+            <button class="sort-pill" type="button" (click)="live.clearItemSort()" [title]="'live.clearSort' | t">
+              {{ 'live.sortField.' + isort.field | t }} {{ isort.dir === 'desc' ? '↓' : '↑' }} ×
+            </button>
+          }
           @if (resultTab() === 'std') {
+            @if (live.stdItems().length || live.stdQueryId() || live.activeSearchName() || live.stdError()) {
+              <button class="btn small" type="button" (click)="clearAll()" [title]="'live.clearResultsHint' | t">
+                <app-icon name="reset" [size]="14" />
+                {{ 'live.clearResults' | t }}
+              </button>
+            }
             <app-select [options]="sortOptions()" [value]="live.stdSort()" (valueChange)="live.changeStandardSort($any($event))" [sort]="false" />
             @if (stdSiteUrl()) {
               <button class="ic" type="button" (click)="openStdLive()" [title]="'live.openLive' | t">
@@ -360,7 +427,7 @@
       @if (resultTab() === 'std' && live.stdError(); as err) {
         <p class="err">{{ err }}</p>
       }
-      @let feedList = resultTab() === 'live' ? live.liveItems() : live.stdItems();
+      @let feedList = resultTab() === 'live' ? live.sortedLiveItems() : live.sortedStdItems();
       <div class="feed-list" [class]="'mode-' + live.settings().viewMode">
         @for (it of feedList; track it.uid) {
           @let vm = live.settings().viewMode;
@@ -380,10 +447,26 @@
                   <span class="f-base">{{ it.baseType }}</span>
                 }
                 @if (it.ilvl) {
-                  <span class="tag">{{ vm === 'default' ? 'iLvl ' : '' }}{{ it.ilvl }}</span>
+                  <button
+                    type="button"
+                    class="tag sort-tag"
+                    [class.on]="live.itemSort()?.field === 'ilvl'"
+                    (click)="live.toggleItemSort('ilvl')"
+                    [title]="'live.sortByHint' | t"
+                  >
+                    {{ vm === 'default' ? 'iLvl ' : '' }}{{ it.ilvl }}@if (live.itemSort()?.field === 'ilvl') {<span>{{ live.itemSort()!.dir === 'desc' ? ' ↓' : ' ↑' }}</span>}
+                  </button>
                 }
                 @if (it.dps) {
-                  <span class="tag">DPS {{ it.dps }}</span>
+                  <button
+                    type="button"
+                    class="tag sort-tag"
+                    [class.on]="live.itemSort()?.field === 'dps'"
+                    (click)="live.toggleItemSort('dps')"
+                    [title]="'live.sortByHint' | t"
+                  >
+                    DPS {{ it.dps }}@if (live.itemSort()?.field === 'dps') {<span>{{ live.itemSort()!.dir === 'desc' ? ' ↓' : ' ↑' }}</span>}
+                  </button>
                 }
                 @if (it.corrupted) {
                   <span class="tag bad">{{ vm === 'default' ? ('price.corrupted' | t) : 'Corr' }}</span>
@@ -432,7 +515,13 @@
             </div>
 
             <div class="f-right">
-              <div class="f-price" [title]="it.div !== null && it.currency !== 'divine' ? price.format(it.div) : ''">
+              <button
+                type="button"
+                class="f-price sort-price"
+                [class.on]="live.itemSort()?.field === 'price'"
+                (click)="live.toggleItemSort('price')"
+                [title]="(it.div !== null && it.currency !== 'divine' ? price.format(it.div) + ' · ' : '') + ('live.sortByHint' | t)"
+              >
                 @if (it.currencyImage) {
                   <img [src]="it.currencyImage" alt="" class="cur-ico" />
                 }
@@ -441,7 +530,10 @@
                 } @else {
                   <span class="muted">{{ 'live.noPrice' | t }}</span>
                 }
-              </div>
+                @if (live.itemSort()?.field === 'price') {
+                  <span class="sort-dir">{{ live.itemSort()!.dir === 'desc' ? '↓' : '↑' }}</span>
+                }
+              </button>
               @if (vm === 'default' && it.div !== null && it.currency !== 'divine') {
                 <span class="muted norm">({{ price.format(it.div) }})</span>
               }

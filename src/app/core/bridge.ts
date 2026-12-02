@@ -1,4 +1,6 @@
 import type { AppConfig, EnvInfo, HudSnapshot, LogEvent, PersistedState, WidgetCommand, WidgetKind, WidgetSnapshot } from './models';
+import type { ParsedItem } from './item-parser';
+import type { PricePlan } from './price/price-build';
 
 type Unsub = () => void;
 
@@ -94,11 +96,13 @@ export interface ExiladoLiveApi {
   whisper(token: string): Promise<PriceReply<unknown>>;
   focusGame(): void;
   addFromPrice(payload: { league: string; queryId: string; name: string; queryObj?: unknown }): void;
+  upgradeFromPrice(payload: { item: ParsedItem; plan: PricePlan; league: string }): void;
   onExtStatus(cb: (st: ExtBridgeStatus) => void): Unsub;
   onLiveTabs(cb: (tabs: LiveTabInfo[]) => void): Unsub;
   onLiveItems(cb: (ev: LiveItemsEvent) => void): Unsub;
-  onFocusTab(cb: (searchId?: string | null) => void): Unsub;
+  onFocusTab(cb: (payload?: unknown) => void): Unsub;
   onAddFromPrice(cb: (p: { league: string; queryId: string; name: string; queryObj?: unknown }) => void): Unsub;
+  onUpgradeFromPrice(cb: (p: { item: ParsedItem; plan: PricePlan; league: string }) => void): Unsub;
   listSearches(): Promise<unknown[]>;
   saveSearches(list: unknown[]): Promise<boolean>;
   onSearchesChanged(cb: (list: unknown[]) => void): Unsub;
@@ -107,7 +111,7 @@ export interface ExiladoLiveApi {
   focusModal(): void;
   blurModal(): void;
   onShowModal(cb: () => void): Unsub;
-  openAppSearch(searchId?: string): void;
+  openAppSearch(payload?: unknown): void;
   dragStartModal(): void;
   dragEndModal(): void;
   resetModalPos(): void;
@@ -272,11 +276,13 @@ function browserFallback(): ExiladoBridge {
       whisper: async () => ({ ok: false, error: 'Disponível só no aplicativo.' }),
       focusGame: () => {},
       addFromPrice: () => {},
+      upgradeFromPrice: () => {},
       onExtStatus: noop,
       onLiveTabs: noop,
       onLiveItems: noop,
       onFocusTab: noop,
       onAddFromPrice: noop,
+      onUpgradeFromPrice: noop,
       listSearches: async () => read<unknown[]>('gde.trade-searches.v1') ?? [],
       saveSearches: async (list) => (write('gde.trade-searches.v1', list), true),
       onSearchesChanged: noop,

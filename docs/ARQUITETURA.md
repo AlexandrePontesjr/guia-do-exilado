@@ -80,7 +80,7 @@ carregada num `iframe` dentro do OBS, que recebe os mesmos dados da janela real.
 | `core/` | Serviços: `LogWatcherService`, `GuideEngine`, `TimerService`, `LevelService`, `HudSyncService`, `ConfigService`, `DataService`, `MapInfoService`, i18n |
 | `pages/` | `campaign` (Progressão, Recompensas, Desempenho), `regex`, `maps`, `macros`, `settings`, `coming-soon` (Profit e Craft) |
 | `hud/`, `item/`, `macros/`, `quick-regex/`, `price/`, `trade-quick/` | Overlays do jogo (`price/` = checagem de preço; `trade-quick/` = modal F7 de buscas salvas do Mercado; lógica em `core/price/` e `core/live-search.service.ts`) |
-| `shared/` | Ícones, texto do guia, recompensas, selo do canal, `overlay-menu.scss` (visual comum dos menus rápidos de regex e macros), `hotkey-field` (campo de atalho) e `feature-settings` (painéis de ajustes de cada aba) |
+| `shared/` | Ícones, texto do guia, recompensas, selo do canal, `upgrade-picker.component.*` (seletor de perfis de melhoria com ícones em `public/icons/upgrade/`), `overlay-menu.scss` (visual comum dos menus rápidos de regex e macros), `hotkey-field` (campo de atalho) e `feature-settings` (painéis de ajustes de cada aba) |
 | `shell/` | Menu superior e barra de status |
 
 ### GuideEngine (`core/guide-engine.service.ts`)
@@ -114,7 +114,7 @@ Scripts de importação em `scripts/` (`node scripts/import-*.mjs`).
 
 - **Termos do jogo nas frases e nos textos livres (01/12/2026):** `core/game-terms.ts` (`GAME_TERMS`, `gameTermText`, `resolveGameMarkers`) resolve os marcadores `{g:chave:formas}` e `{n:Nome}` das chaves de i18n pelo idioma do jogo (`I18n.t`); `core/game-text.ts` + `DataService.localize()` trocam os termos em guias, campanha e builds. Regra em REGRAS 4.
 - **Regex por idioma do cliente:** `vendor-regex.ts` (`ptPattern`/`optPattern`, `lang`), `regex-library.ts` (`textPt`), `map-regex.ts` (`buildMapTokens(defs, 'pt')`) e `ptPatterns` em `public/data/map-mods.json` (`scripts/import-map-mods-pt.mjs`, texto do trade pt-BR). O idioma vem de `ui.gameNames`.
-- **Janela de preço:** `price/price-check.component.*` (chips, linhas de modificador com ícone via `IconsService`, barra fixa), `core/price/price-build.ts` (plano e consulta: `origin`, `alt`/`anyOrigin`, `twiceCorrupted`) e `price.service.ts` (câmbio por moeda de pagamento, ligas). Capturas sem o jogo: `GDE_SNAPSHOT_PRICE` + `GDE_SNAPSHOT_PRICE_WAIT`. Wireframes aprovados em `docs/wireframes/`.
+- **Janela de preço:** `price/price-check.component.*` (chips, linhas de modificador com ícone via `IconsService`, barra fixa), `core/price/price-build.ts` (plano e consulta: `origin`, `alt`/`anyOrigin`, `twiceCorrupted`), `core/price/upgrade-profiles.ts` (perfis enxutos de melhoria por slot e construtor puro) e `price.service.ts` (câmbio por moeda de pagamento, ligas). Capturas sem o jogo: `GDE_SNAPSHOT_PRICE` + `GDE_SNAPSHOT_PRICE_WAIT`. Wireframes aprovados em `docs/wireframes/`.
 - **Item copiado em português:** `core/item-lang.ts` (puro, testável) traduz o texto do item para o formato em inglês antes do `item-parser`:
   rótulos (tabela do cliente, EE2/MIT), modificadores (`buildStatMap`: texto pt → id do trade → texto en, com regex por candidato para
   números fixos e "-#") e nomes (`buildNameMap`: listas do trade em pt e en alinhadas por Needleman-Wunsch, + `names-pt.json`).

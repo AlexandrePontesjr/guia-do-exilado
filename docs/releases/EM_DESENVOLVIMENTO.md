@@ -1,3 +1,5 @@
 # Em desenvolvimento (sem número de versão)
 
-(nada ainda: tudo o que estava aqui saiu na 0.6.5)
+- **Mercado e modal `F7` (`feat/trade-market`):** buscador completo em **Ferramentas → Mercado** e modal no jogo (`F7`, editável em Configurações → Atalhos) com extensão opcional no navegador (`extension/`), espelho da aba `/live` aberta (aba **Ao vivo** com som e abertura automática ao pingar), buscas salvas, busca rápida inline, edição avançada e teleporte 1-clique ao hideout.
+- **Perfis de Melhoria (Upgrade Finder):** grupos `weight` no Trade 2 (`core/live-search.service.ts`), perfis enxutos por slot (`core/price/upgrade-profiles.ts` com sub-filtros combináveis de defesa e elemento), seletor `<app-upgrade-picker>` (`shared/upgrade-picker.component.*`) com ícones próprios em `public/icons/upgrade/`, atalho direto por ícone no `Ctrl+D` abrindo a modal `F7` e integração em **Ferramentas → Mercado**.
+- **Qualidade de vida no Mercado e `F7`:** seletor global de liga (com detecção automática), moeda padrão e preço máximo na barra superior, troca de moedas via `/api/trade2/exchange`, ordenação por clique em `iLvl`, `DPS` e `Preço`, sincronização do snapshot da `F7` para o **Editor completo**, e botão rápido para limpar busca ativa.

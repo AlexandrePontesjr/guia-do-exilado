@@ -619,6 +619,14 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     this.liveAdded.set(true);
   }
 
+  protected openUpgrade(): void {
+    const item = this.item();
+    const plan = this.plan();
+    const league = this.svc.league();
+    if (!item || !plan || plan.mode !== 'search') return;
+    bridge.live.upgradeFromPrice({ item, plan, league });
+  }
+
   protected openNinja(url: string): void {
     void bridge.files.openExternal(url);
   }

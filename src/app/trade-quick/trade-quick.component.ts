@@ -13,11 +13,13 @@ import {
   type LiveStatFilter,
   type LiveStatGroup,
 } from '../core/live-search.service';
-import type { Listing } from '../core/price/price-build';
+import type { ParsedItem } from '../core/item-parser';
+import type { Listing, PricePlan } from '../core/price/price-build';
 import { PriceDataService, type TradeItemOption, type TradeStatOption } from '../core/price/price-data.service';
 import { PriceService } from '../core/price/price.service';
 import { IconComponent } from '../shared/icon.component';
 import { SelectComponent, type SelectOption } from '../shared/select.component';
+import { UpgradePickerComponent } from '../shared/upgrade-picker.component';
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 10);
@@ -36,7 +38,7 @@ function toNum(v: unknown): number | null {
  */
 @Component({
   selector: 'app-trade-quick',
-  imports: [TPipe, FormsModule, IconComponent, SelectComponent],
+  imports: [TPipe, FormsModule, IconComponent, SelectComponent, UpgradePickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './trade-quick.component.html',
   styleUrl: './trade-quick.component.scss',
@@ -51,6 +53,7 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
   protected readonly hotkeyLabel = computed(() => this.cfg.config().hotkeys.tradeSearch || '');
   protected readonly searchFilter = signal('');
   protected readonly leagues = signal<{ id: string; text: string }[]>([]);
+  protected readonly suggestedLeague = signal('');
   protected readonly selectedLeague = signal('');
   protected readonly compact = signal(false);
   protected readonly dragging = signal(false);
@@ -77,7 +80,12 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
   protected readonly edModAc = signal(false);
   protected readonly edError = signal<string | null>(null);
 
+  // Perfis de Melhoria (Upgrade Finder)
+  protected readonly upgradeOpen = signal(false);
+  protected readonly upgradeRef = signal<{ item: ParsedItem; plan: PricePlan; league: string } | null>(null);
+
   private unsubShow: (() => void) | null = null;
+  private unsubUpgrade: (() => void) | null = null;
 
   protected readonly filteredSearches = computed(() => {
     const q = this.searchFilter().trim().toLowerCase();
@@ -102,6 +110,23 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
   protected readonly leagueOptions = computed<SelectOption[]>(() =>
     this.leagues().map((l) => ({ value: l.id, label: l.text })),
   );
+  protected readonly topbarLeagueValue = computed(() =>
+    this.price.autoLeague() ? '__auto__' : this.selectedLeague() || this.price.league() || '__auto__',
+  );
+  protected readonly topbarLeagueOptions = computed<SelectOption[]>(() => {
+    const autoName = this.price.autoLeague() ? this.price.league() : this.suggestedLeague();
+    const autoLabel = autoName ? this.i18n.t('live.leagueAuto', { league: autoName }) : this.i18n.t('price.leagueAuto');
+    return [{ value: '__auto__', label: autoLabel }, ...this.leagues().map((l) => ({ value: l.id, label: l.text }))];
+  });
+  protected readonly topbarCurrencyValue = computed(() => this.cfg.config().price.tradeCurrency ?? '');
+  protected readonly topbarMaxPrice = computed(() => this.cfg.config().price.tradeMaxPrice ?? null);
+  protected readonly topbarMaxDraft = signal<number | null>(this.cfg.config().price.tradeMaxPrice ?? null);
+  protected readonly topbarCurrencyOptions = computed<SelectOption[]>(() => [
+    { value: '', label: this.i18n.t('live.currencyDefaultAny') },
+    { value: 'exalted', label: 'Exalted' },
+    { value: 'chaos', label: 'Chaos' },
+    { value: 'divine', label: 'Divine' },
+  ]);
   protected readonly categoryOptions = computed<SelectOption[]>(() =>
     TRADE_CATEGORIES.map((c) => ({ value: c.value, label: c.value ? c.label : this.i18n.t(c.label) })),
   );
@@ -144,12 +169,23 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
     document.body.classList.add('hud-mode');
     this.unsubShow = bridge.live.onShowModal(() => {
       void this.live.reloadSearches();
+      this.price.syncLeague();
+      this.topbarMaxDraft.set(this.topbarMaxPrice());
       if (!this.leagues().length) void this.loadMeta();
+      else if (this.price.league()) this.selectedLeague.set(this.price.league());
       if (this.live.liveUnread() > 0 || (!this.live.stdItems().length && (this.live.liveItems().length || this.live.liveTabs().length))) {
         this.editorOpen.set(false);
+        this.upgradeOpen.set(false);
         this.resTab.set('live');
         this.live.markLiveRead();
       }
+    });
+    this.unsubUpgrade = bridge.live.onUpgradeFromPrice((p) => {
+      if (!p?.item) return;
+      this.upgradeRef.set(p);
+      this.editorOpen.set(false);
+      this.upgradeOpen.set(true);
+      if (p.league) this.selectedLeague.set(p.league);
     });
   }
 
@@ -159,6 +195,7 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.unsubShow?.();
+    this.unsubUpgrade?.();
   }
 
   private async loadMeta(): Promise<void> {
@@ -167,7 +204,44 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
     const r = await bridge.price.leagues();
     if (r.ok) {
       this.leagues.set(r.data.list);
+      this.suggestedLeague.set(r.data.suggested || '');
       if (!this.selectedLeague()) this.selectedLeague.set(this.price.league() || r.data.suggested || '');
+    }
+  }
+
+  protected async pickTopbarLeague(val: string): Promise<void> {
+    const nextId = val === '__auto__' ? '' : val;
+    await this.price.pickLeague(nextId);
+    const effective = this.price.league() || this.suggestedLeague() || (nextId || '');
+    if (!effective) return;
+    this.selectedLeague.set(effective);
+    if (this.editorOpen()) this.edLeague.set(effective);
+    if (this.upgradeRef()) this.upgradeRef.update((u) => (u ? { ...u, league: effective } : u));
+    if (!this.editorOpen() && !this.upgradeOpen() && this.resTab() === 'std' && this.live.stdQueryId()) {
+      void this.live.rerunSearch({ league: effective });
+    }
+  }
+
+  protected pickTopbarCurrency(val: '' | 'exalted' | 'chaos' | 'divine'): void {
+    this.cfg.patch('price', {
+      tradeCurrency: val,
+      ...(val === 'exalted' || val === 'chaos' ? { coreCurrency: val } : {}),
+    });
+    if (this.editorOpen()) this.edCurrency.set(val);
+    if (!this.editorOpen() && !this.upgradeOpen() && this.resTab() === 'std' && this.live.stdQueryId()) {
+      void this.live.rerunSearch({ currency: val, maxPrice: this.topbarMaxPrice() });
+    }
+  }
+
+  protected commitTopbarMaxPrice(raw?: unknown): void {
+    const val = raw !== undefined ? toNum(raw) : this.topbarMaxDraft();
+    const clean = val !== null && val > 0 ? val : null;
+    this.topbarMaxDraft.set(clean);
+    if (clean === this.topbarMaxPrice()) return;
+    this.cfg.patch('price', { tradeMaxPrice: clean });
+    if (this.editorOpen()) this.edMaxPrice.set(clean);
+    if (!this.editorOpen() && !this.upgradeOpen() && this.resTab() === 'std' && this.live.stdQueryId()) {
+      void this.live.rerunSearch({ currency: this.topbarCurrencyValue() || null, maxPrice: clean });
     }
   }
 
@@ -184,12 +258,23 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
   }
 
   protected openFullApp(searchId?: string): void {
-    bridge.live.openAppSearch(searchId);
+    if (searchId) {
+      bridge.live.openAppSearch(searchId);
+      return;
+    }
+    if (this.editorOpen() && !this.editingRaw()) {
+      const spec = this.buildReq();
+      if (spec) {
+        bridge.live.openAppSearch({ searchId: this.editingId(), spec });
+        return;
+      }
+    }
+    bridge.live.openAppSearch(this.live.exportSnapshot());
   }
 
   protected dragStart(ev: PointerEvent): void {
     if (ev.button !== 0) return;
-    if ((ev.target as HTMLElement | null)?.closest('button, input, select, a')) return;
+    if ((ev.target as HTMLElement | null)?.closest('button, input, select, a, app-select, .panel, [role="listbox"], [role="option"]')) return;
     (ev.currentTarget as HTMLElement).setPointerCapture(ev.pointerId);
     this.dragging.set(true);
     bridge.live.dragStartModal();
@@ -203,15 +288,53 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
   }
 
   protected resetPosition(ev: MouseEvent): void {
-    if ((ev.target as HTMLElement | null)?.closest('button, input, select, a')) return;
+    if ((ev.target as HTMLElement | null)?.closest('button, input, select, a, app-select, .panel, [role="listbox"], [role="option"]')) return;
     bridge.live.resetModalPos();
   }
 
   protected runSaved(s: LiveSearchEntry): void {
     this.editorOpen.set(false);
+    this.upgradeOpen.set(false);
     this.resTab.set('std');
     this.blurModal();
+    const lg = this.selectedLeague();
+    const cur = this.topbarCurrencyValue();
+    const maxP = this.topbarMaxPrice();
+    if (s.spec && ((lg && lg !== s.league) || cur || (maxP != null && maxP > 0))) {
+      void this.live.runStandardSearch(
+        {
+          ...s.spec,
+          ...(lg ? { league: lg } : {}),
+          ...(cur ? { currency: cur } : {}),
+          ...(maxP != null && maxP > 0 ? { maxPrice: maxP } : {}),
+        },
+        false,
+        this.live.stdSort(),
+        s.id,
+      );
+      return;
+    }
+    if (lg && lg !== s.league) {
+      void this.live.runSavedStandard({ ...s, league: lg });
+      return;
+    }
     void this.live.runSavedStandard(s);
+  }
+
+  protected openUpgrade(): void {
+    this.editorOpen.set(false);
+    this.upgradeOpen.update((v) => !v);
+  }
+
+  protected clearUpgradeRef(): void {
+    this.upgradeRef.set(null);
+  }
+
+  protected runUpgrade(req: DetailedLiveRequest): void {
+    this.upgradeOpen.set(false);
+    this.resTab.set('std');
+    this.blurModal();
+    void this.live.runStandardSearch(req, false);
   }
 
   protected setResTab(tab: 'std' | 'live'): void {
@@ -232,6 +355,7 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
   }
 
   protected openNew(): void {
+    this.upgradeOpen.set(false);
     this.editingId.set(null);
     this.editingRaw.set(null);
     this.edLabel.set('');
@@ -242,8 +366,8 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
     this.edRarity.set('');
     this.edListing.set('securable');
     this.edMinPrice.set(null);
-    this.edMaxPrice.set(null);
-    this.edCurrency.set('');
+    this.edMaxPrice.set(this.topbarMaxPrice());
+    this.edCurrency.set(this.cfg.config().price.tradeCurrency ?? '');
     this.edStatGroups.set([{ id: uid(), mode: 'and', minCount: 1, maxCount: null, filters: [] }]);
     this.edModQuery.set('');
     this.edError.set(null);
@@ -252,6 +376,7 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
 
   protected editSaved(s: LiveSearchEntry, ev: Event): void {
     ev.stopPropagation();
+    this.upgradeOpen.set(false);
     this.editingId.set(s.id);
     this.edError.set(null);
     if (!s.spec) {
@@ -266,7 +391,7 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
     this.edLabel.set(sp.label || s.name);
     this.edLeague.set(sp.league || s.league);
     if (sp.itemLabel) {
-      this.edPickedItem.set({ label: sp.itemLabel, ...(sp.name ? { name: sp.name } : {}), type: sp.type || '', unique: sp.rarity === 'unique' });
+      this.edPickedItem.set({ label: sp.itemLabel, ...(sp.name ? { name: sp.name } : {}), type: sp.type || '', unique: sp.rarity === 'unique', ...(sp.bulkId ? { bulkId: sp.bulkId } : {}) });
       this.edItemQuery.set(sp.itemLabel);
     } else {
       this.edPickedItem.set(null);
@@ -355,7 +480,7 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
     const picked = this.edPickedItem();
     const typed = this.edItemQuery().trim();
     const hasStats = this.edStatGroups().some((g) => g.filters.length > 0);
-    const hasPrice = this.edMinPrice() !== null || this.edMaxPrice() !== null;
+    const hasPrice = this.edMinPrice() !== null || this.edMaxPrice() !== null || !!this.edCurrency();
     if (!picked && !typed && !this.edCategory() && !this.edRarity() && !hasStats && !hasPrice) {
       this.edError.set(this.i18n.t('tradeModal.needCriteria'));
       return null;
@@ -367,6 +492,7 @@ export class TradeQuickComponent implements OnInit, OnDestroy {
       name: picked?.name,
       type: picked ? picked.type : typed || undefined,
       itemLabel: picked?.label,
+      bulkId: picked?.bulkId,
       category: this.edCategory() || undefined,
       rarity: this.edRarity() || undefined,
       listing: this.edListing(),

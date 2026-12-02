@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { bridge, type ExtBridgeStatus, type LiveItemsEvent, type LiveTabInfo } from './bridge';
-import { type Listing, type ListedOption } from './price/price-build';
+import { buildExchangeQuery, type Listing, type ListedOption } from './price/price-build';
 import { PriceDataService } from './price/price-data.service';
 import { cleanMarkup, toTip, type TipItem, type TradeItem, type TradeMod } from './price/price-tip';
 import { PriceService } from './price/price.service';
@@ -31,13 +31,14 @@ export interface LiveStatFilter {
   type: string;
   min: number | null;
   max: number | null;
+  weight?: number | null;
   option?: number | string | null;
   options?: { id: number | string; text: string }[];
 }
 
 export interface LiveStatGroup {
   id: string;
-  mode: 'and' | 'count' | 'not';
+  mode: 'and' | 'count' | 'not' | 'weight';
   minCount: number | null;
   maxCount: number | null;
   filters: LiveStatFilter[];
@@ -47,6 +48,7 @@ export interface DetailedLiveRequest {
   name?: string;
   type?: string;
   itemLabel?: string;
+  bulkId?: string;
   category?: string;
   rarity?: string;
   listing: Listing;
@@ -79,6 +81,43 @@ export interface DetailedLiveRequest {
 
 export type LiveViewMode = 'default' | 'compact' | 'compact2';
 export type LiveSortMode = 'price_asc' | 'price_desc' | 'indexed_desc';
+export type LiveItemSortField = 'ilvl' | 'dps' | 'price';
+export interface LiveItemSort {
+  field: LiveItemSortField;
+  dir: 'desc' | 'asc';
+}
+
+export interface TradeModalSnapshot {
+  searchId?: string | null;
+  spec?: DetailedLiveRequest | null;
+  items?: LiveFeedItem[];
+  total?: number;
+  queryId?: string;
+  league?: string;
+  ids?: string[];
+  sort?: LiveSortMode;
+  activeName?: string;
+  raw?: { league: string; queryObj: unknown; name: string; searchId?: string } | null;
+}
+
+function itemSortValue(it: LiveFeedItem, field: LiveItemSortField): number | null {
+  if (field === 'ilvl') return it.ilvl;
+  if (field === 'dps') return it.dps;
+  return it.amount > 0 ? (it.div ?? it.amount) : null;
+}
+
+function sortFeedList(list: LiveFeedItem[], sort: LiveItemSort | null): LiveFeedItem[] {
+  if (!sort) return list;
+  const { field, dir } = sort;
+  return [...list].sort((a, b) => {
+    const va = itemSortValue(a, field);
+    const vb = itemSortValue(b, field);
+    if (va === null && vb === null) return 0;
+    if (va === null) return 1;
+    if (vb === null) return -1;
+    return dir === 'desc' ? vb - va : va - vb;
+  });
+}
 
 export const TRADE_CATEGORIES: { value: string; label: string }[] = [
   { value: '', label: 'live.categoryAny' },
@@ -193,6 +232,7 @@ export function buildDetailedTradeQuery(req: DetailedLiveRequest, sort: LiveSort
         if (f.option !== undefined && f.option !== null && f.option !== '') val['option'] = f.option;
         if (f.min !== null && f.min !== undefined && !Number.isNaN(f.min)) val['min'] = f.min;
         if (f.max !== null && f.max !== undefined && !Number.isNaN(f.max)) val['max'] = f.max;
+        if (g.mode === 'weight') val['weight'] = f.weight ?? 1;
         return { id: f.id, value: val, disabled: false };
       });
     if (!flt.length) continue;
@@ -202,6 +242,8 @@ export function buildDetailedTradeQuery(req: DetailedLiveRequest, sort: LiveSort
       if (g.minCount != null && g.minCount > 0) cnt['min'] = g.minCount;
       if (g.maxCount != null && g.maxCount > 0) cnt['max'] = g.maxCount;
       grp['value'] = Object.keys(cnt).length ? cnt : { min: 1 };
+    } else if (g.mode === 'weight') {
+      grp['value'] = { min: g.minCount ?? 1 };
     }
     stats.push(grp);
   }
@@ -252,6 +294,16 @@ export interface LiveFeedItem {
   buying?: boolean;
   bought?: 'hideout' | 'whisper' | 'copied' | null;
   buyError?: string | null;
+}
+
+interface RawExchangeResult {
+  id?: string;
+  listing: {
+    indexed: string;
+    offers: { exchange: { currency: string; amount: number }; item: { amount: number; stock: number } }[];
+    account: { name: string; lastCharacterName?: string; online?: { status?: string } | null };
+    whisper?: string;
+  };
 }
 
 interface RawLiveListing {
@@ -351,6 +403,7 @@ export class LiveSearchService {
   readonly extStatus = signal<ExtBridgeStatus>({ connected: false, loggedIn: false, port: 0 });
   readonly extReady = computed(() => this.extStatus().connected && this.extStatus().loggedIn);
   readonly pendingEditId = signal<string | null>(null);
+  readonly pendingSpec = signal<DetailedLiveRequest | null>(null);
 
   // Feed espelhado das abas /live abertas no navegador
   readonly liveTabs = signal<LiveTabInfo[]>([]);
@@ -366,6 +419,9 @@ export class LiveSearchService {
   readonly stdLeague = signal('');
   readonly stdIds = signal<string[]>([]);
   readonly stdSort = signal<LiveSortMode>('price_asc');
+  readonly itemSort = signal<LiveItemSort | null>(null);
+  readonly sortedStdItems = computed(() => sortFeedList(this.stdItems(), this.itemSort()));
+  readonly sortedLiveItems = computed(() => sortFeedList(this.liveItems(), this.itemSort()));
   readonly activeSearchId = signal<string | null>(null);
   readonly activeSearchName = signal('');
   readonly stdHasMore = computed(() => this.stdItems().length < this.stdIds().length);
@@ -473,6 +529,7 @@ export class LiveSearchService {
     replaceId?: string | null,
   ): Promise<{ ok: true; entry?: LiveSearchEntry } | { ok: false; error: string }> {
     this.stdSort.set(sort);
+    this.itemSort.set(null);
     this.lastStdReq = structuredClone(req);
     this.lastStdRaw = null;
     const payload = buildDetailedTradeQuery(req, sort);
@@ -490,6 +547,37 @@ export class LiveSearchService {
     try {
       await this.data.load().catch(() => null);
       await this.price.prepare().catch(() => null);
+      const wantEntry = req.bulkId
+        ? this.data.currency(req.bulkId)
+        : !req.category && !req.name && !req.statGroups?.some((g) => g.filters.length) && req.type
+          ? this.data.currency(req.type)
+          : undefined;
+      if (wantEntry) {
+        const have = [req.currency, this.price.core(), 'divine', 'chaos', 'exalted'].filter(
+          (h, i, a): h is string => !!h && a.indexOf(h) === i && h !== wantEntry.id,
+        );
+        const exQuery = buildExchangeQuery(wantEntry.id, have, req.listing);
+        const r = await bridge.price.exchange(req.league, exQuery);
+        if (!r.ok) {
+          this.stdError.set(r.error);
+          return { ok: false, error: r.error };
+        }
+        this.stdTotal.set(r.data.total);
+        this.stdQueryId.set(r.data.id);
+        this.stdIds.set([]);
+        const rows = this.mapExchangeListings(r.data.result as RawExchangeResult[], wantEntry, req.league, r.data.id, label, sort, req.maxPrice);
+        this.stdItems.set(rows);
+        let entry: LiveSearchEntry | undefined;
+        if (saveEntry) {
+          entry = this.saveSpec({ ...req, bulkId: wantEntry.id }, r.data.id, exQuery, replaceId, r.data.total);
+          this.activeSearchId.set(entry.id);
+          this.activeSearchName.set(entry.name);
+        } else if (replaceId) {
+          this.stampRun(replaceId, r.data.id, r.data.total);
+        }
+        return { ok: true, entry };
+      }
+
       const r = await bridge.live.search(req.league, payload);
       if (!r.ok) {
         this.stdError.set(r.error);
@@ -523,6 +611,7 @@ export class LiveSearchService {
 
   async changeStandardSort(sort: LiveSortMode): Promise<void> {
     this.stdSort.set(sort);
+    this.itemSort.set(null);
     if (this.lastStdReq) {
       await this.runStandardSearch(this.lastStdReq, false, sort, this.activeSearchId());
       return;
@@ -535,7 +624,88 @@ export class LiveSearchService {
     }
   }
 
+  toggleItemSort(field: LiveItemSortField): void {
+    this.itemSort.update((cur) =>
+      cur?.field === field ? { field, dir: cur.dir === 'desc' ? 'asc' : 'desc' } : { field, dir: 'desc' },
+    );
+  }
+
+  clearItemSort(): void {
+    this.itemSort.set(null);
+  }
+
+  clearStandardSearch(): void {
+    this.stdBusy.set(false);
+    this.stdError.set(null);
+    this.stdItems.set([]);
+    this.stdTotal.set(0);
+    this.stdIds.set([]);
+    this.stdQueryId.set('');
+    this.stdLeague.set('');
+    this.activeSearchId.set(null);
+    this.activeSearchName.set('');
+    this.itemSort.set(null);
+    this.lastStdReq = null;
+    this.lastStdRaw = null;
+  }
+
+  exportSnapshot(searchId?: string | null): TradeModalSnapshot {
+    return {
+      searchId: searchId ?? this.activeSearchId(),
+      spec: this.lastStdReq ? structuredClone(this.lastStdReq) : null,
+      items: this.stdItems(),
+      total: this.stdTotal(),
+      queryId: this.stdQueryId(),
+      league: this.stdLeague(),
+      ids: this.stdIds(),
+      sort: this.stdSort(),
+      activeName: this.activeSearchName(),
+      raw: this.lastStdRaw ? structuredClone(this.lastStdRaw) : null,
+    };
+  }
+
+  importModalSnapshot(snap: TradeModalSnapshot): void {
+    if (snap.spec) {
+      const spec = structuredClone(snap.spec);
+      this.pendingSpec.set(spec);
+      this.lastStdReq = structuredClone(spec);
+      this.lastStdRaw = null;
+    } else if (snap.searchId) {
+      this.pendingEditId.set(snap.searchId);
+    }
+    if (snap.items?.length || snap.queryId) {
+      this.stdError.set(null);
+      this.itemSort.set(null);
+      this.stdItems.set(snap.items ?? []);
+      this.stdTotal.set(snap.total ?? 0);
+      this.stdQueryId.set(snap.queryId ?? '');
+      this.stdLeague.set(snap.league ?? '');
+      this.stdIds.set(snap.ids ?? []);
+      if (snap.sort) this.stdSort.set(snap.sort);
+      this.activeSearchId.set(snap.searchId ?? null);
+      this.activeSearchName.set(snap.activeName ?? (snap.spec ? defaultLabelOf(snap.spec) : ''));
+      if (!snap.spec && snap.raw) this.lastStdRaw = structuredClone(snap.raw);
+    }
+  }
+
+  async rerunSearch(patch: { league?: string; currency?: string | null; maxPrice?: number | null }): Promise<void> {
+    if (this.lastStdReq) {
+      const next: DetailedLiveRequest = {
+        ...this.lastStdReq,
+        ...(patch.league ? { league: patch.league.trim() } : {}),
+        ...(patch.currency !== undefined ? { currency: patch.currency || undefined } : {}),
+        ...(patch.maxPrice !== undefined ? { maxPrice: patch.maxPrice } : {}),
+      };
+      await this.runStandardSearch(next, false, this.stdSort(), this.activeSearchId());
+      return;
+    }
+    if (this.lastStdRaw && patch.league?.trim()) {
+      await this.runRawStandard(patch.league.trim(), this.lastStdRaw.queryObj, this.lastStdRaw.name, this.lastStdRaw.searchId);
+    }
+  }
+
   private async runRawStandard(league: string, payload: unknown, name: string, searchId?: string): Promise<boolean> {
+    this.itemSort.set(null);
     this.stdBusy.set(true);
     this.stdError.set(null);
     this.stdItems.set([]);
@@ -824,6 +994,70 @@ export class LiveSearchService {
     const name = item.itemName !== item.baseType && item.baseType ? `${item.itemName} ${item.baseType}` : item.itemName || item.baseType;
     const price = item.amount > 0 ? ` listed for ${item.amount} ${item.currencyText}` : '';
     return `@${target} Hi, I would like to buy your ${name}${price} in ${item.league}`;
+  }
+
+  private mapExchangeListings(
+    rawList: RawExchangeResult[],
+    want: { id: string; text: string; image: string },
+    league: string,
+    queryId: string,
+    searchName: string,
+    sort: LiveSortMode,
+    maxPrice?: number | null,
+  ): LiveFeedItem[] {
+    const now = Date.now();
+    const url = `https://www.pathofexile.com/trade2/exchange/poe2/${encodeURIComponent(league)}/${encodeURIComponent(queryId)}`;
+    const out: LiveFeedItem[] = [];
+    for (const r of rawList) {
+      const offer = r.listing?.offers?.[0];
+      if (!offer || !offer.item.amount) continue;
+      const cur = this.data.currency(offer.exchange.currency);
+      const rate = Math.round((offer.exchange.amount / offer.item.amount) * 100) / 100;
+      if (maxPrice != null && maxPrice > 0 && rate > maxPrice) continue;
+      const status: LiveFeedItem['status'] = r.listing.account?.online ? (r.listing.account.online.status === 'afk' ? 'afk' : 'online') : 'offline';
+      const acc = r.listing.account?.name ?? '';
+      const ign = r.listing.account?.lastCharacterName ?? '';
+      const payText = cur?.text ?? offer.exchange.currency;
+      const whisper =
+        r.listing.whisper ||
+        (ign || acc ? `@${ign || acc} Hi, I'd like to buy your ${offer.item.amount} ${want.text} for ${offer.exchange.amount} ${payText} in ${league}` : '');
+      out.push({
+        uid: uid(),
+        searchId: 'std',
+        searchName,
+        league,
+        queryId,
+        url,
+        listingId: r.id || uid(),
+        itemName: want.text,
+        baseType: '',
+        rarity: 'currency',
+        icon: want.image,
+        ilvl: null,
+        corrupted: false,
+        mirrored: false,
+        dps: null,
+        amount: rate,
+        currency: offer.exchange.currency,
+        currencyText: payText,
+        currencyImage: cur?.image ?? '',
+        div: this.price.toDiv(offer.exchange.currency, rate),
+        instant: false,
+        hideoutToken: '',
+        whisperToken: '',
+        whisperText: whisper,
+        account: acc,
+        ign,
+        status,
+        indexed: r.listing.indexed,
+        mods: [`${offer.item.amount}× ${want.text} ⇄ ${offer.exchange.amount}× ${payText}`, `Stock: ${offer.item.stock}`],
+        tip: null,
+        receivedAt: now,
+      });
+    }
+    if (sort === 'price_desc') out.sort((a, b) => (b.div ?? -Infinity) - (a.div ?? -Infinity));
+    else if (sort === 'price_asc') out.sort((a, b) => (a.div ?? Infinity) - (b.div ?? Infinity));
+    return out.slice(0, 60);
   }
 
   private async mapListings(rawItems: RawLiveListing[], searchId: string, searchName: string, league: string, queryId: string): Promise<LiveFeedItem[]> {

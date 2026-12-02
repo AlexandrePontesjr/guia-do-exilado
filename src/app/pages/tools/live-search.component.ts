@@ -22,6 +22,7 @@ import { PriceDataService, type TradeItemOption, type TradeStatOption } from '..
 import { PriceService } from '../../core/price/price.service';
 import { IconComponent } from '../../shared/icon.component';
 import { SelectComponent, type SelectOption } from '../../shared/select.component';
+import { UpgradePickerComponent } from '../../shared/upgrade-picker.component';
 
 type EquipKey = 'dps' | 'pdps' | 'edps' | 'ar' | 'ev' | 'es' | 'spirit' | 'sockets';
 type MiscNumKey = 'ilvl' | 'quality' | 'reqLevel' | 'gemLevel' | 'mapTier';
@@ -47,7 +48,7 @@ function toNum(v: unknown): number | null {
  */
 @Component({
   selector: 'app-live-search',
-  imports: [TPipe, FormsModule, IconComponent, SelectComponent],
+  imports: [TPipe, FormsModule, IconComponent, SelectComponent, UpgradePickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './live-search.component.html',
   styleUrl: './live-search.component.scss',
@@ -61,8 +62,10 @@ export class LiveSearchComponent implements OnInit {
 
   protected readonly hotkeyLabel = computed(() => this.cfg.config().hotkeys.tradeSearch || '');
   protected readonly extHelpOpen = signal(false);
+  protected readonly upgradeOpen = signal(false);
   protected readonly resultTab = signal<'std' | 'live'>('std');
   protected readonly leagues = signal<{ id: string; text: string }[]>([]);
+  protected readonly suggestedLeague = signal('');
   protected readonly selectedLeague = signal('');
 
   protected readonly viewModes: { id: LiveViewMode; icon: string; title: string }[] = [
@@ -152,6 +155,23 @@ export class LiveSearchComponent implements OnInit {
   protected readonly leagueOptions = computed<SelectOption[]>(() =>
     this.leagues().map((l) => ({ value: l.id, label: l.text })),
   );
+  protected readonly topbarCurrencyValue = computed(() => this.cfg.config().price.tradeCurrency ?? '');
+  protected readonly topbarMaxPrice = computed(() => this.cfg.config().price.tradeMaxPrice ?? null);
+  protected readonly topbarMaxDraft = signal<number | null>(this.cfg.config().price.tradeMaxPrice ?? null);
+  protected readonly topbarCurrencyOptions = computed<SelectOption[]>(() => [
+    { value: '', label: this.i18n.t('live.currencyDefaultAny') },
+    { value: 'exalted', label: 'Exalted' },
+    { value: 'chaos', label: 'Chaos' },
+    { value: 'divine', label: 'Divine' },
+  ]);
+  protected readonly topbarLeagueValue = computed(() =>
+    this.price.autoLeague() ? '__auto__' : this.selectedLeague() || this.price.league() || '__auto__',
+  );
+  protected readonly topbarLeagueOptions = computed<SelectOption[]>(() => {
+    const autoName = this.price.autoLeague() ? this.price.league() : this.suggestedLeague();
+    const autoLabel = autoName ? this.i18n.t('live.leagueAuto', { league: autoName }) : this.i18n.t('price.leagueAuto');
+    return [{ value: '__auto__', label: autoLabel }, ...this.leagues().map((l) => ({ value: l.id, label: l.text }))];
+  });
 
   protected readonly categoryOptions = computed<SelectOption[]>(() =>
     TRADE_CATEGORIES.map((c) => ({ value: c.value, label: c.value ? c.label : this.i18n.t(c.label) })),
@@ -198,6 +218,7 @@ export class LiveSearchComponent implements OnInit {
   protected readonly groupModeOptions = computed<SelectOption[]>(() => [
     { value: 'and', label: this.i18n.t('live.modGroupType.and') },
     { value: 'count', label: this.i18n.t('live.modGroupType.count') },
+    { value: 'weight', label: this.i18n.t('live.modGroupType.weight') },
     { value: 'not', label: this.i18n.t('live.modGroupType.not') },
   ]);
 
@@ -209,6 +230,9 @@ export class LiveSearchComponent implements OnInit {
 
   constructor() {
     effect(() => {
+      this.topbarMaxDraft.set(this.topbarMaxPrice());
+    });
+    effect(() => {
       const id = this.live.pendingEditId();
       if (!id) return;
       const entry = this.live.searches().find((s) => s.id === id);
@@ -217,10 +241,18 @@ export class LiveSearchComponent implements OnInit {
         this.live.pendingEditId.set(null);
       }
     });
+    effect(() => {
+      const sp = this.live.pendingSpec();
+      if (!sp) return;
+      this.applyDetailedSpec(sp, null, sp.label || '');
+      this.live.pendingSpec.set(null);
+    });
   }
 
   ngOnInit(): void {
     this.activeGroupId.set(this.statGroups()[0].id);
+    this.priceCurrency.set(this.cfg.config().price.tradeCurrency ?? '');
+    this.maxPrice.set(this.topbarMaxPrice());
     void this.loadMeta();
   }
 
@@ -229,8 +261,37 @@ export class LiveSearchComponent implements OnInit {
     const r = await bridge.price.leagues();
     if (r.ok) {
       this.leagues.set(r.data.list);
+      this.suggestedLeague.set(r.data.suggested || '');
       if (!this.selectedLeague()) this.selectedLeague.set(this.price.league() || r.data.suggested || '');
     }
+  }
+
+  protected async pickTopbarLeague(val: string): Promise<void> {
+    const nextId = val === '__auto__' ? '' : val;
+    await this.price.pickLeague(nextId);
+    const effective = this.price.league() || this.suggestedLeague() || (nextId || '');
+    if (!effective) return;
+    this.selectedLeague.set(effective);
+    if (this.live.stdQueryId()) void this.live.rerunSearch({ league: effective });
+  }
+
+  protected pickTopbarCurrency(val: '' | 'exalted' | 'chaos' | 'divine'): void {
+    this.cfg.patch('price', {
+      tradeCurrency: val,
+      ...(val === 'exalted' || val === 'chaos' ? { coreCurrency: val } : {}),
+    });
+    this.priceCurrency.set(val);
+    if (this.live.stdQueryId()) void this.live.rerunSearch({ currency: val, maxPrice: this.topbarMaxPrice() });
+  }
+
+  protected commitTopbarMaxPrice(raw?: unknown): void {
+    const val = raw !== undefined ? toNum(raw) : this.topbarMaxDraft();
+    const clean = val !== null && val > 0 ? val : null;
+    this.topbarMaxDraft.set(clean);
+    if (clean === this.topbarMaxPrice()) return;
+    this.cfg.patch('price', { tradeMaxPrice: clean });
+    this.maxPrice.set(clean);
+    if (this.live.stdQueryId()) void this.live.rerunSearch({ currency: this.topbarCurrencyValue() || null, maxPrice: clean });
   }
 
   protected openOfficial(): void {
@@ -291,8 +352,39 @@ export class LiveSearchComponent implements OnInit {
     }
   }
 
-  protected setGroupMode(groupId: string, mode: 'and' | 'count' | 'not'): void {
+  protected setGroupMode(groupId: string, mode: LiveStatGroup['mode']): void {
     this.statGroups.update((l) => l.map((g) => (g.id === groupId ? { ...g, mode } : g)));
+  }
+
+  protected setStatWeight(groupId: string, idx: number, raw: unknown): void {
+    const val = toNum(raw);
+    this.statGroups.update((l) =>
+      l.map((g) =>
+        g.id === groupId
+          ? { ...g, filters: g.filters.map((f, i) => (i === idx ? { ...f, weight: val } : f)) }
+          : g,
+      ),
+    );
+  }
+
+  protected applyUpgradeProfile(req: DetailedLiveRequest): void {
+    this.editingId.set(null);
+    this.quickLabel.set(req.label || '');
+    this.pickedItem.set(null);
+    this.itemQuery.set('');
+    this.itemAcOpen.set(false);
+    this.category.set(req.category || '');
+    this.rarity.set(req.rarity || '');
+    const groups = req.statGroups?.length
+      ? structuredClone(req.statGroups)
+      : [{ id: uid(), mode: 'and' as const, minCount: 1, maxCount: null, filters: [] }];
+    this.statGroups.set(groups);
+    this.activeGroupId.set(groups[groups.length - 1].id);
+    this.corrupted.set(req.corrupted ?? 'any');
+    if (req.maxPrice !== undefined) this.maxPrice.set(req.maxPrice);
+    if (req.currency !== undefined) this.priceCurrency.set(req.currency);
+    this.upgradeOpen.set(false);
+    this.formError.set(null);
   }
 
   protected setGroupCount(groupId: string, bound: 'minCount' | 'maxCount', raw: unknown): void {
@@ -394,21 +486,30 @@ export class LiveSearchComponent implements OnInit {
     this.sanctified.set('any');
     this.listing.set('securable');
     this.minPrice.set(null);
-    this.maxPrice.set(null);
-    this.priceCurrency.set('');
+    this.maxPrice.set(this.topbarMaxPrice());
+    this.priceCurrency.set(this.cfg.config().price.tradeCurrency ?? '');
     this.listed.set('');
     this.collapse.set(true);
     this.formError.set(null);
   }
 
+  protected clearAll(): void {
+    this.upgradeOpen.set(false);
+    this.clearDetailedFilters();
+    this.live.clearStandardSearch();
+  }
+
   protected editSearch(s: LiveSearchEntry): void {
     if (!s.spec) return;
-    const sp = s.spec;
-    this.editingId.set(s.id);
-    this.selectedLeague.set(sp.league || s.league);
-    this.quickLabel.set(sp.label || s.name);
+    this.applyDetailedSpec(s.spec, s.id, s.name, s.league);
+  }
+
+  private applyDetailedSpec(sp: DetailedLiveRequest, editId: string | null, fallbackName = '', fallbackLeague = ''): void {
+    this.editingId.set(editId);
+    this.selectedLeague.set(sp.league || fallbackLeague || this.selectedLeague());
+    this.quickLabel.set(sp.label || fallbackName);
     if (sp.itemLabel) {
-      this.pickedItem.set({ label: sp.itemLabel, ...(sp.name ? { name: sp.name } : {}), type: sp.type || '', unique: sp.rarity === 'unique' });
+      this.pickedItem.set({ label: sp.itemLabel, ...(sp.name ? { name: sp.name } : {}), type: sp.type || '', unique: sp.rarity === 'unique', ...(sp.bulkId ? { bulkId: sp.bulkId } : {}) });
       this.itemQuery.set(sp.itemLabel);
     } else {
       this.pickedItem.set(null);
@@ -472,7 +573,7 @@ export class LiveSearchComponent implements OnInit {
       this.mirrored() !== 'any' ||
       this.sanctified() !== 'any';
     const hasStats = this.statGroups().some((g) => g.filters.length > 0);
-    const hasPrice = this.minPrice() !== null || this.maxPrice() !== null;
+    const hasPrice = this.minPrice() !== null || this.maxPrice() !== null || !!this.priceCurrency();
 
     if (!picked && !typed && !this.category() && !this.rarity() && !hasStats && !hasEquip && !hasMisc && !hasPrice) {
       this.formError.set(this.i18n.t('tradeModal.needCriteriaFull'));
@@ -485,6 +586,7 @@ export class LiveSearchComponent implements OnInit {
       name: picked?.name,
       type: picked ? picked.type : typed || undefined,
       itemLabel: picked?.label,
+      bulkId: picked?.bulkId,
       category: this.category() || undefined,
       rarity: this.rarity() || undefined,
       listing: this.listing(),
@@ -519,6 +621,27 @@ export class LiveSearchComponent implements OnInit {
 
   protected async runSavedStandard(s: LiveSearchEntry): Promise<void> {
     this.resultTab.set('std');
+    const lg = this.selectedLeague();
+    const cur = this.topbarCurrencyValue();
+    const maxP = this.topbarMaxPrice();
+    if (s.spec && ((lg && lg !== s.league) || cur || (maxP != null && maxP > 0))) {
+      await this.live.runStandardSearch(
+        {
+          ...s.spec,
+          ...(lg ? { league: lg } : {}),
+          ...(cur ? { currency: cur } : {}),
+          ...(maxP != null && maxP > 0 ? { maxPrice: maxP } : {}),
+        },
+        false,
+        this.live.stdSort(),
+        s.id,
+      );
+      return;
+    }
+    if (lg && lg !== s.league) {
+      await this.live.runSavedStandard({ ...s, league: lg });
+      return;
+    }
     await this.live.runSavedStandard(s);
   }
 

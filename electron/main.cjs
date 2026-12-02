@@ -76,7 +76,7 @@ function priceWidth() {
   return Math.round((441 / PRICE_FONT_BOOST) * priceZoom());
 }
 function tradeSize() {
-  return { width: Math.round(920 * priceZoom()), height: Math.round(640 * priceZoom()) };
+  return { width: Math.round(1080 * priceZoom()), height: Math.round(700 * priceZoom()) };
 }
 /** Tamanho do texto da janela principal (Configurações → Idioma e texto). */
 function appZoom() {
@@ -1723,16 +1723,17 @@ function endTradeDrag(save = true) {
   }
 }
 
-function showTradeModal() {
+function showTradeModal(force = false) {
   if (!tradeWin || tradeWin.isDestroyed()) return;
   const fg = foregroundInfo();
   const ours = !!tradeWin && !tradeWin.isDestroyed() && tradeWin.isFocused();
-  if (fg.available && !fg.poeFocused && !ours) return;
+  if (!force && fg.available && !fg.poeFocused && !ours) return;
   closeMacroMenu();
   closeRegexMenu();
   hideItem();
   hidePrice();
   if (fg.poeFocused) tradeState.gameHwnd = foregroundHandle();
+  else if (!tradeState.gameHwnd && lastPoeHwnd) tradeState.gameHwnd = lastPoeHwnd;
   tradeState.visible = true;
   tradeState.shownAt = Date.now();
   tradeState.guardUntil = Date.now() + 1200;
@@ -2204,6 +2205,12 @@ function registerIpc() {
   ipcMain.on('live:add-from-price', (_e, payload) => {
     send(mainWin, 'live:add-from-price', payload);
   });
+  ipcMain.on('live:upgrade-from-price', (_e, payload) => {
+    if (!tradeWin || tradeWin.isDestroyed()) return;
+    hidePrice();
+    showTradeModal(true);
+    send(tradeWin, 'live:upgrade-from-price', payload);
+  });
   ipcMain.handle('trade:list', () => tradeSearches);
   ipcMain.handle('trade:save', (e, list) => {
     if (!Array.isArray(list)) return false;
@@ -2228,10 +2235,10 @@ function registerIpc() {
     tradeState.prevFg = null;
     tradeState.guardUntil = Date.now() + 1200;
   });
-  ipcMain.on('trade:open-app', (_e, searchId) => {
+  ipcMain.on('trade:open-app', (_e, payload) => {
     hideTradeModal();
     showMain();
-    send(mainWin, 'live:focus-tab', searchId || null);
+    send(mainWin, 'live:focus-tab', payload || null);
   });
   ipcMain.on('trade:drag-start', () => {
     if (!tradeWin || tradeWin.isDestroyed()) return;

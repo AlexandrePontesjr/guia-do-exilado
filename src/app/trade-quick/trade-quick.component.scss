@@ -42,6 +42,38 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+}
+
+.tb-right {
+  flex: none;
+}
+
+.tb-league,
+.tb-currency {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  app-select ::ng-deep .sel {
+    min-width: 0;
+    max-width: 175px;
+    padding: 3px 10px;
+    gap: 6px;
+    font-size: 12px;
+    border-color: #4b3a29;
+    background: #14100c;
+  }
+}
+
+.tb-max {
+  width: 60px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 12px;
+  text-align: center;
+  border-color: #4b3a29;
+  background: #14100c;
 }
 
 .title {
@@ -108,9 +140,14 @@
   font: inherit;
   font-size: 12px;
   cursor: pointer;
-  &:hover {
+  &:hover,
+  &.on {
     border-color: #8a5b32;
     color: #f4ebde;
+  }
+  &.on {
+    background: rgba(227, 178, 119, 0.16);
+    border-color: #e3b277;
   }
 }
 
@@ -134,7 +171,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 300px 1fr;
+  grid-template-columns: 260px minmax(0, 1fr);
 }
 
 .saved-col {
@@ -279,8 +316,10 @@ input {
 .main-col {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   min-height: 0;
-  padding: 8px 10px;
+  overflow: hidden;
+  padding: 8px 12px;
   gap: 8px;
 }
 
@@ -290,6 +329,7 @@ input {
   justify-content: space-between;
   gap: 8px;
   flex: none;
+  min-width: 0;
 }
 
 .qtabs {
@@ -297,10 +337,12 @@ input {
   align-items: center;
   gap: 6px;
   min-width: 0;
+  flex: 1;
   button {
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    min-width: 0;
     max-width: 240px;
     padding: 4px 10px;
     border-radius: 999px;
@@ -309,6 +351,11 @@ input {
     color: var(--muted);
     font: inherit;
     font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    &:first-child {
+      flex-shrink: 1;
+    }
     cursor: pointer;
     .qt-lbl {
       overflow: hidden;
@@ -360,6 +407,27 @@ input {
   align-items: center;
   gap: 6px;
   flex: none;
+  .sort-sel ::ng-deep .sel {
+    min-width: 0;
+    padding: 4px 10px;
+    gap: 6px;
+    font-size: 12px;
+  }
+}
+
+.sort-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #8a5b32;
+  background: rgba(227, 178, 119, 0.16);
+  color: #f4ebde;
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  &:hover {
+    border-color: #e3b277;
+  }
 }
 
 .res-list {
@@ -374,7 +442,7 @@ input {
 
 .r-item {
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
   gap: 10px;
   align-items: flex-start;
   padding: 8px 10px;
@@ -383,7 +451,7 @@ input {
   background: rgba(255, 255, 255, 0.025);
   .compact & {
     padding: 6px 8px;
-    grid-template-columns: 32px 1fr auto;
+    grid-template-columns: 32px minmax(0, 1fr) auto;
     gap: 8px;
   }
 }
@@ -445,7 +513,21 @@ input {
   padding: 0 5px;
   border-radius: 4px;
   border: 1px solid #3c3024;
+  background: transparent;
+  font-family: inherit;
   color: #cdbfa8;
+  &.sort-tag {
+    cursor: pointer;
+    &:hover {
+      border-color: #8a5b32;
+      color: #f4ebde;
+    }
+    &.on {
+      border-color: #e3b277;
+      background: rgba(227, 178, 119, 0.16);
+      color: #f4ebde;
+    }
+  }
   &.bad {
     border-color: rgba(232, 120, 92, 0.45);
     color: #e8785c;
@@ -505,6 +587,7 @@ input {
   flex-direction: column;
   align-items: flex-end;
   gap: 5px;
+  min-width: 0;
 }
 
 .r-price {
@@ -513,6 +596,28 @@ input {
   gap: 4px;
   color: #e8c99b;
   font-size: 13px;
+  white-space: nowrap;
+  &.sort-price {
+    padding: 2px 6px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+    &:hover {
+      border-color: #5a4733;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    &.on {
+      border-color: #e3b277;
+      background: rgba(227, 178, 119, 0.14);
+    }
+  }
+}
+
+.sort-dir {
+  font-size: 11px;
+  color: #e3b277;
 }
 
 .cur-ico {
@@ -707,6 +812,9 @@ input {
   }
   .uniq {
     color: #e2833c;
+  }
+  .cur-tag {
+    color: #e8c99b;
   }
 }
 

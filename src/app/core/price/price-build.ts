@@ -1,47 +1,6 @@
 import type { ItemMod, ModPart, ParsedItem } from '../item-parser';
 import { normalizeStat, type PriceDataService } from './price-data.service';
-
-/** Classe do item (linha "Item Class:") → categoria do site de trade. */
-const CLASS_TO_CATEGORY: Record<string, string> = {
-  Helmets: 'armour.helmet',
-  'Body Armours': 'armour.chest',
-  Gloves: 'armour.gloves',
-  Boots: 'armour.boots',
-  Shields: 'armour.shield',
-  Bucklers: 'armour.buckler',
-  Foci: 'armour.focus',
-  Quivers: 'armour.quiver',
-  Amulets: 'accessory.amulet',
-  Rings: 'accessory.ring',
-  Belts: 'accessory.belt',
-  Wands: 'weapon.wand',
-  Sceptres: 'weapon.sceptre',
-  Staves: 'weapon.staff',
-  Bows: 'weapon.bow',
-  Crossbows: 'weapon.crossbow',
-  'One Hand Maces': 'weapon.onemace',
-  'Two Hand Maces': 'weapon.twomace',
-  Quarterstaves: 'weapon.warstaff',
-  Spears: 'weapon.spear',
-  Flails: 'weapon.flail',
-  Daggers: 'weapon.dagger',
-  Claws: 'weapon.claw',
-  'One Hand Swords': 'weapon.onesword',
-  'Two Hand Swords': 'weapon.twosword',
-  'One Hand Axes': 'weapon.oneaxe',
-  'Two Hand Axes': 'weapon.twoaxe',
-  Talismans: 'weapon.talisman',
-  Jewels: 'jewel',
-  'Life Flasks': 'flask.life',
-  'Mana Flasks': 'flask.mana',
-  Charms: 'flask.charm',
-  Waystones: 'map.waystone',
-  Relics: 'sanctum.relic',
-  Tablets: 'map.tablet',
-  'Skill Gems': 'gem.activegem',
-  'Support Gems': 'gem.supportgem',
-  'Meta Gems': 'gem.metagem',
-};
+import { ATTR, CLASS_TO_CATEGORY, PSEUDO, RES } from './upgrade-profiles';
 
 
 /** Classe do item → tipo de equipamento usado nos dados de runas. */
@@ -237,46 +196,6 @@ export function withRange(v: number, percent: number, _b?: { lo: number; hi: num
   if (v >= 0) return { min: Math.floor(v * (1 - f)), max: null };
   return { min: Math.floor(v * (1 + f)), max: null };
 }
-
-const PSEUDO = {
-  ele: 'pseudo.pseudo_total_elemental_resistance',
-  chaos: 'pseudo.pseudo_total_chaos_resistance',
-  life: 'pseudo.pseudo_total_life',
-  mana: 'pseudo.pseudo_total_mana',
-  es: 'pseudo.pseudo_total_energy_shield',
-  esInc: 'pseudo.pseudo_increased_energy_shield',
-  move: 'pseudo.pseudo_increased_movement_speed',
-  str: 'pseudo.pseudo_total_strength',
-  dex: 'pseudo.pseudo_total_dexterity',
-  int: 'pseudo.pseudo_total_intelligence',
-};
-
-/** Linhas de resistência: quanto cada uma soma em elemental e em caos. */
-const RES: Record<string, { ele: number; chaos: number }> = {
-  '#% to fire resistance': { ele: 1, chaos: 0 },
-  '#% to cold resistance': { ele: 1, chaos: 0 },
-  '#% to lightning resistance': { ele: 1, chaos: 0 },
-  '#% to all elemental resistances': { ele: 3, chaos: 0 },
-  '#% to all resistances': { ele: 3, chaos: 1 },
-  '#% to fire and lightning resistances': { ele: 2, chaos: 0 },
-  '#% to fire and cold resistances': { ele: 2, chaos: 0 },
-  '#% to cold and lightning resistances': { ele: 2, chaos: 0 },
-  '#% to chaos resistance': { ele: 0, chaos: 1 },
-  '#% to fire and chaos resistances': { ele: 1, chaos: 1 },
-  '#% to cold and chaos resistances': { ele: 1, chaos: 1 },
-  '#% to lightning and chaos resistances': { ele: 1, chaos: 1 },
-};
-
-/** Linhas de atributo: quanto cada uma soma em força, destreza e inteligência. */
-const ATTR: Record<string, { str: number; dex: number; int: number }> = {
-  '# to strength': { str: 1, dex: 0, int: 0 },
-  '# to dexterity': { str: 0, dex: 1, int: 0 },
-  '# to intelligence': { str: 0, dex: 0, int: 1 },
-  '# to all attributes': { str: 1, dex: 1, int: 1 },
-  '# to strength and dexterity': { str: 1, dex: 1, int: 0 },
-  '# to strength and intelligence': { str: 1, dex: 0, int: 1 },
-  '# to dexterity and intelligence': { str: 0, dex: 1, int: 1 },
-};
 
 /**
  * Pseudo-mods como no Exiled Exchange 2: somam resistências, vida, mana e atributos num filtro só.

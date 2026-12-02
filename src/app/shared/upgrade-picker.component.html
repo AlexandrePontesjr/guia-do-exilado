@@ -1,0 +1,109 @@
+<div class="up-wrap">
+  @if (hasRefItem()) {
+    <div class="ref-bar">
+      <div class="ref-info">
+        <span class="ref-tag">{{ 'upgrade.refItem' | t }}</span>
+        <strong class="ref-name" [title]="refLabel()">{{ refLabel() }}</strong>
+        @if (profileId() === 'auto') {
+          <span class="auto-pill">{{ 'upgrade.prof.' + detectedAuto().profileId | t }}</span>
+        }
+      </div>
+      @if (canClearItem()) {
+        <button class="lnk" type="button" (click)="clearItem.emit()">{{ 'upgrade.clearRef' | t }}</button>
+      }
+    </div>
+  } @else {
+    <div class="cat-row">
+      <span class="lbl">{{ 'live.category' | t }}</span>
+      <app-select [options]="categoryOptions()" [value]="pickedCategory()" (valueChange)="onCategoryChange($any($event))" [sort]="false" />
+    </div>
+  }
+
+  <div class="prof-grid">
+    @for (p of profiles; track p.id) {
+      <button
+        type="button"
+        class="prof-card"
+        [class.on]="profileId() === p.id"
+        (click)="selectProfile(p.id)"
+        [title]="p.descKey | t"
+      >
+        <img [src]="p.image" alt="" class="prof-img" />
+        <div class="prof-txt">
+          <span class="prof-lbl">{{ p.labelKey | t }}</span>
+          <span class="prof-desc">{{ p.descKey | t }}</span>
+        </div>
+      </button>
+    }
+  </div>
+
+  @if (activeElements().length) {
+    <div class="el-row">
+      <span class="lbl">{{ 'upgrade.element' | t }}</span>
+      <div class="el-chips">
+        @for (el of activeElements(); track el) {
+          <button type="button" class="chip" [class]="'chip k-' + el" [class.on]="element() === el" (click)="element.set(el)">
+            <app-icon [name]="chipIcon(el)" [size]="12" />
+            <span>{{ 'upgrade.el.' + el | t }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  @if (showDefenceTags()) {
+    <div class="el-row">
+      <span class="lbl">{{ 'upgrade.defFocus' | t }}</span>
+      <div class="el-chips">
+        @for (tag of visibleDefenceTags(); track tag) {
+          <button type="button" class="chip" [class]="'chip d-' + tag" [class.on]="hasDefenceTag(tag)" (click)="toggleDefenceTag(tag)">
+            <app-icon [name]="chipIcon(tag)" [size]="12" />
+            <span>{{ 'upgrade.def.' + tag | t }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="toggles">
+    <label class="chk" [class.dim]="!hasRefItem()">
+      <input type="checkbox" [disabled]="!hasRefItem()" [checked]="includeCurrentMods()" (change)="includeCurrentMods.set($any($event.target).checked)" />
+      <span>{{ 'upgrade.includeCurrent' | t }}</span>
+    </label>
+    <label class="chk" [class.dim]="!hasRefItem()">
+      <input type="checkbox" [disabled]="!hasRefItem()" [checked]="useCurrentAsMin()" (change)="useCurrentAsMin.set($any($event.target).checked)" />
+      <span>{{ 'upgrade.useCurrentMin' | t }}</span>
+    </label>
+    <label class="chk">
+      <input type="checkbox" [checked]="ignoreCorrupted()" (change)="ignoreCorrupted.set($any($event.target).checked)" />
+      <span>{{ 'upgrade.ignoreCorrupted' | t }}</span>
+    </label>
+  </div>
+
+  @if (showPrice()) {
+    <div class="price-row">
+      <input
+        type="number"
+        min="0"
+        step="any"
+        [placeholder]="'live.maxPrice' | t"
+        [ngModel]="maxPrice()"
+        (ngModelChange)="maxPrice.set($event === '' || $event === null ? null : +$event)"
+        (mousedown)="inputFocus.emit()"
+        (focus)="inputFocus.emit()"
+        (blur)="inputBlur.emit()"
+      />
+      <app-select [options]="currencyOptions()" [value]="currency()" (valueChange)="currency.set($any($event))" [sort]="false" />
+    </div>
+  }
+
+  <div class="acts">
+    <button class="btn-go" type="button" [disabled]="busy()" (click)="submit()">
+      <app-icon name="spark" [size]="15" />
+      <span>{{ actionLabel() | t }}</span>
+    </button>
+    @if (showCancel()) {
+      <button class="lnk" type="button" (click)="cancelled.emit()">{{ 'live.cancelEdit' | t }}</button>
+    }
+  </div>
+</div>

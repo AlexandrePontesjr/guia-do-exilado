@@ -24,8 +24,33 @@
       @if (live.liveTabs().length) {
         <span class="pill on"><i class="dot"></i>{{ 'live.activeTabsPill' | t: { n: live.liveTabs().length } }}</span>
       }
+      @if (leagues().length || selectedLeague()) {
+        <div class="tb-league" (mousedown)="focusModal()" [title]="'live.leagueHint' | t">
+          <app-select [options]="topbarLeagueOptions()" [value]="topbarLeagueValue()" (valueChange)="pickTopbarLeague($any($event))" [sort]="false" />
+        </div>
+      }
+      <div class="tb-currency" (mousedown)="focusModal()" [title]="'live.currencyHint' | t">
+        <app-select [options]="topbarCurrencyOptions()" [value]="topbarCurrencyValue()" (valueChange)="pickTopbarCurrency($any($event))" [sort]="false" />
+        <input
+          class="tb-max"
+          type="number"
+          min="0"
+          step="any"
+          [placeholder]="'live.maxPriceShort' | t"
+          [title]="'live.maxPriceHint' | t"
+          [ngModel]="topbarMaxDraft()"
+          (ngModelChange)="topbarMaxDraft.set($event === '' || $event === null ? null : +$event)"
+          (focus)="focusModal()"
+          (blur)="commitTopbarMaxPrice(); blurModal()"
+          (keydown.enter)="commitTopbarMaxPrice(); blurModal()"
+        />
+      </div>
     </div>
     <div class="tb-right">
+      <button class="tbtn" type="button" [class.on]="upgradeOpen()" (click)="openUpgrade()" [title]="'tradeModal.upgradeHint' | t">
+        <app-icon name="spark" [size]="14" />
+        <span>{{ 'tradeModal.upgradeBtn' | t }}</span>
+      </button>
       <button class="tbtn" type="button" (click)="openFullApp()" [title]="'tradeModal.openAppHint' | t">
         <app-icon name="sliders" [size]="14" />
         <span>{{ 'tradeModal.openApp' | t }}</span>
@@ -87,9 +112,30 @@
       </div>
     </aside>
 
-    <!-- Coluna direita: resultados OU editor rápido inline -->
+    <!-- Coluna direita: upgrade picker, resultados OU editor rápido inline -->
     <section class="main-col">
-      @if (editorOpen()) {
+      @if (upgradeOpen()) {
+        <div class="ed-wrap" (mousedown)="focusModal()">
+          <div class="ed-head">
+            <h3>{{ 'upgrade.title' | t }}</h3>
+            <button class="link" type="button" (click)="upgradeOpen.set(false)">{{ 'live.cancelEdit' | t }}</button>
+          </div>
+          <app-upgrade-picker
+            [item]="upgradeRef()?.item ?? null"
+            [plan]="upgradeRef()?.plan ?? null"
+            [league]="upgradeRef()?.league || selectedLeague() || price.league()"
+            [defaultCurrency]="topbarCurrencyValue()"
+            [defaultMaxPrice]="topbarMaxPrice()"
+            [showPrice]="true"
+            [canClearItem]="!!upgradeRef()"
+            [actionLabel]="'upgrade.searchBtn'"
+            (picked)="runUpgrade($event)"
+            (clearItem)="clearUpgradeRef()"
+            (inputFocus)="focusModal()"
+            (inputBlur)="blurModal()"
+          />
+        </div>
+      } @else if (editorOpen()) {
         <div class="ed-wrap" (mousedown)="focusModal()">
           <div class="ed-head">
             <h3>{{ (editingId() ? 'live.editSearch' : 'tradeModal.newSearch') | t }}</h3>
@@ -124,6 +170,8 @@
                         <span>{{ sug.label }}</span>
                         @if (sug.unique) {
                           <small class="uniq">{{ 'price.rarity.unique' | t }}</small>
+                        } @else if (sug.bulkId) {
+                          <small class="cur-tag">{{ 'live.currencyTag' | t }}</small>
                         }
                       </button>
                     </li>
@@ -222,8 +270,13 @@
             </button>
           </div>
           <div class="res-ctrls">
+            @if (live.itemSort(); as isort) {
+              <button class="sort-pill" type="button" (click)="live.clearItemSort()" [title]="'live.clearSort' | t">
+                {{ 'live.sortField.' + isort.field | t }} {{ isort.dir === 'desc' ? '↓' : '↑' }} ×
+              </button>
+            }
             @if (resTab() === 'std') {
-              <app-select [options]="sortOptions()" [value]="live.stdSort()" (valueChange)="live.changeStandardSort($any($event))" [sort]="false" />
+              <app-select class="sort-sel" [options]="sortOptions()" [value]="live.stdSort()" (valueChange)="live.changeStandardSort($any($event))" [sort]="false" />
             } @else if (live.liveItems().length) {
               <button class="btn" type="button" (click)="live.clearLiveFeed()">{{ 'live.clearFeed' | t }}</button>
             }
@@ -245,7 +298,7 @@
           <p class="err">{{ err }}</p>
         }
 
-        @let feedList = resTab() === 'live' ? live.liveItems() : live.stdItems();
+        @let feedList = resTab() === 'live' ? live.sortedLiveItems() : live.sortedStdItems();
         <div class="res-list" [class.compact]="compact()">
           @for (it of feedList; track it.uid) {
             <article class="r-item" [class]="'r-' + it.rarity">
@@ -262,10 +315,26 @@
                     <span class="r-base">{{ it.baseType }}</span>
                   }
                   @if (it.ilvl) {
-                    <span class="tag">iLvl {{ it.ilvl }}</span>
+                    <button
+                      type="button"
+                      class="tag sort-tag"
+                      [class.on]="live.itemSort()?.field === 'ilvl'"
+                      (click)="live.toggleItemSort('ilvl')"
+                      [title]="'live.sortByHint' | t"
+                    >
+                      iLvl {{ it.ilvl }}@if (live.itemSort()?.field === 'ilvl') {<span>{{ live.itemSort()!.dir === 'desc' ? ' ↓' : ' ↑' }}</span>}
+                    </button>
                   }
                   @if (it.dps) {
-                    <span class="tag">DPS {{ it.dps }}</span>
+                    <button
+                      type="button"
+                      class="tag sort-tag"
+                      [class.on]="live.itemSort()?.field === 'dps'"
+                      (click)="live.toggleItemSort('dps')"
+                      [title]="'live.sortByHint' | t"
+                    >
+                      DPS {{ it.dps }}@if (live.itemSort()?.field === 'dps') {<span>{{ live.itemSort()!.dir === 'desc' ? ' ↓' : ' ↑' }}</span>}
+                    </button>
                   }
                   @if (it.corrupted) {
                     <span class="tag bad">{{ compact() ? 'Corr' : ('price.corrupted' | t) }}</span>
@@ -304,7 +373,13 @@
               </div>
 
               <div class="r-right">
-                <div class="r-price" [title]="it.div !== null && it.currency !== 'divine' ? price.format(it.div) : ''">
+                <button
+                  type="button"
+                  class="r-price sort-price"
+                  [class.on]="live.itemSort()?.field === 'price'"
+                  (click)="live.toggleItemSort('price')"
+                  [title]="(it.div !== null && it.currency !== 'divine' ? price.format(it.div) + ' · ' : '') + ('live.sortByHint' | t)"
+                >
                   @if (it.currencyImage) {
                     <img [src]="it.currencyImage" alt="" class="cur-ico" />
                   }
@@ -313,7 +388,10 @@
                   } @else {
                     <span class="muted">{{ 'live.noPrice' | t }}</span>
                   }
-                </div>
+                  @if (live.itemSort()?.field === 'price') {
+                    <span class="sort-dir">{{ live.itemSort()!.dir === 'desc' ? '↓' : '↑' }}</span>
+                  }
+                </button>
                 <div class="r-acts">
                   <button class="btn-buy" type="button" [disabled]="it.buying" (click)="live.buyItem(it.uid)">
                     {{ primaryBuyLabel(it) }}
